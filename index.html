@@ -419,9 +419,14 @@
       <div class="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto sm:grid-cols-[190px_minmax(0,1fr)] sm:overflow-hidden">
         <nav id="update-version-list" aria-label="Update versions"
           class="no-scrollbar flex gap-2 overflow-x-auto border-b border-stone-300/70 bg-stone-200/50 p-3 dark:border-white/10 dark:bg-white/[.025] sm:flex-col sm:overflow-y-auto sm:border-b-0 sm:border-r sm:p-4">
-          <button type="button" data-update-version="1.5.0" aria-pressed="true"
+          <button type="button" data-update-version="1.6.0" aria-pressed="true"
             class="update-version shrink-0 rounded-2xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-3 text-left transition hover:border-amber-500/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-500 sm:w-full">
-            <span class="flex items-center justify-between gap-2"><span class="font-mono text-sm font-bold text-amber-800 dark:text-amber-200">v1.5.0</span><span class="rounded bg-rose-500 px-1.5 py-0.5 font-mono text-[8px] uppercase text-white">Latest</span></span>
+            <span class="flex items-center justify-between gap-2"><span class="font-mono text-sm font-bold text-amber-800 dark:text-amber-200">v1.6.0</span><span class="rounded bg-rose-500 px-1.5 py-0.5 font-mono text-[8px] uppercase text-white">Latest</span></span>
+            <span class="mt-1 block text-[11px] text-stone-600 dark:text-stone-400">Maps, scenery &amp; game review</span>
+          </button>
+          <button type="button" data-update-version="1.5.0" aria-pressed="false"
+            class="update-version shrink-0 rounded-2xl border border-stone-300/70 bg-white/50 px-3.5 py-3 text-left transition hover:border-amber-500/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-500 dark:border-white/10 dark:bg-white/[.025] sm:w-full">
+            <span class="block font-mono text-sm font-bold text-stone-700 dark:text-stone-200">v1.5.0</span>
             <span class="mt-1 block text-[11px] text-stone-600 dark:text-stone-400">Community, combat &amp; terms</span>
           </button>
           <button type="button" data-update-version="1.4.0" aria-pressed="false"
@@ -447,7 +452,22 @@
         </nav>
 
         <div id="update-release-content" class="min-h-0 overflow-y-auto p-5 sm:p-7" aria-live="polite">
-          <article class="update-release" data-release="1.5.0" tabindex="-1">
+          <article class="update-release" data-release="1.6.0" tabindex="-1">
+            <div class="font-mono text-[10px] font-semibold uppercase tracking-[.18em] text-amber-700 dark:text-amber-300">28 November 2026 - Games, scenery &amp; improvements</div>
+            <h3 class="mt-2 font-display text-2xl font-bold text-stone-900 dark:text-white sm:text-3xl">A more complete world across the hub</h3>
+            <p class="mt-2 max-w-xl text-sm leading-relaxed text-stone-600 dark:text-stone-300">This update brings together the new maps, visual upgrades, and gameplay improvements from our recent work across Tower Defence, Chess, Cue Sports, Battleships, Minesweeper, Connect 4, and the Game Hub.</p>
+            <ul class="mt-6 space-y-3">
+              <li class="flex gap-3 text-sm leading-relaxed text-stone-700 dark:text-stone-200"><span class="mt-0.5 font-bold text-sky-600 dark:text-sky-400">+</span><span><strong>Five Tower Defence maps:</strong> Crossroads Divide, Ringwall Circuit, Cliffside Descent, Tanglewood Tunnels, and High Mesa Overpass add new route shapes, larger play areas, and varied elevations.</span></li>
+              <li class="flex gap-3 text-sm leading-relaxed text-stone-700 dark:text-stone-200"><span class="mt-0.5 font-bold text-emerald-600 dark:text-emerald-400">+</span><span><strong>Terrain routes and tunnels:</strong> enemies follow the raised High Mesa crossing and Cliffside switchbacks. Cliffside’s road now sits visibly on the terrain. Tanglewood’s two tunnels conceal and protect enemies until they emerge.</span></li>
+              <li class="flex gap-3 text-sm leading-relaxed text-stone-700 dark:text-stone-200"><span class="mt-0.5 font-bold text-cyan-600 dark:text-cyan-400">+</span><span><strong>Living ocean:</strong> Tower Defence’s surrounding sea now has animated swells, sky reflections, sunlight glints, and map-aware color, inspired by the water in Battleships.</span></li>
+              <li class="flex gap-3 text-sm leading-relaxed text-stone-700 dark:text-stone-200"><span class="mt-0.5 font-bold text-amber-600 dark:text-amber-400">+</span><span><strong>Chess game review:</strong> improved move-by-move analysis, corrected move positioning and checkmate evaluation, and added Great and Brilliant move feedback with board icons and effects. Players can also enable in-game feedback and a physical 3D evaluation bar.</span></li>
+              <li class="flex gap-3 text-sm leading-relaxed text-stone-700 dark:text-stone-200"><span class="mt-0.5 font-bold text-emerald-600 dark:text-emerald-400">+</span><span><strong>Cue Sports:</strong> added scenery around the 3D table, free table orbit controls, and selectable Snooker, 8-ball solids and stripes, and American Pool modes.</span></li>
+              <li class="flex gap-3 text-sm leading-relaxed text-stone-700 dark:text-stone-200"><span class="mt-0.5 font-bold text-blue-600 dark:text-blue-400">+</span><span><strong>Battleships and Minesweeper:</strong> expanded the surrounding scenery and environmental details to give both game worlds more depth.</span></li>
+              <li class="flex gap-3 text-sm leading-relaxed text-stone-700 dark:text-stone-200"><span class="mt-0.5 font-bold text-violet-600 dark:text-violet-400">+</span><span><strong>Connect 4 and Game Hub:</strong> added environmental scenery around the Connect 4 board and more decorative detail around the Hub’s game world and boards.</span></li>
+              <li class="flex gap-3 text-sm leading-relaxed text-stone-700 dark:text-stone-200"><span class="mt-0.5 font-bold text-rose-600 dark:text-rose-400">+</span><span><strong>Chess preview animation:</strong> the Hub can show one of five varied openings, plays them more slowly, and keeps the sequence in place until a user interacts again.</span></li>
+            </ul>
+          </article>
+          <article class="update-release hidden" data-release="1.5.0" tabindex="-1">
             <div class="font-mono text-[10px] font-semibold uppercase tracking-[.18em] text-amber-700 dark:text-amber-300">28 November 2026 - New features &amp; improvements</div>
             <h3 class="mt-2 font-display text-2xl font-bold text-stone-900 dark:text-white sm:text-3xl">A bigger community and a more playable hub</h3>
             <p class="mt-2 max-w-xl text-sm leading-relaxed text-stone-600 dark:text-stone-300">Community lobbies now connect to real online rooms, every 3D table reacts to you, and Cue Sports now offers three playable modes.</p>

@@ -714,6 +714,8 @@ html[data-theme="light"] .overlay-screen {
 
 .setup-card {
   width: min(740px, 100%);
+  max-height: 92vh;
+  overflow-y: auto;
   padding: clamp(22px, 4vw, 36px);
   border-radius: 26px;
   background: var(--panel-strong);
@@ -802,6 +804,82 @@ html[data-theme="light"] .overlay-screen {
 
 .thumb-clifftop {
   background: linear-gradient(150deg, #476252, #263c38);
+}
+
+.thumb-crossroads {
+  background: linear-gradient(145deg, #719267, #344b42 72%);
+}
+
+.thumb-crossroads .thumb-road {
+  inset: 0;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(90deg, transparent 39%, #d6c08d 39%, #d6c08d 48%, transparent 48%),
+    linear-gradient(0deg, transparent 40%, #d6c08d 40%, #d6c08d 51%, transparent 51%);
+}
+
+.thumb-ringwall {
+  background: radial-gradient(ellipse at center, #607854, #243d3b 74%);
+}
+
+.thumb-ringwall .thumb-road {
+  inset: 11px 23px;
+  border: 6px solid #d6c08d;
+  border-radius: 50%;
+}
+
+.thumb-cliffside {
+  background: linear-gradient(180deg, #9aa5a2, #69786d 46%, #273b38);
+}
+
+.thumb-cliffside .thumb-road {
+  inset: 8px 23px;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(135deg,
+    transparent 0 18%, #d6c08d 18% 25%, transparent 25% 35%,
+    #d6c08d 35% 42%, transparent 42% 52%, #d6c08d 52% 59%,
+    transparent 59% 69%, #d6c08d 69% 76%, transparent 76%);
+}
+
+.thumb-tunnelwood {
+  background: linear-gradient(160deg, #557b57, #233d37 78%);
+}
+
+.thumb-tunnelwood .thumb-road {
+  inset: 30px 12px 18px;
+  border: 6px solid transparent;
+  border-bottom-color: #d6c08d;
+  border-right-color: #d6c08d;
+  border-radius: 0 0 65% 0;
+}
+
+.thumb-tunnel {
+  position: absolute;
+  left: 42%;
+  top: 24px;
+  width: 24px;
+  height: 22px;
+  border: 5px solid #62716a;
+  border-bottom: 0;
+  border-radius: 15px 15px 0 0;
+  background: #111a1b;
+  box-shadow: 0 0 0 5px rgba(26, 40, 36, 0.4);
+}
+
+.thumb-highmesa {
+  background: linear-gradient(165deg, #8b9270, #475849 68%, #263d3b);
+}
+
+.thumb-highmesa .thumb-road {
+  inset: 16px 14px;
+  border: 7px solid transparent;
+  border-top-color: #d6c08d;
+  border-right-color: #d6c08d;
+  border-bottom-color: #d6c08d;
+  border-radius: 0 55% 55% 0;
+  transform: translateY(4px);
 }
 
 .thumb-road {

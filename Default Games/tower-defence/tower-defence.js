@@ -147,6 +147,157 @@
         { type: 'cannon', x: 0.3, z: 1.2, level: 2 },
         { type: 'frost', x: 4.0, z: 0.9, level: 1 }
       ]
+    },
+    crossroads: {
+      id: 'crossroads',
+      name: 'Crossroads Divide',
+      width: 22,
+      depth: 16,
+      groundHex: '#4c704b',
+      cliffHex: '#4b5563',
+      roadHex: '#d0b989',
+      skyDark: 0x101a20,
+      skyLight: 0xe0e8d9,
+      waterDark: 0x124759,
+      waterLight: 0x6caebb,
+      path: [
+        [-10.1, -5.5], [-5.8, -5.5], [-5.8, 0], [0.2, 0],
+        [5.7, 0], [5.7, 5.3], [0, 5.3], [0, -5.1], [10.1, -5.1]
+      ],
+      trees: [
+        [-9, 3.1, 0.86], [-7.3, 6.7, 0.92], [-3.4, 6.7, 0.7],
+        [3.4, 6.8, 0.88], [8.7, 3, 0.95], [8.6, -1.9, 0.72],
+        [-8.7, -1.8, 0.73], [3.8, -7, 0.86]
+      ],
+      rocks: [[-8.3, 2.1, 0.5], [-2.5, 6.8, 0.44], [8.1, 2, 0.52], [6.9, -7, 0.46]],
+      sampleTowers: [
+        { type: 'archer', x: -3.3, z: -2.2, level: 2 },
+        { type: 'cannon', x: 2.7, z: 2.2, level: 2 },
+        { type: 'sniper', x: 7.7, z: -2.9, level: 1 }
+      ]
+    },
+    ringwall: {
+      id: 'ringwall',
+      name: 'Ringwall Circuit',
+      width: 22,
+      depth: 16,
+      groundHex: '#526b57',
+      cliffHex: '#475569',
+      roadHex: '#c7b78b',
+      skyDark: 0x0b1720,
+      skyLight: 0xd6e3df,
+      waterDark: 0x0b4560,
+      waterLight: 0x62b4c8,
+      path: [
+        [-10.1, 0], [-8.5, -4.1], [-4.4, -6], [0.8, -6.4],
+        [5.9, -4.7], [8.8, -0.9], [8.2, 3.6], [4.6, 6.1],
+        [-0.8, 6], [-5.8, 4.1], [-7.6, 0.4], [-3.8, -0.1],
+        [0.4, 0.2], [10.1, 0.2]
+      ],
+      trees: [
+        [-8.9, -6.4, 0.9], [-3, -7, 0.76], [3.8, -7, 0.86],
+        [9.4, -4.3, 0.78], [9.6, 5.7, 0.92], [2, 7, 0.82],
+        [-8.8, 5.4, 0.92], [-1, -2.3, 0.68]
+      ],
+      rocks: [[-7.4, -6.2, 0.5], [7.6, 5.9, 0.58], [1.7, 7, 0.44]],
+      sampleTowers: [
+        { type: 'frost', x: -2.1, z: -3.4, level: 2 },
+        { type: 'sniper', x: 4.5, z: 1.3, level: 2 },
+        { type: 'cannon', x: -3.4, z: 2.3, level: 1 }
+      ]
+    },
+    cliffside: {
+      id: 'cliffside',
+      name: 'Cliffside Descent',
+      width: 16,
+      depth: 20,
+      cliffHeight: 5.2,
+      roadBedDepth: 0.24,
+      groundHex: '#53685b',
+      cliffHex: '#5b6470',
+      roadHex: '#d0bc91',
+      skyDark: 0x101a28,
+      skyLight: 0xdce5e8,
+      waterDark: 0x093b5c,
+      waterLight: 0x66aeca,
+      // The route explicitly loses height as it descends from the northern
+      // cliff lip to the lowland Nexus at the south edge of the map.
+      path: [
+        [-6.8, -9.1, 5.0], [5.8, -7.3, 4.3], [-5.8, -4.8, 3.55],
+        [5.9, -2.1, 2.8], [-5.8, 0.7, 2.05], [5.8, 3.4, 1.3],
+        [-5.6, 6.0, 0.65], [0.4, 8.7, 0.2]
+      ],
+      trees: [
+        [-7.1, -5.6, 0.82], [7.1, -4.8, 0.92], [-7.1, 2.5, 0.8],
+        [7.1, 5.7, 0.94], [-3.4, 9.1, 0.7]
+      ],
+      rocks: [[-7.1, -1.4, 0.62], [7.2, 0.4, 0.68], [-7, 7.7, 0.55], [6.8, 8.2, 0.6]],
+      sampleTowers: [
+        { type: 'sniper', x: -2.9, z: -6.8, level: 2 },
+        { type: 'cannon', x: 2.6, z: -0.3, level: 2 },
+        { type: 'frost', x: -2.8, z: 5.1, level: 2 }
+      ]
+    },
+    tunnelwood: {
+      id: 'tunnelwood',
+      name: 'Tanglewood Tunnels',
+      width: 21,
+      depth: 16,
+      tunnelRadius: 0.92,
+      roadBedDepth: 0.24,
+      groundHex: '#45694d',
+      cliffHex: '#454d4b',
+      roadHex: '#bba77c',
+      skyDark: 0x0b1718,
+      skyLight: 0xd6e7d8,
+      waterDark: 0x0b4355,
+      waterLight: 0x67b2c0,
+      path: [
+        [-9.6, -5.2, 0.15], [-6.1, -5.2, 0.25], [-3.8, -2.4, 1.0],
+        [0.1, -2.4, 1.25], [3.2, 0.4, 0.95], [3.2, 4.2, 0.35], [9.4, 4.2, 0.15]
+      ],
+      tunnels: [[2, 3], [4, 5]],
+      trees: [
+        [-8.4, -1.1, 0.88], [-6.8, 1.5, 0.92], [-2.1, -5.8, 0.82],
+        [1.2, -5.8, 0.95], [5.7, -2.3, 0.9], [6.1, 1.2, 0.8],
+        [-1.2, 5.8, 0.9], [7.2, 6.5, 0.86]
+      ],
+      rocks: [[-6.8, -0.4, 0.58], [-1.6, 1.0, 0.68], [5.8, -4.2, 0.64], [7, 1.5, 0.52]],
+      sampleTowers: [
+        { type: 'archer', x: -1.8, z: -0.7, level: 2 },
+        { type: 'sniper', x: 5.4, z: -0.7, level: 2 },
+        { type: 'frost', x: 0.9, z: 5.8, level: 1 }
+      ]
+    },
+    highmesa: {
+      id: 'highmesa',
+      name: 'High Mesa Overpass',
+      width: 22,
+      depth: 17,
+      roadBedDepth: 0.24,
+      groundHex: '#5a7150',
+      cliffHex: '#5c5c52',
+      roadHex: '#d1bc8b',
+      skyDark: 0x171b26,
+      skyLight: 0xe3dfcf,
+      waterDark: 0x173e59,
+      waterLight: 0x7aaec0,
+      path: [
+        [-10.1, -5.2, 0.1], [-5.8, -5.2, 0.2], [-5.8, 0, 0.65],
+        [5.8, 0, 0.65], [5.8, 5.4, 1.2], [0, 5.4, 1.4],
+        [0, -5.2, 3.2], [10.1, -5.2, 0.25]
+      ],
+      trees: [
+        [-9.1, 3.3, 0.86], [-7.6, 6.8, 0.92], [-3.8, 6.8, 0.72],
+        [3.6, 6.9, 0.87], [8.8, 2.8, 0.92], [8.6, -1.8, 0.76],
+        [-8.8, -1.9, 0.76], [3.8, -7.1, 0.85]
+      ],
+      rocks: [[-8.2, 2.1, 0.52], [-2.4, 6.9, 0.46], [8.1, 2, 0.54], [7, -7, 0.44]],
+      sampleTowers: [
+        { type: 'sniper', x: -3.2, z: -2.4, level: 2 },
+        { type: 'cannon', x: 2.7, z: 2.2, level: 2 },
+        { type: 'frost', x: -2.8, z: 3.4, level: 1 }
+      ]
     }
   };
 
@@ -181,6 +332,30 @@
           + 0.38 * Math.cos(x * 0.62 + 0.9)
           + 0.22 * Math.sin(x * 0.95 + z * 0.5  + 2.0)
           + 0.14 * Math.cos(x * 1.4  - z * 0.8  + 1.3);
+    } else if (mapId === 'crossroads') {
+      // Low rolling hills leave broad, readable tower pads between lanes.
+      raw = 0.34 * Math.sin(x * 0.34 + 0.8) * Math.cos(z * 0.42)
+        + 0.24 * Math.cos(x * 0.58 - z * 0.28 + 0.7);
+    } else if (mapId === 'ringwall') {
+      // A shallow raised ring around a lower central basin.
+      const radius = Math.hypot(x * 0.82, z * 1.1);
+      raw = 0.46 * Math.exp(-Math.pow((radius - 5.4) / 2.8, 2))
+        + 0.12 * Math.sin(x * 0.55 + z * 0.31);
+    } else if (mapId === 'cliffside') {
+      // A real high-to-low shelf profile; the path corridor is blended onto
+      // its own elevation below, producing a traversable switchback descent.
+      const map = MAPS.cliffside;
+      const t = THREE.MathUtils.clamp((z + (map.depth || WORLD_D) * 0.5) / (map.depth || WORLD_D), 0, 1);
+      const shelf = Math.tanh(Math.sin(x * 0.62 + 0.4) * 0.75 + Math.cos(z * 0.45) * 0.3) * 0.38;
+      raw = (map.cliffHeight || 5.2) * (1 - t) + shelf;
+    } else if (mapId === 'tunnelwood') {
+      const hillA = 2.15 * Math.exp(-((x + 1.9) ** 2) / 13 - ((z + 2.2) ** 2) / 10);
+      const hillB = 1.8 * Math.exp(-((x - 3.2) ** 2) / 12 - ((z - 1.7) ** 2) / 13);
+      raw = hillA + hillB + 0.18 * Math.sin(x * 0.4) * Math.cos(z * 0.37);
+    } else if (mapId === 'highmesa') {
+      raw = 0.62 * Math.sin(x * 0.32 + 0.4) * Math.cos(z * 0.38)
+        + 0.3 * Math.cos(x * 0.51 - z * 0.22)
+        + 0.42 * Math.exp(-Math.pow((x - 0.3) / 2.5, 2) - Math.pow((z + 0.2) / 5.2, 2));
     } else {
       // clifftop — dramatic terraced plateaus
       const shelf = 0.55 * Math.sin(x * 0.44 + 0.5) + 0.45 * Math.cos(z * 0.5 + 1.0);
@@ -194,6 +369,7 @@
     // Flatten the road corridor so the tube rides smoothly on the surface
     if (pathPts) {
       let minDist = Infinity;
+      let pathHeight = 0;
       for (let i = 0; i < pathPts.length - 1; i++) {
         const ax = pathPts[i][0], az = pathPts[i][1];
         const bx = pathPts[i + 1][0], bz = pathPts[i + 1][1];
@@ -201,11 +377,18 @@
         const len2 = dx * dx + dz * dz;
         const t = len2 > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / len2)) : 0;
         const cx = ax + t * dx, cz = az + t * dz;
-        minDist = Math.min(minDist, Math.hypot(x - cx, z - cz));
+        const dist = Math.hypot(x - cx, z - cz);
+        if (dist < minDist) {
+          minDist = dist;
+          const ay = pathPts[i][2] || 0;
+          const by = pathPts[i + 1][2] || 0;
+          pathHeight = THREE.MathUtils.lerp(ay, by, t);
+        }
       }
       // Smooth blend: fully flat within 0.7u of path, full height beyond 1.6u
-      const blend = THREE.MathUtils.smoothstep(minDist, 0.7, 1.6);
-      raw *= blend;
+      const terrainBlend = THREE.MathUtils.smoothstep(minDist, 0.7, 1.6);
+      const roadBedDepth = MAPS[mapId] ? MAPS[mapId].roadBedDepth || 0 : 0;
+      raw = THREE.MathUtils.lerp(pathHeight - roadBedDepth, raw, terrainBlend);
     }
 
     return raw;
@@ -363,7 +546,6 @@
     }
 
     return {
-      water: createWaterTextures(),
       wood: createWoodTexture(),
       createTerrainTexture,
       createRoadTexture
@@ -409,18 +591,91 @@
   rimLight.position.set(14, 10, -14);
   scene.add(rimLight);
 
-  // Endless coastal sea surrounding the diorama island
-  const seaMat = new THREE.MeshStandardMaterial({
-    color: 0x0c4a6e,
-    map: Textures.water.map,
-    bumpMap: Textures.water.bumpMap,
-    bumpScale: 0.04,
-    roughness: 0.26,
-    metalness: 0.42
+  // Layered, animated ocean shader adapted from Battleships: multi-scale
+  // swells, view-angle Fresnel, sky tint, sun glints, and subtle crest foam.
+  const seaUniforms = {
+    uTime: { value: 0 },
+    uDeepColor: { value: new THREE.Color(0x03192e) },
+    uShallowColor: { value: new THREE.Color(0x0c4a6e) },
+    uSkyColor: { value: new THREE.Color(0x38bdf8) },
+    uSunColor: { value: new THREE.Color(0xfff3d1) },
+    uSunDir: { value: new THREE.Vector3(-12, 24, 15).normalize() }
+  };
+  const seaMat = new THREE.ShaderMaterial({
+    uniforms: seaUniforms,
+    vertexShader: `
+      uniform float uTime;
+      varying vec3 vWorldPos;
+      varying vec3 vNormal;
+      varying float vWaveHeight;
+      void main() {
+        vec3 p = position;
+        float w1 = sin(p.x * 0.18 + uTime * 1.2) * cos(p.z * 0.16 + uTime) * 0.22;
+        float w2 = sin(p.x * 0.42 - p.z * 0.35 + uTime * 1.8) * 0.09;
+        float w3 = cos(p.x * 0.85 + p.z * 0.9 - uTime * 2.4) * 0.035;
+        float h = w1 + w2 + w3;
+        float dx = 0.0396 * cos(p.x * 0.18 + uTime * 1.2) * cos(p.z * 0.16 + uTime)
+          + 0.0378 * cos(p.x * 0.42 - p.z * 0.35 + uTime * 1.8);
+        float dz = -0.0352 * sin(p.x * 0.18 + uTime * 1.2) * sin(p.z * 0.16 + uTime)
+          - 0.0315 * cos(p.x * 0.42 - p.z * 0.35 + uTime * 1.8);
+        p.y += h;
+        vec4 world = modelMatrix * vec4(p, 1.0);
+        vWorldPos = world.xyz;
+        vNormal = normalize(vec3(-dx, 1.0, -dz));
+        vWaveHeight = h;
+        gl_Position = projectionMatrix * viewMatrix * world;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform vec3 uDeepColor;
+      uniform vec3 uShallowColor;
+      uniform vec3 uSkyColor;
+      uniform vec3 uSunColor;
+      uniform vec3 uSunDir;
+      varying vec3 vWorldPos;
+      varying vec3 vNormal;
+      varying float vWaveHeight;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+          mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+      }
+      void main() {
+        vec2 uv = vWorldPos.xz;
+        float n1 = noise(uv * 0.62 + vec2(uTime * 0.18, -uTime * 0.14));
+        float n2 = noise(uv * 1.7 - vec2(uTime * 0.26, uTime * 0.22));
+        vec3 ripple = normalize(vec3((n1 - 0.5) * 0.24, 1.0, (n2 - 0.5) * 0.24));
+        vec3 N = normalize(vNormal * 0.82 + ripple * 0.18);
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        float fresnel = clamp(0.08 + pow(1.0 - max(dot(N, V), 0.0), 4.0) * 0.88, 0.0, 1.0);
+        float crest = smoothstep(-0.2, 0.3, vWaveHeight + (n1 - 0.5) * 0.09);
+        vec3 body = mix(uDeepColor, uShallowColor, crest * 0.75 + n1 * 0.22);
+        vec3 reflectedSky = mix(uSkyColor * 0.48, uSkyColor * 1.18,
+          clamp(reflect(-V, N).y * 1.5, 0.0, 1.0));
+        vec3 color = mix(body, reflectedSky, fresnel * 0.66);
+        vec3 H = normalize(uSunDir + V);
+        float glint = pow(max(dot(N, H), 0.0), 110.0);
+        float broadGlint = pow(max(dot(N, H), 0.0), 24.0);
+        color += uSunColor * (glint * 1.7 + broadGlint * 0.15);
+        float foam = smoothstep(0.18, 0.32, vWaveHeight + n2 * 0.07);
+        color = mix(color, vec3(0.83, 0.93, 0.96), foam * 0.38);
+        float distanceToCamera = length(cameraPosition - vWorldPos);
+        float fog = 1.0 - exp(-pow(distanceToCamera * 0.006, 2.0));
+        color = mix(color, uSkyColor, clamp(fog, 0.0, 0.66));
+        gl_FragColor = vec4(color, 0.96);
+      }
+    `,
+    transparent: true,
+    side: THREE.DoubleSide,
+    depthWrite: false
   });
-  const seaMesh = new THREE.Mesh(new THREE.CircleGeometry(110, 64), seaMat);
-  seaMesh.rotation.x = -Math.PI / 2;
+  const seaGeo = new THREE.PlaneGeometry(220, 220, 144, 144);
+  seaGeo.rotateX(-Math.PI / 2);
+  const seaMesh = new THREE.Mesh(seaGeo, seaMat);
   seaMesh.position.y = -1.1;
+  seaMesh.renderOrder = 2;
   seaMesh.receiveShadow = true;
   scene.add(seaMesh);
 
@@ -460,17 +715,17 @@
     const map = MAPS[state.mapId];
     if (preset === 'core') {
       const end = map.path[map.path.length - 1];
-      camCtrl.targetLookAt.set(end[0], 0.8, end[1]);
+      camCtrl.targetLookAt.set(end[0], (end[2] || 0) + 0.8, end[1]);
       camCtrl.targetDistance = 9.5;
       camCtrl.targetPitch = 0.55;
     } else if (preset === 'spawn') {
       const start = map.path[0];
-      camCtrl.targetLookAt.set(start[0] + 1.4, 0.7, start[1]);
+      camCtrl.targetLookAt.set(start[0] + 1.4, (start[2] || 0) + 0.7, start[1]);
       camCtrl.targetDistance = 10.0;
       camCtrl.targetPitch = 0.56;
     } else {
-      camCtrl.targetLookAt.set(0, 0.3, 0);
-      camCtrl.targetDistance = 21.5;
+      camCtrl.targetLookAt.set(0, (map.cliffHeight || 0) * 0.45 + 0.3, 0);
+      camCtrl.targetDistance = Math.min(32, Math.max(21.5, Math.max(map.width || WORLD_W, map.depth || WORLD_D) * 1.28));
       camCtrl.targetPitch = 0.66;
     }
     document.querySelectorAll('.cam-btn[data-cam]').forEach((btn) => {
@@ -532,6 +787,8 @@
   // ===========================================================================
   const state = {
     mapId: 'harbour',
+    mapWidth: WORLD_W,
+    mapDepth: WORLD_D,
     selectedBlueprint: null,
     selectedTower: null,
     showcaseUnits: true,
@@ -553,6 +810,8 @@
     waveKills: 0,
     totalKills: 0,
     mapCurve: null,
+    terrainPath: null,
+    tunnelRanges: [],
     terrainMesh: null,
     coreCrystal: null,
     coreRing: null,
@@ -573,9 +832,144 @@
     return best;
   }
 
+  function curveProgressAt(x, z) {
+    if (!state.mapCurve) return 0;
+    let bestT = 0;
+    let bestDistance = Infinity;
+    for (let i = 0; i <= 300; i++) {
+      const t = i / 300;
+      const point = state.mapCurve.getPointAt(t);
+      const distance = Math.hypot(x - point.x, z - point.z);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        bestT = t;
+      }
+    }
+    return bestT;
+  }
+
+  function buildTunnelScenery(map) {
+    state.tunnelRanges = [];
+    if (!Array.isArray(map.tunnels)) return;
+    const radius = map.tunnelRadius || 0.9;
+    const shellMat = new THREE.MeshStandardMaterial({ color: 0x4c5757, roughness: 0.96, side: THREE.DoubleSide });
+    const hillMat = new THREE.MeshStandardMaterial({ color: map.cliffHex, roughness: 0.98 });
+    const insideMat = new THREE.MeshBasicMaterial({ color: 0x101719, side: THREE.DoubleSide });
+
+    map.tunnels.forEach(([fromIndex, toIndex]) => {
+      const fromWaypoint = map.path[fromIndex];
+      const toWaypoint = map.path[toIndex];
+      if (!fromWaypoint || !toWaypoint) return;
+      const startT = curveProgressAt(fromWaypoint[0], fromWaypoint[1]);
+      const endT = curveProgressAt(toWaypoint[0], toWaypoint[1]);
+      if (endT - startT < 0.015) return;
+      state.tunnelRanges.push({ start: startT, end: endT });
+
+      const length = Math.max(2, (endT - startT) * state.mapCurve.getLength());
+      const alongSegments = Math.max(24, Math.ceil(length * 7));
+      const archSegments = 20;
+      const vertices = [];
+      const indices = [];
+      for (let i = 0; i <= alongSegments; i++) {
+        const t = THREE.MathUtils.lerp(startT, endT, i / alongSegments);
+        const point = state.mapCurve.getPointAt(t);
+        const tangent = state.mapCurve.getTangentAt(t);
+        const lateral = new THREE.Vector3(tangent.z, 0, -tangent.x).normalize();
+        for (let j = 0; j <= archSegments; j++) {
+          const angle = Math.PI * j / archSegments;
+          vertices.push(
+            point.x + lateral.x * radius * Math.cos(angle),
+            point.y - 0.06 + radius * Math.sin(angle),
+            point.z + lateral.z * radius * Math.cos(angle)
+          );
+        }
+      }
+      for (let i = 0; i < alongSegments; i++) {
+        for (let j = 0; j < archSegments; j++) {
+          const a = i * (archSegments + 1) + j;
+          const b = a + archSegments + 1;
+          indices.push(a, a + 1, b, a + 1, b + 1, b);
+        }
+      }
+      const shellGeo = new THREE.BufferGeometry();
+      shellGeo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+      shellGeo.setIndex(indices);
+      shellGeo.computeVertexNormals();
+      const shell = new THREE.Mesh(shellGeo, shellMat);
+      shell.castShadow = true;
+      shell.receiveShadow = true;
+      worldGroup.add(shell);
+
+      const startPoint = state.mapCurve.getPointAt(startT);
+      const endPoint = state.mapCurve.getPointAt(endT);
+      [
+        { t: startT, point: startPoint, direction: state.mapCurve.getTangentAt(startT) },
+        { t: endT, point: endPoint, direction: state.mapCurve.getTangentAt(endT) }
+      ].forEach(({ t, point, direction }) => {
+        const portal = new THREE.Group();
+        portal.position.set(point.x, point.y - 0.06, point.z);
+        portal.rotation.y = Math.atan2(direction.x, direction.z);
+        const arch = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.14, 10, 28, Math.PI), sharedMaterials.darkStone);
+        portal.add(arch);
+        const aperture = new THREE.Shape();
+        aperture.moveTo(-radius, 0);
+        aperture.absarc(0, 0, radius, Math.PI, 0, true);
+        aperture.lineTo(radius, 0);
+        aperture.closePath();
+        const darkOpening = new THREE.Mesh(new THREE.ShapeGeometry(aperture, 24), insideMat);
+        darkOpening.position.set(0, 0, -0.025);
+        portal.add(darkOpening);
+        worldGroup.add(portal);
+      });
+
+      // Rock shoulders hide the tunnel shell ends inside the hills and frame
+      // the opening while leaving the enemy lane clear.
+      const middleT = (startT + endT) * 0.5;
+      const middle = state.mapCurve.getPointAt(middleT);
+      const tangent = state.mapCurve.getTangentAt(middleT);
+      const yaw = Math.atan2(tangent.x, tangent.z);
+      const moundGroup = new THREE.Group();
+      moundGroup.position.copy(middle);
+      moundGroup.rotation.y = yaw;
+      [-1, 1].forEach((side) => {
+        const mound = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 14), hillMat);
+        mound.position.set(side * (radius + 1.35), 0.42, 0);
+        mound.scale.set(1.45, 1.55, length * 0.34);
+        mound.castShadow = true;
+        mound.receiveShadow = true;
+        moundGroup.add(mound);
+      });
+      worldGroup.add(moundGroup);
+    });
+  }
+
+  function createRoadTubeGeometry(curve, tubularSegments, radius, radialSegments, verticalScale) {
+    const geometry = new THREE.TubeGeometry(curve, tubularSegments, radius, radialSegments, false);
+    const positions = geometry.attributes.position;
+    const verticesPerRing = radialSegments + 1;
+
+    for (let ring = 0; ring <= tubularSegments; ring++) {
+      const centerY = curve.getPointAt(ring / tubularSegments).y;
+      const firstVertex = ring * verticesPerRing;
+      for (let vertex = 0; vertex < verticesPerRing; vertex++) {
+        const index = firstVertex + vertex;
+        // Flatten the tube around its centerline without lowering elevated routes.
+        positions.setY(index, centerY + (positions.getY(index) - centerY) * verticalScale);
+      }
+    }
+
+    positions.needsUpdate = true;
+    geometry.computeVertexNormals();
+    return geometry;
+  }
+
   function buildMapDiorama(mapId) {
     state.mapId = MAPS[mapId] ? mapId : 'harbour';
     const map = MAPS[state.mapId];
+    const mapWidth = map.width || WORLD_W;
+    const mapDepth = map.depth || WORLD_D;
+    state.mapWidth = mapWidth;
+    state.mapDepth = mapDepth;
 
     clearGroup(worldGroup);
     clearGroup(towerGroup);
@@ -600,27 +994,45 @@
 
     // 1. Floating Diorama Island Plinth
     addMesh(
-      new THREE.BoxGeometry(WORLD_W + 0.8, 0.95, WORLD_D + 0.8),
+      new THREE.BoxGeometry(mapWidth + 0.8, 0.95, mapDepth + 0.8),
       new THREE.MeshStandardMaterial({ color: map.cliffHex, roughness: 0.88 }),
       worldGroup,
       [0, -0.58, 0]
     );
     addMesh(
-      new THREE.BoxGeometry(WORLD_W + 1.1, 0.25, WORLD_D + 1.1),
+      new THREE.BoxGeometry(mapWidth + 1.1, 0.25, mapDepth + 1.1),
       sharedMaterials.darkStone,
       worldGroup,
       [0, -0.96, 0]
     );
 
+    // Build the enemy spline before the terrain so the terrain corridor can
+    // follow the same smooth 3D height curve instead of corner-to-corner
+    // linear heights. This prevents steep switchback terrain from covering
+    // the road deck between its authored waypoints.
+    const curvePts = map.path.map(([x, z, routeY]) => {
+      const ty = Number.isFinite(routeY) ? routeY : getTerrainY(x, z, state.mapId, map.path);
+      return new THREE.Vector3(x, ty + 0.08, z);
+    });
+    state.mapCurve = new THREE.CatmullRomCurve3(curvePts, false, 'centripetal', 0.45);
+    state.terrainPath = Array.from({ length: 181 }, (_, i) => {
+      const point = state.mapCurve.getPointAt(i / 180);
+      return [point.x, point.z, point.y - 0.08];
+    });
+
     const terrainTex = Textures.createTerrainTexture(map.groundHex, map.id.length * 1013);
     // Build subdivided terrain plane and displace vertices by heightmap
-    const terrGeo = new THREE.PlaneGeometry(WORLD_W, WORLD_D, 72, 46);
+    const terrGeo = new THREE.PlaneGeometry(
+      mapWidth, mapDepth,
+      Math.max(72, Math.round(mapWidth * 4)),
+      Math.max(46, Math.round(mapDepth * 4))
+    );
     terrGeo.rotateX(-Math.PI / 2);
     const posAttr = terrGeo.attributes.position;
     for (let vi = 0; vi < posAttr.count; vi++) {
       const vx = posAttr.getX(vi);
       const vz = posAttr.getZ(vi);
-      const vy = getTerrainY(vx, vz, state.mapId, map.path);
+      const vy = getTerrainY(vx, vz, state.mapId, state.terrainPath);
       posAttr.setY(vi, vy);
     }
     posAttr.needsUpdate = true;
@@ -637,13 +1049,26 @@
     worldGroup.add(terrainMesh);
     state.terrainMesh = terrainMesh;
 
-    // Subtle tactical placement grid overlay
+    // Subtle tactical grid sampled against the actual heightmap so it hugs
+    // elevated slopes instead of hovering over or cutting through them.
     const gridPts = [];
-    for (let x = -8; x <= 8; x += 1) {
-      gridPts.push(new THREE.Vector3(x, 0.045, -5.5), new THREE.Vector3(x, 0.045, 5.5));
+    const halfW = mapWidth * 0.5;
+    const halfD = mapDepth * 0.5;
+    for (let x = Math.ceil(-halfW); x <= halfW; x += 1) {
+      for (let step = 0; step < 36; step++) {
+        const z1 = -halfD + mapDepth * (step / 36);
+        const z2 = -halfD + mapDepth * ((step + 1) / 36);
+        gridPts.push(new THREE.Vector3(x, getTerrainY(x, z1, state.mapId, state.terrainPath) + 0.045, z1));
+        gridPts.push(new THREE.Vector3(x, getTerrainY(x, z2, state.mapId, state.terrainPath) + 0.045, z2));
+      }
     }
-    for (let z = -5; z <= 5; z += 1) {
-      gridPts.push(new THREE.Vector3(-8.5, 0.045, z), new THREE.Vector3(8.5, 0.045, z));
+    for (let z = Math.ceil(-halfD); z <= halfD; z += 1) {
+      for (let step = 0; step < 36; step++) {
+        const x1 = -halfW + mapWidth * (step / 36);
+        const x2 = -halfW + mapWidth * ((step + 1) / 36);
+        gridPts.push(new THREE.Vector3(x1, getTerrainY(x1, z, state.mapId, state.terrainPath) + 0.045, z));
+        gridPts.push(new THREE.Vector3(x2, getTerrainY(x2, z, state.mapId, state.terrainPath) + 0.045, z));
+      }
     }
     const gridLines = new THREE.LineSegments(
       new THREE.BufferGeometry().setFromPoints(gridPts),
@@ -652,23 +1077,17 @@
     worldGroup.add(gridLines);
 
     // 2. Smooth 3D Stone Road & Curbstones — curve follows terrain surface
-    const curvePts = map.path.map(([x, z]) => {
-      const ty = getTerrainY(x, z, state.mapId, map.path);
-      return new THREE.Vector3(x, ty + 0.08, z);
-    });
-    state.mapCurve = new THREE.CatmullRomCurve3(curvePts, false, 'centripetal', 0.45);
     const roadTex = Textures.createRoadTexture(map.roadHex);
 
     const roadBorder = addMesh(
-      new THREE.TubeGeometry(state.mapCurve, 220, 0.56, 10, false),
+      createRoadTubeGeometry(state.mapCurve, 220, 0.56, 10, 0.22),
       sharedMaterials.darkStone,
       worldGroup,
       [0, -0.02, 0]
     );
-    roadBorder.scale.y = 0.22;
 
     const roadDeck = addMesh(
-      new THREE.TubeGeometry(state.mapCurve, 220, 0.46, 12, false),
+      createRoadTubeGeometry(state.mapCurve, 220, 0.46, 12, 0.22),
       new THREE.MeshStandardMaterial({
         map: roadTex.map,
         bumpMap: roadTex.bumpMap,
@@ -678,7 +1097,7 @@
       worldGroup,
       [0, 0.01, 0]
     );
-    roadDeck.scale.y = 0.22;
+    buildTunnelScenery(map);
 
     // 3. Spawn Gate Arch (Path Start)
     const startPt = state.mapCurve.getPointAt(0);
@@ -723,7 +1142,7 @@
     const coneGeo = new THREE.ConeGeometry(1, 1.7, 8);
     map.trees.forEach(([tx, tz, s]) => {
       const tree = new THREE.Group();
-      const ty = getTerrainY(tx, tz, state.mapId, map.path);
+      const ty = getTerrainY(tx, tz, state.mapId, state.terrainPath);
       tree.position.set(tx, ty, tz);
       addMesh(new THREE.CylinderGeometry(0.08 * s, 0.14 * s, 0.65 * s, 8), sharedMaterials.wood, tree, [0, 0.32 * s, 0]);
       if (map.id === 'pinewood') {
@@ -738,14 +1157,36 @@
 
     const rockGeo = new THREE.DodecahedronGeometry(1, 0);
     map.rocks.forEach(([rx, rz, s], idx) => {
-      const ry = getTerrainY(rx, rz, state.mapId, map.path);
+      const ry = getTerrainY(rx, rz, state.mapId, state.terrainPath);
       const rock = addMesh(rockGeo, sharedMaterials.stone, worldGroup, [rx, ry + 0.14 * s, rz], [s, s * 0.68, s * 0.85]);
       rock.rotation.y = idx * 1.1;
     });
 
+    if (map.id === 'cliffside') {
+      // Layered rock faces frame both sides of the switchbacks and make the
+      // high-to-low terrain profile legible from the tactical camera.
+      const faceMat = new THREE.MeshStandardMaterial({ color: 0x68727b, roughness: 0.96 });
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 10; i++) {
+          const z = -9 + i * 1.9;
+          if (side < 0 && z < -7) continue;
+          const x = side * 7.55;
+          const surfaceY = getTerrainY(x, z, state.mapId, state.terrainPath);
+          const height = 2.2 + Math.max(0, surfaceY) * 0.68;
+          const face = addMesh(
+            new THREE.BoxGeometry(0.72 + (i % 3) * 0.12, height, 1.85),
+            faceMat,
+            worldGroup,
+            [x, surfaceY - height * 0.42, z]
+          );
+          face.rotation.y = side * (i % 2 ? 0.08 : -0.05);
+        }
+      }
+    }
+
     if (map.id === 'harbour') {
       // Timber coastal dock & anchored skiff on the water edge
-      addMesh(new THREE.BoxGeometry(3.4, 0.12, 1.3), sharedMaterials.wood, worldGroup, [-5.6, getTerrainY(-5.6, 6.2, 'harbour', map.path) + 0.12, 6.2]);
+      addMesh(new THREE.BoxGeometry(3.4, 0.12, 1.3), sharedMaterials.wood, worldGroup, [-5.6, getTerrainY(-5.6, 6.2, 'harbour', state.terrainPath) + 0.12, 6.2]);
       for (const px of [-6.9, -4.3]) {
         addMesh(new THREE.CylinderGeometry(0.09, 0.11, 1.2, 10), sharedMaterials.wood, worldGroup, [px, -0.35, 6.65]);
       }
@@ -765,7 +1206,7 @@
     } else if (map.id === 'clifftop') {
       // Coastal watch-ruin stone arch on the highland ridge
       const ruin = new THREE.Group();
-      const ruinY = getTerrainY(-1.5, -4.6, 'clifftop', map.path);
+      const ruinY = getTerrainY(-1.5, -4.6, 'clifftop', state.terrainPath);
       ruin.position.set(-1.5, ruinY + 0.04, -4.6);
       addMesh(new THREE.BoxGeometry(0.32, 1.1, 0.32), sharedMaterials.stone, ruin, [-0.65, 0.55, 0]);
       addMesh(new THREE.BoxGeometry(0.32, 0.85, 0.32), sharedMaterials.stone, ruin, [0.65, 0.42, 0]);
@@ -778,6 +1219,8 @@
     ensurePlacementPreview();
     applySceneTheme(document.documentElement.dataset.theme || 'dark');
     updateHud();
+    camCtrl.targetLookAt.set(0, (map.cliffHeight || 0) * 0.45 + 0.3, 0);
+    camCtrl.targetDistance = Math.min(32, Math.max(21.5, Math.max(mapWidth, mapDepth) * 1.28));
   }
 
   // ===========================================================================
@@ -787,7 +1230,7 @@
     const bp = TOWER_BLUEPRINTS[tower.type];
     const g = new THREE.Group();
     // Sit tower base on the actual terrain surface
-    const terrainY = getTerrainY(tower.x, tower.z, state.mapId, MAPS[state.mapId].path);
+    const terrainY = getTerrainY(tower.x, tower.z, state.mapId, state.terrainPath);
     tower.terrainY = terrainY;
     g.position.set(tower.x, terrainY, tower.z);
 
@@ -939,7 +1382,7 @@
   }
 
   function isPlacementValid(x, z) {
-    if (Math.abs(x) > WORLD_W * 0.5 - 0.7 || Math.abs(z) > WORLD_D * 0.5 - 0.7) return false;
+    if (Math.abs(x) > state.mapWidth * 0.5 - 0.7 || Math.abs(z) > state.mapDepth * 0.5 - 0.7) return false;
     if (distanceToPath(x, z) < 0.95) return false;
     return state.towers.every((t) => Math.hypot(t.x - x, t.z - z) > 1.05);
   }
@@ -1106,7 +1549,7 @@
   }
 
   function damageEnemy(enemy, amount, slow = false) {
-    if (!state.enemies.includes(enemy)) return;
+    if (!state.enemies.includes(enemy) || !enemy.mesh.visible) return;
     const armor = enemy.type === 'shield' ? 0.78 : enemy.type === 'boss' ? 0.9 : 1;
     enemy.hp -= amount * armor;
     if (slow) enemy.slowTimer = Math.max(enemy.slowTimer, 1.8);
@@ -1161,13 +1604,16 @@
       const tan = state.mapCurve.getTangentAt(enemy.t);
       // pos.y already includes terrain height; add a small hover above road
       enemy.mesh.position.set(pos.x, pos.y + Math.sin(performance.now() * 0.006 + enemy.t * 8) * 0.035, pos.z);
+      enemy.mesh.visible = !state.tunnelRanges.some((range) => enemy.t >= range.start && enemy.t <= range.end);
       enemy.mesh.rotation.y = Math.atan2(tan.x, tan.z);
       if (enemy.healthBar) enemy.healthBar.quaternion.copy(camera.quaternion);
     });
     state.towers.forEach((tower) => {
       tower.cooldown = Math.max(0, (tower.cooldown || 0) - step);
       const bp = TOWER_BLUEPRINTS[tower.type];
-      const target = state.enemies.filter((enemy) => Math.hypot(enemy.mesh.position.x - tower.x, enemy.mesh.position.z - tower.z) <= bp.range * (1 + (tower.level - 1) * 0.06)).sort((a, b) => b.t - a.t)[0];
+      const target = state.enemies.filter((enemy) => enemy.mesh.visible
+        && Math.hypot(enemy.mesh.position.x - tower.x, enemy.mesh.position.z - tower.z) <= bp.range * (1 + (tower.level - 1) * 0.06))
+        .sort((a, b) => b.t - a.t)[0];
       if (!target) return;
       tower.head.rotation.y = Math.atan2(target.mesh.position.x - tower.x, target.mesh.position.z - tower.z);
       if (tower.cooldown <= 0) {
@@ -1292,7 +1738,11 @@
     const sky = light ? map.skyLight : map.skyDark;
     scene.background.setHex(sky);
     scene.fog.color.setHex(sky);
-    seaMat.color.setHex(light ? map.waterLight : map.waterDark);
+    const shallowWater = light ? map.waterLight : map.waterDark;
+    seaUniforms.uShallowColor.value.setHex(shallowWater);
+    seaUniforms.uDeepColor.value.setHex(shallowWater).multiplyScalar(light ? 0.34 : 0.28);
+    seaUniforms.uSkyColor.value.setHex(sky);
+    seaUniforms.uSunColor.value.setHex(light ? 0xfff4d6 : 0xa9d8ef);
     hemiLight.intensity = light ? 1.25 : 0.95;
     sunLight.intensity = light ? 2.0 : 1.75;
     renderer.toneMappingExposure = light ? 1.08 : 1.14;
@@ -1502,9 +1952,7 @@
     camera.lookAt(camCtrl.lookAt);
 
     // Subtle water & dust animation
-    Textures.water.map.offset.x = (now * 0.000022) % 1;
-    Textures.water.map.offset.y = (now * 0.000014) % 1;
-    Textures.water.bumpMap.offset.copy(Textures.water.map.offset);
+    seaUniforms.uTime.value = now * 0.001;
     ambientDust.rotation.y += dt * 0.03;
 
     // Nexus Core & Spawn Gate ambient motion
@@ -1534,6 +1982,7 @@
         const tan = state.mapCurve.getTangentAt(unit.t);
         // pos.y now follows terrain; add small hover above road surface
         unit.mesh.position.set(pos.x, pos.y + Math.abs(Math.sin(now * 0.005 + idx)) * 0.05, pos.z);
+        unit.mesh.visible = !state.tunnelRanges.some((range) => unit.t >= range.start && unit.t <= range.end);
         unit.mesh.rotation.y = Math.atan2(tan.x, tan.z);
       });
     }
@@ -1542,14 +1991,16 @@
 
     // Placement ghost preview
     if (state.previewGroup) {
-      const showGhost = Boolean(state.selectedBlueprint) && Math.abs(state.pointerWorld.x) <= WORLD_W * 0.5 && Math.abs(state.pointerWorld.z) <= WORLD_D * 0.5;
+      const showGhost = Boolean(state.selectedBlueprint)
+        && Math.abs(state.pointerWorld.x) <= state.mapWidth * 0.5
+        && Math.abs(state.pointerWorld.z) <= state.mapDepth * 0.5;
       state.previewGroup.visible = showGhost;
       if (showGhost) {
         const bp = TOWER_BLUEPRINTS[state.selectedBlueprint];
         const valid = isPlacementValid(state.pointerWorld.x, state.pointerWorld.z);
         const tint = valid ? bp.accentHex : 0xf43f5e;
         // Snap ghost to terrain surface
-        const ghostY = getTerrainY(state.pointerWorld.x, state.pointerWorld.z, state.mapId, MAPS[state.mapId].path);
+        const ghostY = getTerrainY(state.pointerWorld.x, state.pointerWorld.z, state.mapId, state.terrainPath);
         state.previewGroup.position.set(state.pointerWorld.x, ghostY, state.pointerWorld.z);
         state.previewGroup.userData.ring.scale.setScalar(bp.range);
         state.previewGroup.userData.ring.material.color.setHex(tint);

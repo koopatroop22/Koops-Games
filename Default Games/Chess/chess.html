@@ -50,6 +50,34 @@
             cursor: pointer;
         }
 
+        #board-feedback-overlay { position: fixed; inset: 0; z-index: 6; pointer-events: none; }
+        #board-feedback-badge { position: absolute; display: flex; align-items: center; gap: 5px; transform: translate(-50%, -50%); filter: drop-shadow(0 3px 8px rgba(0,0,0,.75)); }
+        #board-feedback-badge.hidden { display: none; }
+        #board-feedback-badge .move-feedback-sprite { width: 42px; height: 42px; }
+        #board-feedback-label { display: none; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.96); color: #236a9b; font-weight: 800; font-size: 16px; box-shadow: 0 2px 10px rgba(0,0,0,.34); white-space: nowrap; }
+        #board-feedback-badge.is-special #board-feedback-label { display: block; }
+
+
+        #celebration-flash { position: fixed; inset: 0; z-index: 7; pointer-events: none; opacity: 0; }
+        #celebration-flash.playing.celebration-brilliant { background: radial-gradient(ellipse at var(--flash-x) var(--flash-y),rgba(255,214,79,.4),rgba(34,211,238,.12) 22%,transparent 62%); animation: brilliant-flash 1.15s ease-out both; }
+        #celebration-flash.playing.celebration-great { background: radial-gradient(circle at var(--flash-x) var(--flash-y),rgba(87,190,255,.24),transparent 38%); animation: great-flash .7s ease-out both; }
+        #move-celebration { position: fixed; z-index: 9; transform: translate(-50%,-50%); pointer-events: none; text-align: center; }
+        #move-celebration.hidden { display: none; }
+        #move-celebration.celebration-great { color: #1766a0; }
+        #move-celebration.celebration-brilliant { color: #8a4b00; }
+        .celebration-title { display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border: 1px solid rgba(255,255,255,.9); border-radius: 999px; background: rgba(255,255,255,.97); box-shadow: 0 4px 16px rgba(0,0,0,.4); font-weight: 900; font-size: 17px; white-space: nowrap; animation: celebration-pop .52s cubic-bezier(.2,1.7,.4,1) both; }
+        .celebration-great .celebration-title { box-shadow: 0 0 22px rgba(56,189,248,.72),0 4px 16px rgba(0,0,0,.4); }
+        .celebration-brilliant .celebration-title { box-shadow: 0 0 34px rgba(250,204,21,.9),0 0 64px rgba(34,211,238,.46),0 4px 16px rgba(0,0,0,.4); }
+        .celebration-orbit { position: absolute; inset: 50%; width: 22px; height: 22px; border: 3px solid #fde047; border-radius: 50%; animation: celebration-ring 1.2s ease-out both; }
+        .celebration-particle { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; border-radius: 50%; background: #fde047; box-shadow: 0 0 10px #fff; animation: celebration-spark .95s ease-out both; transform: rotate(var(--spark-angle)) translateY(0); }
+        .celebration-great .celebration-particle { background: #7dd3fc; }
+        @keyframes celebration-pop { from { opacity: 0; transform: scale(.25) translateY(14px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+        @keyframes celebration-ring { to { opacity: 0; transform: translate(-50%,-50%) scale(7); } }
+        @keyframes celebration-spark { to { opacity: 0; transform: rotate(var(--spark-angle)) translateY(-76px) scale(.25); } }
+        @keyframes brilliant-flash { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
+        @keyframes great-flash { 0% { opacity: 0; } 20% { opacity: .8; } 100% { opacity: 0; } }
+
+
         #hud {
             position: fixed;
             inset: 0;
@@ -178,6 +206,9 @@
 <body data-game-id="chess">
     <!-- 3D Chess Viewport -->
     <div id="canvas-wrap"></div>
+    <div id="board-feedback-overlay"><div id="board-feedback-badge" class="hidden"><span id="board-feedback-icon"></span><span id="board-feedback-label"></span></div></div>
+    <div id="celebration-flash"></div>
+    <div id="move-celebration" class="hidden"></div>
 
     <!-- Floating HUD -->
     <div id="hud">
@@ -279,7 +310,7 @@
 
     <!-- New Game / Mode Setup Modal -->
     <div id="setup-modal" class="modal-overlay">
-        <div class="glass-card rounded-2xl max-w-md w-full p-6 border-amber-400/40">
+        <div class="glass-card rounded-2xl max-w-md w-full max-h-[92vh] overflow-y-auto p-6 border-amber-400/40">
             <div class="text-xs font-mono-chess uppercase tracking-widest text-amber-300">3D Staunton Chess</div>
             <h2 class="font-serif-display text-2xl font-bold text-white mt-1">GRANDMASTER 3D</h2>
             <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
@@ -320,6 +351,17 @@
             </div>
             <div id="engine-status" class="mt-3 text-[10px] font-mono-chess text-emerald-300">Loading Stockfish engine…</div>
 
+            <div class="mt-4 rounded-xl border border-slate-700 bg-slate-950/50 p-3 space-y-3">
+                <div class="text-[10px] uppercase tracking-wider font-semibold text-amber-200">Live game analysis</div>
+                <label class="flex items-start gap-2.5 cursor-pointer">
+                    <input id="opt-move-feedback" type="checkbox" class="mt-0.5 accent-emerald-400">
+                    <span><span class="block text-xs font-semibold text-white">Move feedback</span><span class="block text-[10px] text-slate-400 mt-0.5">Show move grades on the board and celebrate Great or Brilliant moves.</span></span>
+                </label>
+                <label class="flex items-start gap-2.5 cursor-pointer">
+                    <input id="opt-eval-bar" type="checkbox" class="mt-0.5 accent-emerald-400">
+                    <span><span class="block text-xs font-semibold text-white">3D evaluation bar</span><span class="block text-[10px] text-slate-400 mt-0.5">Show the live Stockfish score beside the board.</span></span>
+                </label>
+            </div>
             <button onclick="startGameFromSetup()" class="chess-btn chess-btn-active w-full mt-5 py-3 rounded-xl font-serif-display text-sm font-bold tracking-wider">
                 START MATCH
             </button>
@@ -940,15 +982,30 @@
             return { name: 'Blunder', style: 'text-rose-200 bg-rose-400/10 border-rose-300/20' };
         }
 
-        function isSoundPieceSacrifice(record) {
+        function isCheckmateMove(record) {
+            const afterMove = applyMoveToState(record.state, record.move);
+            return isKingInCheck(afterMove.board, afterMove.turn) && getLegalMoves(afterMove, afterMove.turn).length === 0;
+        }
+
+        function hasCapturableMaterial(record) {
             const move = record.move;
-            if (!move || !['n', 'b', 'r', 'q'].includes(move.piece)) return false;
+            const afterMove = applyMoveToState(record.state, record.move);
             const pieceValue = { p: 1, n: 3, b: 3, r: 5, q: 9 };
-            const afterMove = applyMoveToState(record.state, move);
-            return getLegalMoves(afterMove, afterMove.turn).some(reply =>
-                reply.to.r === move.to.r && reply.to.c === move.to.c && reply.captured &&
-                pieceValue[reply.piece] < pieceValue[move.piece]
-            );
+            return getLegalMoves(afterMove, afterMove.turn).some(reply => {
+                const capturesMovedPiece = (reply.to.r === move.to.r && reply.to.c === move.to.c) ||
+                    (reply.enPassantCapture?.r === move.to.r && reply.enPassantCapture?.c === move.to.c);
+                const capturedPiece = reply.captured || (reply.enPassantCapture && { type: 'p' });
+                return capturesMovedPiece || Boolean(capturedPiece && (pieceValue[capturedPiece.type] || 0) >= 3);
+            });
+        }
+
+        function classifyExceptionalMove(record, playedBest, loss, bestMoveGap, beforeWhite, afterWhite) {
+            const moverBefore = record.state.turn === 'w' ? beforeWhite : -beforeWhite;
+            const moverEvaluation = record.state.turn === 'w' ? afterWhite : -afterWhite;
+            const positionImprovesPlayer = moverEvaluation >= 30 && moverEvaluation >= moverBefore - 15;
+            const brilliant = playedBest && loss <= 15 && bestMoveGap >= 180 && positionImprovesPlayer && hasCapturableMaterial(record);
+            const great = !brilliant && playedBest && loss <= 15 && bestMoveGap >= 180;
+            return { brilliant, great };
         }
 
         function formatReviewEval(cp) {
@@ -965,9 +1022,9 @@
             Blunder: { index: 0, label: 'Blunder' },
             Mistake: { index: 1, label: 'Mistake' },
             Inaccuracy: { index: 2, label: 'Inaccuracy' },
-            Best: { index: 5, label: 'Best' },
+            Best: { index: 6, label: 'Best' },
             Good: { index: 4, label: 'Good' },
-            Great: { index: 6, label: 'Great' },
+            Great: { index: 5, label: 'Great' },
             Brilliant: { index: 7, label: 'Brilliant' },
             Equal: { index: 3, label: 'Equal position' }
         };
@@ -984,13 +1041,128 @@
             const bestMove = review.bestSan && review.bestSan !== '—'
                 ? `Engine preferred <strong class="text-white">${review.bestSan}</strong>. `
                 : '';
-            if (review.rating === 'Brilliant') return `${bestMove}A sound piece sacrifice. Stockfish confirms the compensation makes it work.`;
+            if (review.rating === 'Brilliant') return `${bestMove}The position stays in your favor even though a piece can be captured. Stockfish confirms this is still the standout move.`;
             if (review.rating === 'Great') return `${bestMove}A standout move. The other engine choices lose significantly more.`;
             if (review.rating === 'Best') return `${bestMove}This move keeps the position at its strongest.`;
             if (review.rating === 'Good') return `${bestMove}A sound choice with only a small change in the position.`;
             if (review.rating === 'Inaccuracy') return `${bestMove}A better continuation was available; this move lets the evaluation shift against you.`;
             if (review.rating === 'Mistake') return `${bestMove}This noticeably worsens your position. Look for the engine's continuation next time.`;
             return `${bestMove}This causes a major evaluation swing. Compare the suggested continuation with your move.`;
+        }
+
+        function updateLiveEvalBar(whiteCp = app.liveEvalWhiteCp) {
+            app.liveEvalWhiteCp = Number.isFinite(whiteCp) ? whiteCp : 0;
+            if (!evalBarGroup) return;
+            evalBarGroup.visible = app.evalBarEnabled && !app.isReviewMode;
+            if (!app.evalBarEnabled) return;
+            const probability = 1 / (1 + Math.exp(-Math.max(-1600, Math.min(1600, app.liveEvalWhiteCp)) / 400));
+            evalBarWhiteTarget = Math.max(0.04, Math.min(0.96, probability));
+            drawPhysicalEvalScore(app.liveEvalWhiteCp);
+        }
+
+        function getFeedbackScreenPoint(record) {
+            if (!record || !camera) return null;
+            const point = squareToWorld(record.move.to.r, record.move.to.c, 2.45).project(camera);
+            if (point.z < -1 || point.z > 1) return null;
+            return { x: (point.x * 0.5 + 0.5) * window.innerWidth, y: (-point.y * 0.5 + 0.5) * window.innerHeight };
+        }
+
+        function updateBoardFeedbackMarker() {
+            const badge = document.getElementById('board-feedback-badge');
+            if (!badge || !camera) return;
+            const ply = app.isReviewMode ? app.reviewPly : app.liveFeedbackPly;
+            const record = app.moveFeedbackEnabled || app.isReviewMode ? app.historyStack[ply - 1] : null;
+            if (!record?.review?.rating) {
+                badge.classList.add('hidden');
+                badge.dataset.feedbackKey = '';
+                return;
+            }
+            badge.classList.remove('hidden');
+            const key = `${ply}:${record.review.rating}`;
+            if (badge.dataset.feedbackKey !== key) {
+                document.getElementById('board-feedback-icon').innerHTML = feedbackSprite(record.review.rating);
+                const special = ['Great', 'Brilliant'].includes(record.review.rating);
+                badge.classList.toggle('is-special', special);
+                document.getElementById('board-feedback-label').textContent = special ? `${record.review.rating}!` : '';
+                badge.dataset.feedbackKey = key;
+            }
+            const screen = getFeedbackScreenPoint(record);
+            if (!screen) { badge.classList.add('hidden'); return; }
+            badge.style.left = `${screen.x}px`;
+            badge.style.top = `${screen.y}px`;
+        }
+
+        function playMoveCelebration(record, rating) {
+            if (!app.moveFeedbackEnabled || !['Great', 'Brilliant'].includes(rating)) return;
+            const point = getFeedbackScreenPoint(record);
+            if (!point) return;
+            const kind = rating === 'Brilliant' ? 'brilliant' : 'great';
+            const duration = kind === 'brilliant' ? 3200 : 1900;
+            const flash = document.getElementById('celebration-flash');
+            const celebration = document.getElementById('move-celebration');
+            flash.className = `playing celebration-${kind}`;
+            flash.style.setProperty('--flash-x', `${point.x}px`);
+            flash.style.setProperty('--flash-y', `${point.y}px`);
+            celebration.className = `celebration-${kind}`;
+            celebration.style.left = `${point.x}px`;
+            celebration.style.top = `${point.y - 36}px`;
+            const particleCount = kind === 'brilliant' ? 18 : 10;
+            const particles = Array.from({ length: particleCount }, (_, i) => `<i class="celebration-particle" style="--spark-angle:${(360 / particleCount) * i}deg"></i>`).join('');
+            celebration.innerHTML = `<span class="celebration-orbit"></span>${particles}<span class="celebration-title">${feedbackSprite(rating)} ${rating}!</span>`;
+            clearTimeout(playMoveCelebration.hideTimer);
+            playMoveCelebration.hideTimer = setTimeout(() => {
+                celebration.className = 'hidden';
+                flash.className = '';
+            }, duration);
+        }
+
+        function queueLiveMoveAnalysis(record, index) {
+            const analyzeFeedback = app.moveFeedbackEnabled;
+            const analyzeEvaluation = app.evalBarEnabled;
+            if (!analyzeFeedback && !analyzeEvaluation) return;
+            const moves = app.historyStack.slice(0, index + 1).map(item => item.uci || moveToUci(item.move));
+            const prefix = moves.slice(0, index);
+            queueStockfishTask(async () => {
+                let before = null;
+                if (analyzeFeedback) before = await stockfishSearch(prefix, { depth: 8, skill: 20, multiPv: 2 });
+                const checkmate = isCheckmateMove(record);
+                const after = checkmate ? { score: -99999, bestMove: '0000' } : await stockfishSearch(moves, { depth: 8, skill: 20 });
+                if (!app.historyStack.includes(record) || !Number.isFinite(after.score)) return;
+                const afterTurn = record.state.turn === 'w' ? 'b' : 'w';
+                const afterWhite = afterTurn === 'w' ? after.score : -after.score;
+                app.liveEvalWhiteCp = afterWhite;
+                updateLiveEvalBar(afterWhite);
+                if (analyzeFeedback && Number.isFinite(before?.score)) {
+                    const loss = checkmate ? 0 : Math.max(0, before.score + after.score);
+                    const playedUci = record.uci || moveToUci(record.move);
+                    const playedBest = checkmate || playedUci === before.bestMove;
+                    const gap = Number.isFinite(before.scores?.[2]) ? before.score - before.scores[2] : 0;
+                    const beforeWhite = record.state.turn === 'w' ? before.score : -before.score;
+                    const exceptional = checkmate ? { brilliant: false, great: false } : classifyExceptionalMove(record, playedBest, loss, gap, beforeWhite, afterWhite);
+                    const assessment = rateMoveLoss(loss, exceptional);
+                    const bestMove = checkmate ? record.move : findLegalMoveByUci(record.state, before.bestMove);
+                    record.review = {
+                        rating: assessment.name, style: assessment.style, loss,
+                        bestSan: bestMove ? formatAlgebraic(record.state, bestMove) : '—',
+                        bestUci: checkmate ? playedUci : before.bestMove,
+                        beforeWhite,
+                        afterWhite
+                    };
+                    app.liveFeedbackPly = app.historyStack.indexOf(record) + 1;
+                    updateHighlights();
+                    updateHUD();
+                    updateBoardFeedbackMarker();
+                    playMoveCelebration(record, assessment.name);
+                }
+            }).catch(error => console.warn('Live chess analysis unavailable:', error));
+        }
+
+        function syncLiveOptionControls() {
+            const feedback = document.getElementById('opt-move-feedback');
+            const evalBar = document.getElementById('opt-eval-bar');
+            if (feedback) feedback.checked = app.moveFeedbackEnabled;
+            if (evalBar) evalBar.checked = app.evalBarEnabled;
+            updateLiveEvalBar(app.liveEvalWhiteCp);
         }
 
         // =====================================================================
@@ -1013,12 +1185,21 @@
             pendingPromotionMove: null,
             isReviewing: false,
             isReviewMode: false,
+            moveFeedbackEnabled: false,
+            evalBarEnabled: false,
+            liveEvalWhiteCp: 0,
+            liveFeedbackPly: 0,
             reviewPly: 0,
             reviewToken: 0
         };
 
         let scene, camera, renderer, controls, raycaster, pointer;
-        let boardGroup, piecesGroup, highlightsGroup;
+        let boardGroup, piecesGroup, highlightsGroup, sceneryGroup;
+        let evalBarGroup, evalBarWhiteFill, evalBarScoreContext, evalBarScoreTexture;
+        let sceneryPulseLights = [];
+        let evalBarWhiteTarget = 0.5;
+        const evalBarHeight = 5.8;
+        const evalBarBottom = 0.58;
         let squareMeshes = []; // 8x8 meshes for raycasting
         let pieceMeshMap = new Map(); // key "r,c" -> THREE.Group
 
@@ -1028,6 +1209,12 @@
         let reviewAutoplayTimer = null;
         let reviewCameraShift = 4.1;
 
+        try {
+            const savedChessOptions = JSON.parse(localStorage.getItem('koopsChessLiveOptions') || '{}');
+            app.moveFeedbackEnabled = Boolean(savedChessOptions.moveFeedback);
+            app.evalBarEnabled = Boolean(savedChessOptions.evalBar);
+        } catch (error) {}
+
         function squareToWorld(r, c, y = 0) {
             const half = BOARD_SPAN * 0.5 - SQUARE_SIZE * 0.5;
             return new THREE.Vector3(-half + c * SQUARE_SIZE, y, -half + r * SQUARE_SIZE);
@@ -1036,8 +1223,8 @@
         function initScene() {
             const wrap = document.getElementById('canvas-wrap');
             scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x0b111e);
-            scene.fog = new THREE.FogExp2(0x0b111e, 0.014);
+            scene.background = new THREE.Color(0x17232d);
+            scene.fog = new THREE.FogExp2(0x17232d, 0.014);
 
             camera = new THREE.PerspectiveCamera(42, wrap.clientWidth / wrap.clientHeight, 0.2, 200);
             camera.position.set(0, 12.5, 13.5);
@@ -1090,7 +1277,7 @@
 
             // Tabletop & Board
             const tableGeo = new THREE.CylinderGeometry(28, 30, 1.2, 64);
-            const tableMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.8, metalness: 0.15 });
+            const tableMat = new THREE.MeshStandardMaterial({ color: 0x20302d, roughness: 0.86, metalness: 0.08 });
             const table = new THREE.Mesh(tableGeo, tableMat);
             table.position.y = -1.25;
             table.receiveShadow = true;
@@ -1105,6 +1292,8 @@
 
             buildChessBoard();
             rebuildPiecesFromState();
+            buildChessCourtyard();
+            buildPhysicalEvalBar();
 
             raycaster = new THREE.Raycaster();
             pointer = new THREE.Vector2(-99, -99);
@@ -1167,6 +1356,176 @@
                 }
                 squareMeshes.push(rowArr);
             }
+        }
+
+        function buildChessCourtyard() {
+            sceneryGroup = new THREE.Group();
+            sceneryPulseLights = [];
+            scene.add(sceneryGroup);
+            const stone = new THREE.MeshStandardMaterial({ color: 0x34404b, roughness: 0.88, metalness: 0.08 });
+            const darkStone = new THREE.MeshStandardMaterial({ color: 0x18242d, roughness: 0.84, metalness: 0.18 });
+            const bronze = new THREE.MeshStandardMaterial({ color: 0xa8792d, roughness: 0.3, metalness: 0.82 });
+            const warmGold = new THREE.MeshStandardMaterial({ color: 0xe7bd61, roughness: 0.28, metalness: 0.76, emissive: 0x4b2c07, emissiveIntensity: 0.22 });
+            const leaf = new THREE.MeshStandardMaterial({ color: 0x315d4a, roughness: 0.92 });
+            const topiary = new THREE.MeshStandardMaterial({ color: 0x467458, roughness: 0.85 });
+            const groundY = -0.625;
+
+            const add = (geometry, material, position, parent = sceneryGroup, cast = true) => {
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.position.set(position.x, position.y, position.z);
+                mesh.castShadow = cast;
+                mesh.receiveShadow = true;
+                parent.add(mesh);
+                return mesh;
+            };
+
+            // A layered circular inlay turns the oversized tabletop into a chess pavilion floor.
+            [[9.15, 9.28, bronze], [11.45, 11.62, warmGold], [15.6, 15.78, bronze]].forEach(([inner, outer, material]) => {
+                const ring = add(new THREE.RingGeometry(inner, outer, 128), material, { x: 0, y: groundY + 0.025, z: 0 }, sceneryGroup, false);
+                ring.rotation.x = -Math.PI / 2;
+            });
+            const compass = add(new THREE.CylinderGeometry(0.15, 0.15, 0.05, 32), warmGold, { x: 0, y: groundY + 0.04, z: 10.45 }, sceneryGroup, false);
+            for (let i = 0; i < 8; i++) {
+                const angle = i * Math.PI / 4;
+                const marker = add(new THREE.BoxGeometry(0.09, 0.025, 0.58), bronze,
+                    { x: Math.sin(angle) * 10.78, y: groundY + 0.045, z: Math.cos(angle) * 10.78 }, sceneryGroup, false);
+                marker.rotation.y = -angle;
+            }
+
+            // Four carved pillars, brass lanterns, and a rear portico frame the playing area.
+            const pillarHeight = 5.35;
+            for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+                const x = sx * 12.35, z = sz * 12.35;
+                add(new THREE.CylinderGeometry(0.62, 0.78, 0.42, 10), darkStone, { x, y: groundY + 0.21, z });
+                add(new THREE.CylinderGeometry(0.46, 0.54, pillarHeight, 12), stone, { x, y: groundY + 0.42 + pillarHeight / 2, z });
+                add(new THREE.CylinderGeometry(0.7, 0.65, 0.3, 10), bronze, { x, y: groundY + 0.42 + pillarHeight, z });
+                add(new THREE.CylinderGeometry(0.52, 0.72, 0.36, 10), stone, { x, y: groundY + 0.42 + pillarHeight + 0.32, z });
+                for (const trimY of [groundY + 1.05, groundY + pillarHeight - 0.18]) {
+                    const trim = add(new THREE.TorusGeometry(0.49, 0.055, 8, 20), warmGold, { x, y: trimY, z });
+                    trim.rotation.x = Math.PI / 2;
+                }
+                const lanternMat = new THREE.MeshStandardMaterial({ color: 0xffd37b, emissive: 0xffa928, emissiveIntensity: 1.45, roughness: 0.2 });
+                const lantern = add(new THREE.OctahedronGeometry(0.27, 1), lanternMat,
+                    { x, y: groundY + pillarHeight + 0.2, z }, sceneryGroup, false);
+                lantern.userData.pulsePhase = (sx + sz + 2) * 1.13;
+                lantern.userData.pulseMat = lanternMat;
+                const point = new THREE.PointLight(0xffc16b, 0.72, 10, 2);
+                point.position.set(x, groundY + pillarHeight + 0.2, z);
+                sceneryGroup.add(point);
+                lantern.userData.pointLight = point;
+                sceneryPulseLights.push(lantern);
+            }
+
+            // Stone lintels over the far end suggest an open-air garden arcade.
+            for (const x of [-12.35, 12.35]) {
+                add(new THREE.BoxGeometry(0.28, 0.26, 25.1), bronze, { x, y: groundY + 5.2, z: 0 });
+            }
+            add(new THREE.BoxGeometry(25.1, 0.36, 0.34), darkStone, { x: 0, y: groundY + 5.35, z: -12.35 });
+            add(new THREE.BoxGeometry(25.1, 0.16, 0.22), warmGold, { x: 0, y: groundY + 5.58, z: -12.35 });
+
+            // Enamel banners and clipped garden planters bring color to the outer ring.
+            for (const [x, hue] of [[-12.35, '#183c4c'], [12.35, '#493523']]) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 256; canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = hue; ctx.fillRect(0, 0, 256, 512);
+                ctx.strokeStyle = '#e7bd61'; ctx.lineWidth = 14; ctx.strokeRect(14, 14, 228, 484);
+                ctx.fillStyle = 'rgba(231,189,97,.18)';
+                for (let row = 0; row < 8; row++) for (let col = 0; col < 4; col++) {
+                    if ((row + col) % 2 === 0) ctx.fillRect(30 + col * 49, 78 + row * 43, 42, 36);
+                }
+                ctx.fillStyle = '#f5e3b0'; ctx.font = 'bold 120px Georgia'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(x < 0 ? 'K' : 'Q', 128, 250);
+                const texture = new THREE.CanvasTexture(canvas);
+                const bannerMat = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.72, side: THREE.DoubleSide });
+                const banner = add(new THREE.PlaneGeometry(1.7, 3.3), bannerMat,
+                    { x, y: groundY + 3.72, z: -12.62 }, sceneryGroup, false);
+                banner.rotation.z = x < 0 ? -0.035 : 0.035;
+            }
+
+            for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+                const x = sx * 10.05, z = sz * 7.2;
+                add(new THREE.BoxGeometry(2.5, 0.68, 1.5), darkStone, { x, y: groundY + 0.36, z });
+                add(new THREE.BoxGeometry(2.62, 0.12, 1.62), bronze, { x, y: groundY + 0.73, z }, sceneryGroup, false);
+                for (let i = -1; i <= 1; i++) {
+                    const shrub = add(new THREE.IcosahedronGeometry(0.72, 1), i % 2 ? topiary : leaf,
+                        { x: x + i * 0.62, y: groundY + 1.05, z }, sceneryGroup, true);
+                    shrub.scale.set(1, 0.82, 0.9);
+                }
+                const flower = add(new THREE.ConeGeometry(0.28, 0.68, 6), warmGold,
+                    { x, y: groundY + 1.3, z: z + sz * 0.28 }, sceneryGroup, false);
+                flower.rotation.z = Math.PI;
+            }
+
+            // Oversized carved chess guardians stand outside the board, clear of legal play.
+            const leftGuardian = createPieceMesh('n', 'w');
+            leftGuardian.position.set(-11.05, groundY + 0.08, 1.35);
+            leftGuardian.scale.setScalar(1.24);
+            sceneryGroup.add(leftGuardian);
+            const rightGuardian = createPieceMesh('r', 'b');
+            rightGuardian.position.set(11.05, groundY + 0.08, -1.35);
+            rightGuardian.scale.setScalar(1.24);
+            sceneryGroup.add(rightGuardian);
+        }
+
+        function buildPhysicalEvalBar() {
+            evalBarGroup = new THREE.Group();
+            evalBarGroup.position.set(-8.45, -0.65, 0);
+            scene.add(evalBarGroup);
+            const darkMetal = new THREE.MeshStandardMaterial({ color: 0x111820, roughness: 0.34, metalness: 0.72 });
+            const edgeMetal = new THREE.MeshStandardMaterial({ color: 0xb8893d, roughness: 0.25, metalness: 0.82, emissive: 0x392306, emissiveIntensity: 0.3 });
+            const whiteMaterial = new THREE.MeshStandardMaterial({ color: 0xf4f1e8, roughness: 0.24, metalness: 0.12, emissive: 0x3c392e, emissiveIntensity: 0.18 });
+            const addBarPart = (geometry, material, x, y, z) => {
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.position.set(x, y, z);
+                mesh.castShadow = true; mesh.receiveShadow = true;
+                evalBarGroup.add(mesh);
+                return mesh;
+            };
+            addBarPart(new THREE.BoxGeometry(1.55, 0.34, 1.2), darkMetal, 0, 0.18, 0);
+            addBarPart(new THREE.BoxGeometry(1.72, 0.12, 1.34), edgeMetal, 0, 0.4, 0);
+            addBarPart(new THREE.BoxGeometry(0.92, evalBarHeight + 0.42, 0.68), darkMetal, 0, evalBarBottom + evalBarHeight / 2, 0);
+            addBarPart(new THREE.BoxGeometry(0.11, evalBarHeight + 0.44, 0.78), edgeMetal, -0.53, evalBarBottom + evalBarHeight / 2, 0);
+            addBarPart(new THREE.BoxGeometry(0.11, evalBarHeight + 0.44, 0.78), edgeMetal, 0.53, evalBarBottom + evalBarHeight / 2, 0);
+            addBarPart(new THREE.BoxGeometry(1.25, 0.16, 0.94), edgeMetal, 0, evalBarBottom + evalBarHeight + 0.27, 0);
+            evalBarWhiteFill = addBarPart(new THREE.BoxGeometry(0.56, 1, 0.36), whiteMaterial, 0, evalBarBottom + evalBarHeight * 0.25, 0.2);
+            evalBarWhiteFill.scale.y = evalBarHeight * 0.5;
+
+            const scoreCanvas = document.createElement('canvas');
+            scoreCanvas.width = 512; scoreCanvas.height = 160;
+            evalBarScoreContext = scoreCanvas.getContext('2d');
+            evalBarScoreTexture = new THREE.CanvasTexture(scoreCanvas);
+            const scorePlaque = new THREE.Sprite(new THREE.SpriteMaterial({ map: evalBarScoreTexture, transparent: true, depthTest: false }));
+            scorePlaque.position.set(0, evalBarBottom + evalBarHeight + 0.86, 0.36);
+            scorePlaque.scale.set(2.05, 0.64, 1);
+            evalBarGroup.add(scorePlaque);
+
+            const makeLabel = (text, color, y) => {
+                const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 72;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = 'rgba(14,20,27,.9)'; ctx.fillRect(0, 0, 256, 72);
+                ctx.strokeStyle = '#b8893d'; ctx.lineWidth = 5; ctx.strokeRect(3, 3, 250, 66);
+                ctx.fillStyle = color; ctx.font = 'bold 36px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 128, 36);
+                const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthTest: false }));
+                sprite.position.set(0, y, 0.42); sprite.scale.set(1.22, 0.34, 1); evalBarGroup.add(sprite);
+            };
+            makeLabel('BLACK', '#d5d9df', evalBarBottom + evalBarHeight - 0.16);
+            makeLabel('WHITE', '#ffffff', evalBarBottom + 0.16);
+            drawPhysicalEvalScore(0);
+            updateLiveEvalBar(app.liveEvalWhiteCp);
+        }
+
+        function drawPhysicalEvalScore(cp) {
+            if (!evalBarScoreContext || !evalBarScoreTexture) return;
+            const ctx = evalBarScoreContext;
+            ctx.clearRect(0, 0, 512, 160);
+            ctx.fillStyle = 'rgba(12,18,25,.94)'; ctx.fillRect(4, 4, 504, 152);
+            ctx.strokeStyle = '#e4bd69'; ctx.lineWidth = 8; ctx.strokeRect(8, 8, 496, 144);
+            ctx.fillStyle = '#f4e6c2'; ctx.font = '600 26px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('POSITION SCORE', 256, 42);
+            ctx.fillStyle = '#ffffff'; ctx.font = 'bold 76px monospace';
+            ctx.fillText(formatReviewEval(cp), 256, 104);
+            evalBarScoreTexture.needsUpdate = true;
         }
 
         function createPieceMesh(type, color) {
@@ -1353,14 +1712,16 @@
             if (shownPly > 0) {
                 const lastRecord = app.historyStack[shownPly - 1];
                 const last = lastRecord.move;
+                const qualityColors = { Blunder: 0xef4444, Mistake: 0xf97316, Inaccuracy: 0xeab308, Good: 0x22c55e, Best: 0x3b82f6, Great: 0x38bdf8, Brilliant: 0x22d3ee };
+                const moveTint = qualityColors[lastRecord.review?.rating] || 0xfbbf24;
                 for (const sq of [last.from, last.to]) {
                     const wp = squareToWorld(sq.r, sq.c, 0.012);
                     const plane = new THREE.Mesh(
                         new THREE.PlaneGeometry(SQUARE_SIZE * 0.92, SQUARE_SIZE * 0.92).rotateX(-Math.PI / 2),
                         new THREE.MeshBasicMaterial({
-                            color: 0xfbbf24,
+                            color: moveTint,
                             transparent: true,
-                            opacity: 0.26,
+                            opacity: lastRecord.review?.rating === 'Brilliant' ? 0.4 : 0.3,
                             depthWrite: false
                         })
                     );
@@ -1368,12 +1729,13 @@
                     highlightsGroup.add(plane);
                 }
                 if (app.isReviewMode && lastRecord.review?.bestUci) {
-                    const suggested = findLegalMoveByUci(lastRecord.state, lastRecord.review.bestUci);
-                    if (suggested) {
-                        const start = squareToWorld(suggested.from.r, suggested.from.c, 0.18);
-                        const end = squareToWorld(suggested.to.r, suggested.to.c, 0.18);
+                    const played = lastRecord.move;
+                    if (played) {
+                        const start = squareToWorld(played.from.r, played.from.c, 0.18);
+                        const end = squareToWorld(played.to.r, played.to.c, 0.18);
                         const direction = end.clone().sub(start);
-                        const arrow = new THREE.ArrowHelper(direction.clone().normalize(), start, direction.length() * 0.82, 0xffb000, 0.62, 0.38);
+                        const arrowColor = lastRecord.review.rating === 'Brilliant' ? 0x22d3ee : lastRecord.review.rating === 'Great' ? 0x3b82f6 : 0xffb000;
+                        const arrow = new THREE.ArrowHelper(direction.clone().normalize(), start, direction.length() * 0.82, arrowColor, 0.62, 0.38);
                         arrow.line.material.transparent = true;
                         arrow.line.material.opacity = 0.88;
                         arrow.cone.material.transparent = true;
@@ -1474,10 +1836,14 @@
             const targetWorld = squareToWorld(move.to.r, move.to.c, 0);
 
             const finishStateCommit = () => {
-                app.historyStack.push({ state: stateBefore, san, move, uci: moveToUci(move), review: null });
+                const record = { state: stateBefore, san, move, uci: moveToUci(move), review: null };
+                app.historyStack.push(record);
                 app.gameState = applyMoveToState(app.gameState, move);
                 rebuildPiecesFromState();
                 app.isAnimatingMove = false;
+                app.liveFeedbackPly = 0;
+                updateBoardFeedbackMarker();
+                queueLiveMoveAnalysis(record, app.historyStack.length - 1);
                 updateHUD();
                 checkEndConditions();
                 maybeTriggerBotTurn();
@@ -1691,6 +2057,13 @@
             app.selectedSquare = null;
             app.legalForSelected = [];
             rebuildPiecesFromState();
+            app.liveFeedbackPly = 0;
+            for (let i = app.historyStack.length - 1; i >= 0; i--) {
+                if (app.historyStack[i].review) { app.liveFeedbackPly = i + 1; break; }
+            }
+            app.liveEvalWhiteCp = app.historyStack.length ? (app.historyStack[app.historyStack.length - 1].review?.afterWhite ?? 0) : 0;
+            updateLiveEvalBar(app.liveEvalWhiteCp);
+            updateBoardFeedbackMarker();
             updateHUD();
         }
 
@@ -1772,6 +2145,7 @@
             app.isReviewing = false;
             app.isReviewMode = true;
             app.reviewPly = app.historyStack.length;
+            updateLiveEvalBar(app.liveEvalWhiteCp);
             reviewCameraShift = window.innerWidth < 760 ? 1.7 : 4.1;
             reviewCameraState = { position: camera.position.clone(), target: controls.target.clone() };
             camera.position.x += reviewCameraShift;
@@ -1795,6 +2169,7 @@
             app.isReviewing = false;
             app.isReviewMode = false;
             stopReviewAutoplay();
+            updateLiveEvalBar(app.liveEvalWhiteCp);
             document.getElementById('review-modal').classList.add('hidden');
             document.body.classList.remove('review-mode');
             if (app.isGameOver) document.getElementById('gameover-modal').classList.remove('hidden');
@@ -1887,7 +2262,10 @@
         function showReviewPly(ply) {
             app.reviewPly = Math.max(0, Math.min(app.historyStack.length, ply));
             if (app.reviewPly === 0) app.gameState = createInitialBoard();
-            else app.gameState = app.historyStack[app.reviewPly - 1].state;
+            else {
+                const record = app.historyStack[app.reviewPly - 1];
+                app.gameState = applyMoveToState(record.state, record.move);
+            }
             app.selectedSquare = null;
             app.legalForSelected = [];
             rebuildPiecesFromState();
@@ -1969,27 +2347,30 @@
                         const before = await stockfishSearch(moves.slice(0, index), { depth: 12, skill: 20, multiPv: 2 });
                         if (app.reviewToken !== runToken || !Number.isFinite(before.score)) return;
                         const record = app.historyStack[index];
+                        const checkmate = isCheckmateMove(record);
                         let loss = 0;
                         let afterScore = -before.score;
-                        if (!record.san.includes('#')) {
-                            const after = await stockfishSearch(moves.slice(0, index + 1), { depth: 12, skill: 20 });
-                            if (app.reviewToken !== runToken || !Number.isFinite(after.score)) return;
-                            loss = Math.max(0, before.score + after.score);
-                            afterScore = after.score;
+                        let afterResult = null;
+                        if (checkmate) {
+                            afterScore = -99999;
+                        } else {
+                            afterResult = await stockfishSearch(moves.slice(0, index + 1), { depth: 12, skill: 20 });
+                            if (app.reviewToken !== runToken || !Number.isFinite(afterResult.score)) return;
+                            loss = Math.max(0, before.score + afterResult.score);
+                            afterScore = afterResult.score;
                         }
                         const playedUci = record.uci || moveToUci(record.move);
-                        const playedBest = playedUci === before.bestMove;
+                        const playedBest = checkmate || playedUci === before.bestMove;
                         const secondScore = before.scores?.[2];
                         const bestMoveGap = Number.isFinite(secondScore) ? before.score - secondScore : 0;
-                        const brilliant = playedBest && loss <= 15 && isSoundPieceSacrifice(record);
-                        const great = !brilliant && playedBest && loss <= 15 && bestMoveGap >= 180;
-                        const assessment = rateMoveLoss(loss, { brilliant, great });
-                        const bestMove = findLegalMoveByUci(record.state, before.bestMove);
-                        const bestSan = bestMove ? formatAlgebraic(record.state, bestMove) : '—';
+                        const bestMove = checkmate ? record.move : findLegalMoveByUci(record.state, before.bestMove);
+                        const bestSan = checkmate ? record.san : bestMove ? formatAlgebraic(record.state, bestMove) : '—';
                         const beforeWhite = record.state.turn === 'w' ? before.score : -before.score;
                         const afterTurn = record.state.turn === 'w' ? 'b' : 'w';
                         const afterWhite = afterTurn === 'w' ? afterScore : -afterScore;
-                        record.review = { rating: assessment.name, style: assessment.style, loss, bestSan, bestUci: before.bestMove, beforeWhite, afterWhite };
+                        const exceptional = checkmate ? { brilliant: false, great: false } : classifyExceptionalMove(record, playedBest, loss, bestMoveGap, beforeWhite, afterWhite);
+                        const assessment = rateMoveLoss(loss, exceptional);
+                        record.review = { rating: assessment.name, style: assessment.style, loss, bestSan, bestUci: checkmate ? playedUci : before.bestMove, beforeWhite, afterWhite };
                         if (app.reviewPly === index + 1) showReviewPly(app.reviewPly);
                         else renderReviewRows();
                     }
@@ -2074,6 +2455,7 @@
         // SETUP MODAL HANDLERS
         // =====================================================================
         function openSetupModal() {
+            syncLiveOptionControls();
             document.getElementById('gameover-modal').classList.add('hidden');
             document.getElementById('setup-modal').classList.remove('hidden');
         }
@@ -2107,6 +2489,16 @@
             document.getElementById('review-modal').classList.add('hidden');
             document.getElementById('setup-modal').classList.add('hidden');
             document.getElementById('gameover-modal').classList.add('hidden');
+
+            app.moveFeedbackEnabled = document.getElementById('opt-move-feedback').checked;
+            app.evalBarEnabled = document.getElementById('opt-eval-bar').checked;
+            try {
+                localStorage.setItem('koopsChessLiveOptions', JSON.stringify({ moveFeedback: app.moveFeedbackEnabled, evalBar: app.evalBarEnabled }));
+            } catch (error) {}
+            app.liveFeedbackPly = 0;
+            app.liveEvalWhiteCp = 0;
+            updateLiveEvalBar(0);
+            updateBoardFeedbackMarker();
 
             app.gameMode = app.setupMode;
             app.botColor = app.playerSide === 'w' ? 'b' : 'w';
@@ -2190,12 +2582,26 @@
                 if (rawT >= 1) camTween = null;
             }
 
+            if (evalBarWhiteFill) {
+                const current = evalBarWhiteFill.scale.y;
+                const next = current + (evalBarWhiteTarget - current) * Math.min(1, dt * 3.2);
+                evalBarWhiteFill.scale.y = evalBarHeight * next;
+                evalBarWhiteFill.position.y = evalBarBottom + evalBarHeight * next * 0.5;
+            }
+            sceneryPulseLights.forEach(lantern => {
+                const pulse = 1.15 + Math.sin(now * 0.0018 + lantern.userData.pulsePhase) * 0.26;
+                lantern.userData.pulseMat.emissiveIntensity = pulse;
+                lantern.userData.pointLight.intensity = 0.58 + (pulse - 1.15) * 0.55;
+            });
+
             controls.update();
+            updateBoardFeedbackMarker();
             renderer.render(scene, camera);
         }
 
         window.addEventListener('load', () => {
             initScene();
+            syncLiveOptionControls();
             updateHUD();
             initializeStockfish().catch(() => {});
             lastTime = performance.now();

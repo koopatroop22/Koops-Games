@@ -1666,6 +1666,7 @@
 
           this.setupLighting();
           this.setupTabletop();
+          this.buildEnvironmentDecor();
           this.createDiscAssets();
           this.buildConnect4Rack();
           this.buildHoverPreview();
@@ -1754,6 +1755,74 @@
           });
           this.skyDomeMesh = new THREE.Mesh(domeGeo, domeMat);
           this.scene.add(this.skyDomeMesh);
+        }
+
+        // A quiet outdoor arcade setting frames the rack without crossing the
+        // board's playable columns or the camera's drag-and-drop ray targets.
+        buildEnvironmentDecor() {
+          this.environmentDecor = new THREE.Group();
+          const add = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1) => {
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(x, y, z);
+            mesh.scale.set(sx, sy, sz);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            this.environmentDecor.add(mesh);
+          };
+          const hills = [0x182b35, 0x203942, 0x2b4648].map((color) =>
+            new THREE.MeshStandardMaterial({ color, roughness: 0.95 }));
+          const greens = [0x173c36, 0x205044, 0x2c604e].map((color) =>
+            new THREE.MeshStandardMaterial({ color, roughness: 0.9 }));
+          const hill = new THREE.ConeGeometry(1, 1, 7);
+          [[-12.5, 4.6, -10, 4.8, 9], [-8.4, 3.8, -12, 4.1, 7.6],
+            [-3.6, 4.2, -13, 4.5, 8.4], [2.1, 3.6, -12, 3.9, 7.2],
+            [7.8, 4.5, -11, 4.7, 9], [12, 3.8, -13, 4.4, 7.6]]
+            .forEach(([x, y, z, sx, sy], i) => add(hill, hills[i % hills.length], x, y, z, sx, sy, 2.1));
+
+          const trunk = new THREE.CylinderGeometry(0.12, 0.2, 1, 7);
+          const crown = new THREE.ConeGeometry(1, 1.35, 7);
+          [[-7.6, -3.5, 2.3], [-9.1, 0.3, 3], [-7.1, 4.2, 2],
+            [7.5, -3.8, 2.6], [9.2, 0.5, 3.2], [7.1, 4.4, 2.2]]
+            .forEach(([x, z, height], i) => {
+              add(trunk, new THREE.MeshStandardMaterial({ color: 0x49372b }), x, height * 0.28, z, 1, height * 0.56, 1);
+              for (let tier = 0; tier < 3; tier++) {
+                const size = height * (0.29 - tier * 0.055);
+                add(crown, greens[(i + tier) % greens.length], x, height * (0.34 + tier * 0.2), z,
+                  size, height * (0.48 - tier * 0.04), size);
+              }
+            });
+
+          const post = new THREE.MeshStandardMaterial({ color: 0x26343a, roughness: 0.42, metalness: 0.62 });
+          const glass = new THREE.MeshBasicMaterial({ color: 0xffd78a });
+          [-6.4, 6.4].forEach((x, side) => {
+            const z = side === 0 ? 1.6 : 1.9;
+            add(new THREE.CylinderGeometry(0.045, 0.075, 2.3, 8), post, x, 1.15, z);
+            add(new THREE.BoxGeometry(0.35, 0.38, 0.35), post, x, 2.38, z);
+            add(new THREE.BoxGeometry(0.23, 0.25, 0.23), glass, x, 2.38, z);
+            add(new THREE.ConeGeometry(0.28, 0.14, 8), post, x, 2.64, z);
+            const glow = new THREE.PointLight(0xffc978, 0.72, 5.2);
+            glow.position.set(x, 2.45, z);
+            this.environmentDecor.add(glow);
+          });
+
+          const rockGeo = new THREE.DodecahedronGeometry(0.34, 0);
+          const rockMat = new THREE.MeshStandardMaterial({ color: 0x59605b, roughness: 0.96 });
+          [[-5.2, 3.2, 1.1], [-5.8, 3.55, 0.75], [-4.9, 3.7, 0.7],
+            [5.15, 3.4, 0.9], [5.75, 3.7, 0.72], [4.85, 3.85, 0.62]]
+            .forEach(([x, z, size], i) => {
+              const mesh = new THREE.Mesh(rockGeo, rockMat);
+              mesh.position.set(x, 0.2, z);
+              mesh.scale.set(size, 0.58, 0.76);
+              mesh.rotation.set(i * 0.08, i * 0.37, i * 0.11);
+              mesh.castShadow = true;
+              this.environmentDecor.add(mesh);
+            });
+
+          const shrub = new THREE.IcosahedronGeometry(0.38, 1);
+          [[-8.3, 2.8], [-6.1, -5.7], [-9.8, 3.7], [8.4, 2.9], [6.1, -5.4], [9.8, 3.8]]
+            .forEach(([x, z], i) => add(shrub, greens[i % greens.length], x, 0.34, z, 1.45, 0.9, 1.15));
+
+          this.scene.add(this.environmentDecor);
         }
 
         setAtmosphere(atmosphereKey) {
