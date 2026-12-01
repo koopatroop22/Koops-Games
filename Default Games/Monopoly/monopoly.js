@@ -4144,7 +4144,7 @@
 
       document.getElementById("start-match-btn").addEventListener("click", () => startNewMatch());
 
-      const inviteCode = new URLSearchParams(window.location.search).get("room")?.trim().toUpperCase();
+      const inviteCode = new URLSearchParams(window.__KOOPS_GAME_SEARCH || window.location.search).get("room")?.trim().toUpperCase();
       if (/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/.test(inviteCode || "")) {
         setSetupMode(true);
         document.getElementById("online-room-code").value = inviteCode;

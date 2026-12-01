@@ -1902,6 +1902,27 @@
             }
         }
 
+        function isInsufficientMaterial(board) {
+            const remaining = [];
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const piece = board[r][c];
+                    if (piece && piece.type !== 'k') remaining.push({ ...piece, r, c });
+                }
+            }
+
+            if (remaining.length === 0) return true; // King versus king
+            if (remaining.length === 1 && ['b', 'n'].includes(remaining[0].type)) return true; // King and one minor piece versus king
+
+            // Bishops confined to the same square colour can never force mate.
+            if (remaining.every(piece => piece.type === 'b')) {
+                const squareColours = new Set(remaining.map(piece => (piece.r + piece.c) % 2));
+                return squareColours.size === 1;
+            }
+
+            return false;
+        }
+
         function checkEndConditions() {
             const st = app.gameState;
             const legal = getLegalMoves(st, st.turn);
@@ -1917,6 +1938,21 @@
                     showToast('STALEMATE', 'Draw by stalemate', 'text-amber-200', 2600);
                     openGameOverModal('STALEMATE', 'DRAW GAME', 'No legal moves remain and the king is not in check.');
                 }
+                return;
+            }
+
+            // Checkmate and stalemate take precedence over move-count draws.
+            if (isInsufficientMaterial(st.board)) {
+                app.isGameOver = true;
+                showToast('INSUFFICIENT MATERIAL', 'Draw — neither side can checkmate', 'text-amber-200', 3000);
+                openGameOverModal('DRAW · INSUFFICIENT MATERIAL', 'DRAW GAME', 'There is not enough material left on the board for either side to deliver checkmate.');
+                return;
+            }
+
+            if (st.halfmoveClock >= 100) {
+                app.isGameOver = true;
+                showToast('50-MOVE RULE', 'Draw after 50 moves without a pawn move or capture', 'text-amber-200', 3000);
+                openGameOverModal('DRAW · 50-MOVE RULE', 'DRAW GAME', '100 consecutive half-moves have passed without a pawn move or capture.');
                 return;
             }
 

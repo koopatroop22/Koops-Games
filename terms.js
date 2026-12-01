@@ -9,6 +9,7 @@
   const nativeOpen = window.open.bind(window);
   let sessionAccepted = false;
   let pendingLaunch = null;
+  let pendingContinuation = null;
   let declineAction = null;
 
   function hasAccepted() {
@@ -79,8 +80,9 @@
     acceptButton.disabled = true;
   }
 
-  function showGate(launch = null) {
+  function showGate(launch = null, continuation = null) {
     pendingLaunch = launch;
+    pendingContinuation = continuation;
     gate.classList.add('is-open');
     declineAction = document.body.dataset.gameId ? 'hub' : null;
     gate.querySelector('#kg-terms-decline').textContent = declineAction ? 'Decline and return to hub' : 'Decline';
@@ -92,16 +94,22 @@
     sessionAccepted = true;
     try { localStorage.setItem(ACCEPTANCE_KEY, TERMS_VERSION); } catch {}
     const launch = pendingLaunch;
+    const continuation = pendingContinuation;
     pendingLaunch = null;
+    pendingContinuation = null;
     closeGate();
     if (launch?.url) {
+      if (window.KoopsGameLoader?.openUrl && window.KoopsGameLoader.openUrl(launch.url)) return;
       if (launch.target === '_self') window.location.assign(launch.url);
       else nativeOpen(launch.url, launch.target || '_blank', launch.features || 'noopener,noreferrer');
+    } else if (continuation) {
+      continuation();
     }
   });
 
   gate.querySelector('#kg-terms-decline').addEventListener('click', () => {
     pendingLaunch = null;
+    pendingContinuation = null;
     closeGate();
     if (declineAction === 'hub') window.location.assign(hubUrl);
   });
@@ -120,6 +128,11 @@
 
   // Community quick-join and lobby cards use window.open instead of anchors.
   window.open = function (url, target, features) {
+    if (isGameUrl(url) && window.KoopsGameLoader?.openUrl) {
+      if (hasAccepted()) window.KoopsGameLoader.openUrl(String(url));
+      else showGate(null, () => window.KoopsGameLoader.openUrl(String(url)));
+      return null;
+    }
     if (!hasAccepted() && isGameUrl(url)) {
       showGate({ url: String(url), target: target || '_blank', features });
       return null;
@@ -129,7 +142,11 @@
 
   window.KoopsTerms = {
     version: TERMS_VERSION,
-    open: () => showGate(),
+    open: (onAccepted = null) => {
+      if (hasAccepted()) { onAccepted?.(); return true; }
+      showGate(null, onAccepted);
+      return false;
+    },
     hasAccepted
   };
 })();

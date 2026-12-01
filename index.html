@@ -197,7 +197,7 @@
               <span class="font-display font-bold text-base sm:text-lg tracking-tight text-stone-900 dark:text-white leading-none">KOOPS GAMES</span>
               <span class="font-mono text-[10px] font-semibold uppercase tracking-widest px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">3D HUB</span>
             </div>
-            <p class="font-mono text-[10px] uppercase tracking-widest text-stone-500 dark:text-stone-400 mt-1">GAME ROOM · 8 TABLES READY</p>
+            <p class="font-mono text-[10px] uppercase tracking-widest text-stone-500 dark:text-stone-400 mt-1">GAME ROOM · 10 TABLES READY</p>
           </div>
         </button>
 
@@ -561,11 +561,11 @@
       <!-- Room Stats Grid -->
       <div class="grid grid-cols-3 gap-2.5 mt-4">
         <div class="p-3 rounded-2xl bg-stone-100 dark:bg-white/5 border border-stone-200 dark:border-white/10 text-center">
-          <div class="font-display font-bold text-xl text-amber-500">8</div>
+          <div class="font-display font-bold text-xl text-amber-500">10</div>
           <div class="font-mono text-[10px] uppercase text-stone-500 dark:text-stone-400 mt-0.5">Tables Open</div>
         </div>
         <div class="p-3 rounded-2xl bg-stone-100 dark:bg-white/5 border border-stone-200 dark:border-white/10 text-center">
-        <div id="stat-visited" class="font-display font-bold text-xl text-emerald-500">1 / 8</div>
+        <div id="stat-visited" class="font-display font-bold text-xl text-emerald-500">1 / 10</div>
           <div class="font-mono text-[10px] uppercase text-stone-500 dark:text-stone-400 mt-0.5">Inspected</div>
         </div>
         <div class="p-3 rounded-2xl bg-stone-100 dark:bg-white/5 border border-stone-200 dark:border-white/10 text-center">
@@ -574,7 +574,7 @@
         </div>
       </div>
 
-      <p id="account-feedback" class="text-xs text-emerald-500 font-medium mt-3 hidden">Seat name updated for all 8 tables!</p>
+      <p id="account-feedback" class="text-xs text-emerald-500 font-medium mt-3 hidden">Seat name updated for all 10 tables!</p>
     </div>
   </div>
 
@@ -586,9 +586,7 @@
       </div>
       <div id="launch-badge" class="font-mono text-[10px] uppercase tracking-widest text-amber-500 mb-1">PREPARING TABLE</div>
       <h3 id="launch-title" class="font-display font-bold text-2xl">BCP Monopoly 3D</h3>
-      <p id="launch-url-preview" class="font-mono text-xs text-stone-500 dark:text-stone-400 mt-2 bg-stone-100 dark:bg-black/40 py-2 px-3 rounded-xl border border-stone-200 dark:border-white/10 break-all">
-        https://koopatroop22.github.io/Koops-Games/
-      </p>
+      <p id="launch-url-preview" class="font-mono text-xs text-stone-500 dark:text-stone-400 mt-2 bg-stone-100 dark:bg-black/40 py-2 px-3 rounded-xl border border-stone-200 dark:border-white/10 break-all">The game will load inside this Game Hub page.</p>
       <p id="launch-description" class="text-xs text-stone-600 dark:text-stone-300 mt-3 leading-relaxed">
         Your table is set and ready. Open the live Koops Games table in a new tab or return to the 3D parlor.
       </p>
@@ -601,13 +599,29 @@
           class="flex-1 py-2.5 px-4 rounded-xl bg-stone-200 dark:bg-white/10 hover:bg-stone-300 dark:hover:bg-white/15 text-xs font-semibold">
           Back to Room
         </button>
-        <a id="btn-confirm-external" href="#" target="_blank" rel="noopener noreferrer"
+        <button id="btn-load-game" type="button"
           class="flex-1 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-xs shadow-lg shadow-amber-500/20">
           Open Live Game ↗
-        </a>
+        </button>
       </div>
     </div>
   </div>
+
+  <section id="game-player" class="fixed inset-0 z-[100] hidden flex-col bg-[#070b10]" aria-label="Game player">
+    <header class="relative z-10 flex h-14 shrink-0 items-center justify-between border-b border-white/10 bg-stone-950/90 px-3 sm:px-5">
+      <div class="flex min-w-0 items-center gap-3"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-amber-400/30 bg-amber-400/10 text-amber-300">&#9670;</span><div class="min-w-0"><div class="font-mono text-[9px] uppercase tracking-[.2em] text-amber-400">KOOPS GAME HUB</div><div id="game-player-title" class="truncate text-sm font-bold text-white">Loading game</div></div></div>
+      <button id="game-player-close" type="button" class="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-white hover:bg-white/10">&#8592; Back to Hub</button>
+    </header>
+    <div class="relative min-h-0 flex-1 bg-black">
+      <iframe id="game-frame" title="Game" class="absolute inset-0 h-full w-full border-0 bg-[#080d13]" allow="fullscreen; autoplay; gamepad" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-pointer-lock allow-downloads allow-popups allow-presentation"></iframe>
+      <div id="game-loader" class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-[#080d13] text-center transition-opacity duration-300">
+        <div class="relative grid h-16 w-16 place-items-center"><div class="absolute inset-0 animate-spin rounded-full border-2 border-amber-300/15 border-t-amber-300"></div><span class="text-xl text-amber-300">&#9670;</span></div>
+        <div><div id="game-loader-title" class="font-display text-xl font-bold text-white">Setting the table</div><div id="game-loader-status" class="mt-1 text-xs text-slate-400">Loading the game into the hub&#8230;</div></div>
+        <div id="game-loader-error" class="hidden max-w-lg px-5 text-xs leading-relaxed text-rose-300"></div>
+        <button id="game-loader-retry" type="button" class="hidden rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-2 text-xs font-bold text-amber-200">Try loading again</button>
+      </div>
+    </div>
+  </section>
 
   <!-- TEMPORARY COMMUNITY AREA & LOBBY HALL MODULE -->
   <script src="community-hub.js"></script>
@@ -675,7 +689,7 @@
           title: '3D Chess',
           category: 'board',
           categoryLabel: 'Board & Puzzle',
-          tag: 'BOARD GAME · SOLO OR 2 PLAYER',
+          tag: 'BOARD GAME · SOLO OR 2 PLAYERS',
           accentHex: '#f59e0b',
           accentClass: 'text-amber-300',
           dotClass: 'bg-amber-300',
@@ -699,6 +713,36 @@
           url: BASE_HUB_URL + 'Default%20Games/Connect%204/Connect4.html',
           description: 'Drop crimson and gold discs into the vertical 3D frame, set up diagonal traps, and race to align four in a row.',
           highlights: ['Physics Disc Drops', 'Instant Rematches', 'Solo or Local 2P']
+        },
+        {
+          id: 'noughts-crosses',
+          title: 'Beachside Noughts & Crosses',
+          category: 'board',
+          categoryLabel: 'Board & Puzzle',
+          tag: 'COASTAL BOARD GAME · SOLO OR 2 PLAYERS',
+          accentHex: '#14b8a6',
+          accentClass: 'text-teal-400',
+          dotClass: 'bg-teal-400',
+          position: { x: -5.4, z: -7.4 },
+          camOffset: { x: -5.4, y: 7.2, z: 1.6 },
+          url: BASE_HUB_URL + 'Default%20Games/Noughts%20%26%20Crosses/index.html',
+          description: 'Play 3D Noughts & Crosses on a sunny coastal board. Challenge the Coastal AI across three difficulties or take turns locally, with score tracking, camera views, and optional ocean ambience.',
+          highlights: ['3D Coastal Board', '3 AI Difficulties', 'Local 2 Player']
+        },
+        {
+          id: 'ludo',
+          title: 'Ludo 3D',
+          category: 'board',
+          categoryLabel: 'Board & Puzzle',
+          tag: 'BOARD GAME · 2–4 PLAYERS',
+          accentHex: '#a855f7',
+          accentClass: 'text-violet-400',
+          dotClass: 'bg-violet-400',
+          position: { x: 5.7, z: -8.5 },
+          camOffset: { x: 5.7, y: 7.2, z: -0.5 },
+          url: BASE_HUB_URL + 'Default%20Games/Ludo/index.html',
+          description: 'Race four jeweled tokens around a richly detailed 3D Ludo board. Play pass-and-play with 2–4 players or challenge CPU opponents.',
+          highlights: ['Full Ludo Rules', '2–4 Local Players', 'Animated Dice & Tokens']
         },
         {
           id: 'minesweeper',
@@ -1543,6 +1587,86 @@
         return { root: group, ringMesh, animParts: { discs, discHomes: discs.map((disc) => disc.position.clone()), dropDisc: discs[3 * 5 + 4] } };
       }
 
+      /** TABLE: Ludo */
+      function buildLudoTable(game) {
+        const { group, ringMesh, topY } = createTablePedestal(4.6, 4.6, 1.65, game.accentHex);
+        const board = new THREE.Group(); board.position.y = topY;
+        const base = new THREE.Mesh(new THREE.BoxGeometry(3.95, 0.12, 3.95), new THREE.MeshStandardMaterial({ color: '#f5ead5', roughness: 0.52 }));
+        base.position.y = 0.06; base.receiveShadow = true; board.add(base);
+        const colors = ['#e84b4b', '#39b978', '#f2c94c', '#4387e8'];
+        const centers = [[-1.18,-1.18],[1.18,-1.18],[1.18,1.18],[-1.18,1.18]];
+        centers.forEach(([x,z], i) => {
+          const yard = new THREE.Mesh(new THREE.BoxGeometry(1.18,0.045,1.18), new THREE.MeshStandardMaterial({ color: colors[i], roughness: 0.55 }));
+          yard.position.set(x,0.15,z); board.add(yard);
+          const inset = new THREE.Mesh(new THREE.BoxGeometry(0.83,0.035,0.83), new THREE.MeshStandardMaterial({ color:'#fff5df', roughness:0.7 }));
+          inset.position.set(x,0.19,z); board.add(inset);
+          for(let n=0;n<4;n++) {
+            const a=(n%2)*0.34-0.17, b=Math.floor(n/2)*0.34-0.17;
+            const token=new THREE.Mesh(new THREE.ConeGeometry(0.115,0.28,20),new THREE.MeshStandardMaterial({color:colors[i],roughness:0.23,metalness:0.18}));
+            token.position.set(x+a,0.37,z+b); token.castShadow=true; board.add(token);
+            const orb=new THREE.Mesh(new THREE.SphereGeometry(0.105,16,12),new THREE.MeshStandardMaterial({color:colors[i],metalness:0.25,roughness:0.18}));
+            orb.position.set(x+a,0.51,z+b); orb.castShadow=true; board.add(orb);
+          }
+        });
+        const cells=[];
+        for(let i=0;i<52;i++) {
+          const t=i/52*Math.PI*2, x=Math.cos(t)*1.40, z=Math.sin(t)*1.40;
+          const tile=new THREE.Mesh(new THREE.BoxGeometry(0.19,0.055,0.19),new THREE.MeshStandardMaterial({color:i%13===0?colors[Math.floor(i/13)]:i%2?'#fff9eb':'#d9d2c5',roughness:0.55}));
+          tile.position.set(x,0.16,z); tile.receiveShadow=true; board.add(tile); cells.push(tile);
+        }
+        const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.68,0.68,0.1,4),new THREE.MeshStandardMaterial({color:'#f8efdc',roughness:0.5}));
+        hub.position.y=0.2; hub.rotation.y=Math.PI/4; board.add(hub);
+        const dice=new THREE.Mesh(new THREE.BoxGeometry(0.32,0.32,0.32),new THREE.MeshStandardMaterial({color:'#ffffff',roughness:0.18}));
+        dice.position.set(0,0.44,0); dice.castShadow=true; board.add(dice);
+        group.add(board);
+        return { root:group, ringMesh, animParts:{ dice, cells, tokens:board.children.filter(c=>c.geometry?.type==='ConeGeometry'), diceHome:dice.position.clone() } };
+      }
+
+      /** TABLE: Beachside Noughts & Crosses */
+      function buildNoughtsCrossesTable(game) {
+        const { group, ringMesh, topY } = createTablePedestal(4.5, 4.5, 1.65, game.accentHex);
+        const board = new THREE.Group(); board.position.y = topY;
+        const wood = new THREE.MeshStandardMaterial({ color: '#b78552', roughness: 0.48, metalness: 0.08 });
+        const sand = new THREE.MeshStandardMaterial({ color: '#f3dfb4', roughness: 0.76 });
+        const shell = new THREE.MeshStandardMaterial({ color: '#fff2d5', roughness: 0.32 });
+        const seaGlass = new THREE.MeshStandardMaterial({ color: '#48c4bf', roughness: 0.18, metalness: 0.28, emissive: '#0e6664', emissiveIntensity: 0.16 });
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(3.78, 0.14, 3.78), wood);
+        plank.position.y = 0.07; plank.receiveShadow = true; plank.castShadow = true; board.add(plank);
+        const mat = new THREE.Mesh(new THREE.BoxGeometry(3.48, 0.045, 3.48), sand);
+        mat.position.y = 0.16; mat.receiveShadow = true; board.add(mat);
+        const cellPositions = [];
+        for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) {
+          const x = (col - 1) * 1.03, z = (row - 1) * 1.03;
+          const tile = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.07, 0.88), new THREE.MeshStandardMaterial({ color: (row + col) % 2 ? '#e8d2a7' : '#f7e7c8', roughness: 0.7 }));
+          tile.position.set(x, 0.225, z); tile.receiveShadow = true; board.add(tile); cellPositions.push(new THREE.Vector3(x, 0.3, z));
+        }
+        const pieces = [];
+        const addPiece = (type, cellIndex) => {
+          const token = new THREE.Group(); token.position.copy(cellPositions[cellIndex]);
+          if (type === 'X') {
+            const bar = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.11, 0.63), wood);
+            const cross = bar.clone(); bar.rotation.y = Math.PI / 4; cross.rotation.y = -Math.PI / 4;
+            bar.castShadow = cross.castShadow = true; token.add(bar, cross);
+          } else {
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.085, 12, 32), seaGlass);
+            ring.rotation.x = Math.PI / 2; ring.castShadow = true; token.add(ring);
+            const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), shell);
+            pearl.position.y = 0.045; token.add(pearl);
+          }
+          board.add(token); pieces.push({ mesh: token, home: token.position.clone(), type, cellIndex });
+        };
+        addPiece('X', 0); addPiece('O', 2); addPiece('X', 4); addPiece('O', 6);
+        const shellGeo = new THREE.SphereGeometry(0.13, 12, 8);
+        [[-1.62,-1.55],[1.62,-1.55],[-1.62,1.55],[1.62,1.55]].forEach(([x,z], i) => {
+          const accent = new THREE.Mesh(shellGeo, i % 2 ? seaGlass : shell);
+          accent.scale.set(1.25, 0.55, 0.8); accent.position.set(x,0.29,z); accent.rotation.y = i * 0.8; board.add(accent);
+        });
+        const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.19, 0), new THREE.MeshStandardMaterial({ color: '#ffd27a', emissive: '#f29a38', emissiveIntensity: 0.35, roughness: 0.22 }));
+        star.position.set(0,0.55,0); board.add(star);
+        group.add(board);
+        return { root: group, ringMesh, animParts: { coastalPieces: pieces, cellPositions, movePiece: pieces[0].mesh, moveFrom: pieces[0].home.clone(), moveTo: cellPositions[1].clone(), star } };
+      }
+
       /**
        * TABLE 6: Minesweeper
        */
@@ -1742,6 +1866,8 @@
         'battleships': buildBattleshipsTable,
         'chess': buildChessTable,
         'connect4': buildConnect4Table,
+        'noughts-crosses': buildNoughtsCrossesTable,
+        'ludo': buildLudoTable,
         'minesweeper': buildMinesweeperTable,
         'snooker': buildSnookerTable,
         'poker': buildPokerTable
@@ -2361,19 +2487,132 @@
 
       // Launch Game Modal
       const launchModal = document.getElementById('launch-modal');
+      const gamePlayer = document.getElementById('game-player');
+      const gameFrame = document.getElementById('game-frame');
+      const gameLoader = document.getElementById('game-loader');
+      let gameLoadToken = 0;
+      let activeGameUrl = '';
+      let previousBodyOverflow = '';
+
+      function resolveGameUrl(value) {
+        let url;
+        try { url = new URL(value, window.location.href); } catch { return null; }
+        if (url.origin !== new URL(BASE_HUB_URL).origin) return null;
+        const game = GAMES.find((item) => {
+          try { return new URL(item.url).pathname.toLowerCase() === url.pathname.toLowerCase(); }
+          catch { return false; }
+        });
+        return game ? { game, url } : null;
+      }
+
+      function closeGamePlayer() {
+        gameLoadToken++;
+        gameFrame.onload = null;
+        gameFrame.removeAttribute('src');
+        gameFrame.srcdoc = '';
+        gamePlayer.classList.add('hidden');
+        gamePlayer.classList.remove('flex');
+        gameLoader.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+        document.body.style.overflow = previousBodyOverflow;
+        activeGameUrl = '';
+      }
+
+      async function openGameUrl(value) {
+        const resolved = resolveGameUrl(value);
+        if (!resolved) return false;
+        const { game, url } = resolved;
+        const token = ++gameLoadToken;
+        activeGameUrl = url.href;
+        document.getElementById('game-player-title').textContent = game.title;
+        document.getElementById('game-loader-title').textContent = `Preparing ${game.title}`;
+        document.getElementById('game-loader-status').textContent = 'Loading the game into the hub…';
+        document.getElementById('game-loader-error').classList.add('hidden');
+        document.getElementById('game-loader-retry').classList.add('hidden');
+        gameLoader.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+        gamePlayer.classList.remove('hidden');
+        gamePlayer.classList.add('flex');
+        previousBodyOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        gameFrame.onload = () => {
+          if (token !== gameLoadToken) return;
+          gameLoader.classList.add('opacity-0', 'pointer-events-none');
+          setTimeout(() => { if (token === gameLoadToken) gameLoader.classList.add('hidden'); }, 320);
+        };
+
+        try {
+          const response = await fetch(game.url, { cache: 'no-cache' });
+          if (!response.ok) throw new Error(`Game file returned ${response.status}.`);
+          let html = await response.text();
+          if (token !== gameLoadToken) return true;
+          const escapedBase = game.url.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+          const safeSearch = JSON.stringify(url.search).replace(/</g, '\\u003c');
+          const bootstrap = `<script>(function(){window.__KOOPS_GAME_SEARCH=${safeSearch};var hub=new URL(${JSON.stringify(BASE_HUB_URL)});document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;try{var u=new URL(a.href);var p=decodeURIComponent(u.pathname).toLowerCase();var hp=decodeURIComponent(hub.pathname).toLowerCase();if(u.origin===hub.origin&&(p===hp+'index.html'||p===hp)){e.preventDefault();e.stopImmediatePropagation();parent.postMessage({type:'koops-game-exit'},'*');}}catch(err){}},true);})();<\/script>`;
+          const head = `<base href="${escapedBase}">${bootstrap}`;
+          if (/<head[^>]*>/i.test(html)) html = html.replace(/<head([^>]*)>/i, `<head$1>${head}`);
+          else html = `<!doctype html><html><head>${head}</head><body>${html}</body></html>`;
+          gameFrame.removeAttribute('src');
+          gameFrame.srcdoc = html;
+        } catch (error) {
+          if (token !== gameLoadToken) return true;
+          // Local file previews cannot fetch sibling files; keep the game in the embedded frame.
+          if (window.location.protocol === 'file:') {
+            document.getElementById('game-loader-status').textContent = 'Loading the local game inside the hub…';
+            gameFrame.srcdoc = '';
+            gameFrame.src = url.href;
+          } else {
+            document.getElementById('game-loader-title').textContent = 'Unable to load this game';
+            document.getElementById('game-loader-status').textContent = 'Check your connection and try again.';
+            document.getElementById('game-loader-error').textContent = error.message || 'The game could not be fetched.';
+            document.getElementById('game-loader-error').classList.remove('hidden');
+            document.getElementById('game-loader-retry').classList.remove('hidden');
+          }
+        }
+        return true;
+      }
+
+      window.KoopsGameLoader = { openUrl: openGameUrl, close: closeGamePlayer };
+      window.addEventListener('message', (event) => {
+        if (event.source === gameFrame.contentWindow && event.data?.type === 'koops-game-exit') closeGamePlayer();
+      });
+      document.getElementById('game-player-close').addEventListener('click', closeGamePlayer);
+      document.getElementById('game-loader-retry').addEventListener('click', () => { if (activeGameUrl) openGameUrl(activeGameUrl); });
+
+      // Route community lobby joins and other direct game links into the same in-hub player.
+      document.addEventListener('click', (event) => {
+        const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null;
+        if (!anchor) return;
+        const resolved = resolveGameUrl(anchor.href);
+        if (!resolved) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        const launch = () => openGameUrl(anchor.href);
+        if (window.KoopsTerms?.hasAccepted()) launch();
+        else if (window.KoopsTerms?.open) window.KoopsTerms.open(launch);
+        else launch();
+      }, true);
+
       document.getElementById('btn-launch-game').addEventListener('click', () => {
         const game = GAMES.find((g) => g.id === state.selectedGameId);
         if (!game) return;
         document.getElementById('launch-badge').textContent = game.tag;
         document.getElementById('launch-title').textContent = game.title;
-        document.getElementById('launch-url-preview').textContent = game.url;
-        document.getElementById('btn-confirm-external').href = game.url;
         document.getElementById('launch-safety-note').classList.toggle('hidden', game.id !== 'poker');
         document.getElementById('launch-description').textContent = game.id === 'poker'
-          ? 'Before playing, review and accept the 18+ free-play agreement on the Poker page.'
-          : 'Your table is set and ready. Open the live Koops Games table in a new tab or return to the 3D parlor.';
+          ? 'Before playing, review and accept the 18+ free-play agreement. Poker will then load here inside the Game Hub.'
+          : 'Your game will load here. You can return to the 3D parlor at any time.';
         launchModal.classList.remove('hidden');
         launchModal.classList.add('flex');
+      });
+
+      document.getElementById('btn-load-game').addEventListener('click', () => {
+        const game = GAMES.find((g) => g.id === state.selectedGameId);
+        if (!game) return;
+        launchModal.classList.add('hidden');
+        launchModal.classList.remove('flex');
+        const launch = () => openGameUrl(game.url);
+        if (window.KoopsTerms?.hasAccepted()) launch();
+        else if (window.KoopsTerms?.open) window.KoopsTerms.open(launch);
+        else launch();
       });
 
       document.getElementById('btn-cancel-launch').addEventListener('click', () => {
@@ -2410,6 +2649,40 @@
             die.position.set(home.x + Math.sin(elapsed * 4 + offset) * hover * 0.035, home.y + Math.abs(Math.sin(elapsed * 3.6 + offset)) * (0.035 + pulse * 0.22), home.z + Math.cos(elapsed * 3 + offset) * hover * 0.035);
             die.rotation.set(rot.x + energy * (5.5 + i), rot.y + elapsed * (isHovered ? 1.4 : 0.5) + pulse * 7, rot.z + energy * (4 + i * 0.8));
           });
+        }
+
+        if (p.dice && p.cells) {
+          p.dice.position.copy(p.diceHome);
+          p.dice.position.y += Math.abs(Math.sin(elapsed * 2.8)) * (0.045 + pulse * 0.22);
+          p.dice.rotation.set(elapsed * (isHovered ? 1.8 : 0.35) + pulse * 5, elapsed * 0.45, Math.sin(elapsed * 1.7) * hover * 0.45 + pulse * 4);
+          p.tokens?.forEach((token, i) => {
+            token.position.y = 0.37 + Math.sin(elapsed * 2.1 + i * 0.7) * (0.025 + hover * 0.035);
+            token.rotation.y = elapsed * (0.4 + (i % 3) * 0.12);
+          });
+          p.cells.forEach((cell, i) => {
+            const wave = (elapsed * (isHovered ? 0.75 : 0.28) + i / p.cells.length) % 1;
+            const lift = active ? Math.max(0, 1 - Math.abs(wave - t) * 5) * pulse : 0;
+            cell.position.y = 0.16 + Math.sin(elapsed * 1.3 + i * 0.35) * hover * 0.018 + lift * 0.12;
+          });
+        }
+
+        if (p.coastalPieces) {
+          p.coastalPieces.forEach((piece, i) => {
+            piece.mesh.position.copy(piece.home);
+            piece.mesh.position.y += Math.sin(elapsed * 2.3 + i * 1.1) * (0.018 + hover * 0.045);
+            piece.mesh.rotation.y = Math.sin(elapsed * 1.4 + i) * hover * 0.18;
+          });
+          if (active && p.movePiece) {
+            const moveT = Math.max(0, Math.min(1, (t - 0.12) / 0.55));
+            const eased = moveT * moveT * (3 - 2 * moveT);
+            p.movePiece.position.lerpVectors(p.moveFrom, p.moveTo, eased);
+            p.movePiece.position.y += Math.sin(moveT * Math.PI) * 0.42;
+            p.movePiece.rotation.y += pulse * 0.8;
+          }
+          if (p.star) {
+            p.star.rotation.y = elapsed * (isHovered ? 1.7 : 0.5) + pulse * 3;
+            p.star.position.y = 0.55 + Math.sin(elapsed * 2.4) * (0.035 + hover * 0.04) + pulse * 0.16;
+          }
         }
 
         if (p.crystal) {

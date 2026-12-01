@@ -2866,13 +2866,13 @@
 
           this.bindUI();
           this.enterMainMenu(true);
-          const inviteCode = new URLSearchParams(window.location.search).get('room')?.trim().toUpperCase();
-          const launchAsHost = new URLSearchParams(window.location.search).get('host') === '1';
+          const inviteCode = new URLSearchParams(window.__KOOPS_GAME_SEARCH || window.location.search).get('room')?.trim().toUpperCase();
+          const launchAsHost = new URLSearchParams(window.__KOOPS_GAME_SEARCH || window.location.search).get('host') === '1';
           if (/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/.test(inviteCode || '')) {
             this.mode = 'online';
             this.syncMenuControls();
             this.onlineRoomCodeInput.value = inviteCode;
-            const playerName = new URLSearchParams(window.location.search).get('playerName');
+            const playerName = new URLSearchParams(window.__KOOPS_GAME_SEARCH || window.location.search).get('playerName');
             if (playerName && this.onlineNameInput) this.onlineNameInput.value = playerName.slice(0, 20);
             this.setOnlineStatus(launchAsHost ? 'Opening your Community lobby…' : 'You were invited to this room. Set your temporary name and preferred table atmosphere, then join.');
             if (launchAsHost) setTimeout(() => this.joinOnlineRoom(), 100);
@@ -3129,7 +3129,7 @@
               return;
             }
             if (roomBeforeJoin?.hostUid === user.uid) {
-              if (new URLSearchParams(window.location.search).get('host') !== '1') {
+              if (new URLSearchParams(window.__KOOPS_GAME_SEARCH || window.location.search).get('host') !== '1') {
                 this.setOnlineStatus('You are already hosting this room. Join from a different account or device.', true);
                 return;
               }
