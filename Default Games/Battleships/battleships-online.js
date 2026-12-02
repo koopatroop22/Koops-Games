@@ -61,7 +61,7 @@ async function createRoom(mode, displayName) {
     version: 1,
     code,
     mode: roomMode,
-    status: 'setup',
+    status: 'lobby',
     hostUid: user.uid,
     createdAt: Date.now(),
     updatedAt: Date.now(),
@@ -94,7 +94,7 @@ async function joinRoom(codeValue, displayName) {
   if (code.length !== 6) throw new Error('Enter the six-character room code.');
   let assignedSeat = 0;
   const room = (await get(roomRef(code))).val();
-  if (!room || room.status !== 'setup') throw new Error('Room not found or its match has started.');
+  if (!room || room.status !== 'lobby') throw new Error('Room not found or the host has started the match.');
   const maxPlayers = room.mode === 'teams' ? 4 : 2;
   const existing = Object.values(room.players || {}).find((player) => player?.uid === user.uid);
   if (existing) assignedSeat = existing.seat;
@@ -137,6 +137,39 @@ async function setFleet(ships) {
     window.__battleshipsOnlineRoom.players[`seat${player.seat}`].ready = true;
   }
   await maybeStartBattle(activeRoom);
+}
+
+async function setPlayerTeam(seat, team) {
+  if (!activeRoom) throw new Error('Join a room before selecting teams.');
+  const user = await ensureSignedIn();
+  const room = (await get(roomRef(activeRoom))).val();
+  if (!room || room.status !== 'lobby') throw new Error('Teams can only be changed in the lobby.');
+  if (room.hostUid !== user.uid) throw new Error('Only the host can select teams.');
+  if (![1, 2].includes(Number(team))) throw new Error('Choose Team 1 or Team 2.');
+  if (!room.players?.[`seat${seat}`]) throw new Error('That seat is empty.');
+  await set(ref(realtimeDb, `${ROOM_PATH}/${activeRoom}/players/seat${seat}/team`), Number(team));
+}
+
+function teamsAreBalanced(room) {
+  const players = Object.values(room?.players || {});
+  const required = room?.mode === 'teams' ? 4 : 2;
+  return players.length === required &&
+    players.filter((player) => player.team === 1).length === required / 2 &&
+    players.filter((player) => player.team === 2).length === required / 2;
+}
+
+async function startLobbyGame() {
+  if (!activeRoom) throw new Error('Create or join a room first.');
+  const user = await ensureSignedIn();
+  const room = (await get(roomRef(activeRoom))).val();
+  if (!room || room.status !== 'lobby') throw new Error('This lobby is no longer waiting to start.');
+  if (room.hostUid !== user.uid) throw new Error('Only the host can start the game.');
+  if (!teamsAreBalanced(room)) throw new Error('Fill every seat and balance both teams before starting.');
+  const result = await runTransaction(ref(realtimeDb, `${ROOM_PATH}/${activeRoom}/status`), (status) => {
+    if (status === 'lobby') return 'setup';
+    return undefined;
+  }, { applyLocally: false });
+  if (!result.committed) throw new Error('The lobby changed before the game could start.');
 }
 
 async function maybeStartBattle(code) {
@@ -293,6 +326,8 @@ function leaveRoom() {
 window.BattleshipsOnline = {
   createRoom,
   joinRoom,
+  setPlayerTeam,
+  startLobbyGame,
   leaveRoom,
   setFleet,
   lockShot,
@@ -318,25 +353,57 @@ function setLobbyMessage(message, isError = false) {
 }
 
 function displayRoom({ code, room, uid }) {
-  const roster = document.getElementById('bs-online-roster');
-  if (!roster) return;
   const maxPlayers = room.mode === 'teams' ? 4 : 2;
-  const players = Object.values(room.players || {}).sort((a, b) => a.seat - b.seat);
+  const playersBySeat = room.players || {};
+  const players = Object.values(playersBySeat).sort((a, b) => a.seat - b.seat);
   const mine = players.find((player) => player.uid === uid);
-  document.getElementById('bs-online-code').value = code;
-  roster.innerHTML = Array.from({ length: maxPlayers }, (_, index) => {
-    const player = players.find((entry) => entry.seat === index + 1);
-    const teamText = room.mode === 'teams' ? ` · Team ${player?.team || (index % 2 ? 2 : 1)}` : '';
-    return `<div>${player ? '●' : '○'} Seat ${index + 1}${teamText}: ${player ? `${escapeText(player.name)}${player.uid === uid ? ' (you)' : ''} — ${player.ready ? 'READY' : 'deploying'}` : 'waiting for player'}</div>`;
+  const isHost = room.hostUid === uid;
+  const seatRows = Array.from({ length: maxPlayers }, (_, index) => {
+    const seat = index + 1;
+    const player = playersBySeat[`seat${seat}`];
+    const team = player?.team || (seat % 2 ? 1 : 2);
+    let teamControl = '';
+    if (player && room.status === 'lobby' && isHost) {
+      teamControl = `<label class="ml-auto flex items-center gap-2 text-[11px] text-slate-300">TEAM <select data-seat-team="${seat}" class="rounded border border-slate-600 bg-slate-950 px-2 py-1 text-white"><option value="1" ${team === 1 ? 'selected' : ''}>1</option><option value="2" ${team === 2 ? 'selected' : ''}>2</option></select></label>`;
+    } else if (room.mode === 'teams' || player) {
+      teamControl = `<span class="ml-auto rounded bg-sky-500/10 px-2 py-1 text-[11px] text-sky-200">TEAM ${team}</span>`;
+    }
+    return `<div class="flex min-h-10 items-center gap-2 rounded-lg border border-slate-700/70 bg-slate-950/50 px-3 py-2"><span class="font-mono-tech text-emerald-300">${player ? '●' : '○'}</span><span class="text-sm text-slate-100">Seat ${seat}: ${player ? `${escapeText(player.name)}${player.uid === uid ? ' (you)' : ''}` : 'Waiting for player'}</span>${teamControl}</div>`;
   }).join('');
-  const action = room.status === 'setup'
-    ? (mine?.ready ? 'Your fleet is locked. Waiting for everyone to ready up.' : 'Room joined. Place your fleet on the 3D board, then lock it in.')
-    : room.status === 'playing'
-      ? `Battle in progress · Round ${room.battle?.round || 1} · Team ${room.battle?.turnTeam || 1} firing.`
-      : `Match complete · Team ${room.battle?.winnerTeam || '?'} wins.`;
-  setLobbyMessage(`${room.mode === 'teams' ? '2v2 fleet battle' : '1v1 fleet battle'} · ${action}`);
-}
 
+  const menuRoster = document.getElementById('bs-online-roster');
+  if (menuRoster) menuRoster.innerHTML = seatRows;
+  const lobbyRoster = document.getElementById('bs-lobby-roster');
+  if (lobbyRoster) lobbyRoster.innerHTML = seatRows;
+  const codeInput = document.getElementById('bs-online-code');
+  if (codeInput) codeInput.value = code;
+  const lobbyCode = document.getElementById('bs-lobby-code');
+  if (lobbyCode) lobbyCode.textContent = code;
+
+  const balanced = teamsAreBalanced(room);
+  const startButton = document.getElementById('bs-lobby-start');
+  if (startButton) {
+    startButton.classList.toggle('hidden', !isHost || room.status !== 'lobby');
+    startButton.disabled = !balanced;
+  }
+  const startHint = document.getElementById('bs-lobby-start-hint');
+  if (startHint) {
+    startHint.textContent = room.status !== 'lobby'
+      ? 'Lobby closed.'
+      : !balanced
+        ? (players.length < maxPlayers ? `Waiting for ${maxPlayers - players.length} more player${maxPlayers - players.length === 1 ? '' : 's'}.` : 'The host must balance the teams before starting.')
+        : isHost ? 'Teams are balanced. Start when everyone has joined.' : 'Waiting for the host to start fleet deployment.';
+  }
+
+  const action = room.status === 'lobby'
+    ? (isHost ? 'Room created. Share the code and set teams when everyone has joined.' : 'You joined the lobby. Waiting for the host to start.')
+    : room.status === 'setup'
+      ? (mine?.ready ? 'Your fleet is locked. Waiting for everyone to ready up.' : 'Place your fleet on the board, then lock it in.')
+      : room.status === 'playing'
+        ? `Battle in progress � Round ${room.battle?.round || 1} � Team ${room.battle?.turnTeam || 1} firing.`
+        : `Match complete � Team ${room.battle?.winnerTeam || '?'} wins.`;
+  setLobbyMessage(`${room.mode === 'teams' ? '2v2 fleet battle' : '1v1 fleet battle'} � ${action}`);
+}
 function escapeText(value) {
   return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 }
@@ -346,7 +413,7 @@ document.getElementById('bs-online-create')?.addEventListener('click', async () 
     const name = document.getElementById('bs-online-name').value;
     const mode = document.getElementById('bs-online-mode').value;
     const code = await createRoom(mode, name);
-    setLobbyMessage(`Room ${code} created. Share the code and deploy your fleet.`);
+    setLobbyMessage(`Room ${code} created. Share the code and wait for players to join.`);
   } catch (error) {
     setLobbyMessage(error.message || 'Could not create a room.', true);
   }
@@ -357,9 +424,30 @@ document.getElementById('bs-online-join')?.addEventListener('click', async () =>
     const name = document.getElementById('bs-online-name').value;
     const code = document.getElementById('bs-online-code').value;
     await joinRoom(code, name);
-    setLobbyMessage(`Joined room ${code.toUpperCase()}. Deploy your fleet when the board appears.`);
+    setLobbyMessage(`Joined room ${code.toUpperCase()}. Waiting in the lobby for the host.`);
   } catch (error) {
     setLobbyMessage(error.message || 'Could not join that room.', true);
+  }
+});
+
+document.getElementById('bs-lobby-roster')?.addEventListener('change', async (event) => {
+  const selector = event.target.closest('[data-seat-team]');
+  if (!selector) return;
+  try {
+    await setPlayerTeam(Number(selector.dataset.seatTeam), Number(selector.value));
+  } catch (error) {
+    setLobbyMessage(error.message || 'Could not change that team.', true);
+  }
+});
+
+document.getElementById('bs-lobby-start')?.addEventListener('click', async () => {
+  const button = document.getElementById('bs-lobby-start');
+  button.disabled = true;
+  try {
+    await startLobbyGame();
+  } catch (error) {
+    setLobbyMessage(error.message || 'Could not start the game.', true);
+    button.disabled = false;
   }
 });
 
