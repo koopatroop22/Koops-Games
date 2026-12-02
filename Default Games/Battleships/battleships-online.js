@@ -99,6 +99,7 @@ async function joinRoom(codeValue, displayName) {
   const existing = Object.values(room.players || {}).find((player) => player?.uid === user.uid);
   if (existing) assignedSeat = existing.seat;
   for (let seat = 1; seat <= maxPlayers && !assignedSeat; seat++) {
+    if (room.players?.[`seat${seat}`]) continue;
     const seatRef = ref(realtimeDb, `${ROOM_PATH}/${code}/players/seat${seat}`);
     const proposed = {
       uid: user.uid,
@@ -108,7 +109,7 @@ async function joinRoom(codeValue, displayName) {
       ready: false,
       connected: true
     };
-    const result = await runTransaction(seatRef, (current) => current || proposed, { applyLocally: false });
+    const result = await runTransaction(seatRef, (current) => current === null ? proposed : undefined, { applyLocally: false });
     if (result.committed && result.snapshot.val()?.uid === user.uid) assignedSeat = seat;
   }
   if (!assignedSeat) throw new Error('Room is full or the code is invalid.');
