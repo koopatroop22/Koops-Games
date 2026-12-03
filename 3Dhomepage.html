@@ -224,6 +224,7 @@
           class="cat-pill glass-panel shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-teal-500/40 bg-teal-500/15 text-teal-800 dark:text-teal-200 hover:border-teal-400">
           Community Area <span id="comm-nav-badge" class="font-mono text-[11px] opacity-85 ml-1">(0 Lobbies)</span>
         </button>
+        <button id="btn-other-projects" type="button" class="cat-pill glass-panel shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-violet-400/40 bg-violet-500/10 text-violet-800 dark:text-violet-200 hover:border-violet-400">Other projects ↗</button>
       </nav>
 
       <!-- Right: Desktop Controls -->
@@ -413,6 +414,13 @@
   </div>
 
   <!-- GAME LAUNCH PREVIEW MODAL (Smooth in-app launch confirmation / link bridge) -->
+  <div id="other-projects-modal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-black/70 p-4 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="other-projects-title" aria-hidden="true">
+    <section class="glass-panel w-full max-w-xl rounded-2xl border border-violet-400/30 bg-white/95 p-5 shadow-2xl dark:bg-stone-950/95 sm:p-7">
+      <div class="flex items-start justify-between gap-4"><div><p class="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[.2em] text-violet-700 dark:text-violet-300">Beyond the Game Hub</p><h2 id="other-projects-title" class="font-display text-2xl font-bold text-stone-900 dark:text-white">Other projects</h2><p class="mt-2 text-sm text-stone-600 dark:text-stone-300">Explore more projects and websites.</p></div><button id="btn-close-other-projects" type="button" aria-label="Close other projects" class="rounded-xl border border-stone-300 px-3 py-2 text-sm text-stone-700 hover:bg-stone-100 dark:border-white/15 dark:text-stone-200 dark:hover:bg-white/10">Close</button></div>
+      <div id="other-projects-list" class="mt-5 grid max-h-[60vh] gap-3 overflow-y-auto"></div>
+    </section>
+  </div>
+
   <div id="launch-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-md">
     <div class="glass-panel w-full max-w-md rounded-3xl p-6 bg-white dark:bg-stone-900 border border-amber-500/40 shadow-2xl text-stone-900 dark:text-white text-center">
       <div class="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center mx-auto mb-4">
@@ -1416,6 +1424,41 @@
         };
       });
 
+      // A dedicated display table for user-configured external projects.
+      const otherProjectsRoot = new THREE.Group();
+      const otherProjectsPosition = { x: -5.8, z: -14.2 };
+      const otherProjectsPedestal = createTablePedestal(4.8, 3.8, 1.65, '#a78bfa');
+      otherProjectsRoot.add(otherProjectsPedestal.group);
+      const projectDisplay = new THREE.Group();
+      projectDisplay.position.y = otherProjectsPedestal.topY;
+      const displayBase = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.12, 2.8), new THREE.MeshStandardMaterial({ color: '#211d35', roughness: 0.34, metalness: 0.25 }));
+      displayBase.position.y = 0.06; displayBase.receiveShadow = true; projectDisplay.add(displayBase);
+      const displayCanvas = document.createElement('canvas');
+      displayCanvas.width = 768; displayCanvas.height = 384;
+      const displayContext = displayCanvas.getContext('2d');
+      const displayGradient = displayContext.createLinearGradient(0, 0, 768, 384);
+      displayGradient.addColorStop(0, '#17152a'); displayGradient.addColorStop(1, '#312052');
+      displayContext.fillStyle = displayGradient; displayContext.fillRect(0, 0, 768, 384);
+      displayContext.strokeStyle = '#c4b5fd'; displayContext.lineWidth = 10; displayContext.strokeRect(14, 14, 740, 356);
+      displayContext.textAlign = 'center'; displayContext.fillStyle = '#ddd6fe'; displayContext.font = 'bold 66px sans-serif'; displayContext.fillText('OTHER PROJECTS', 384, 164);
+      displayContext.fillStyle = '#cbd5e1'; displayContext.font = '34px sans-serif'; displayContext.fillText('WEBSITES & CREATIONS', 384, 240);
+      const displayTexture = new THREE.CanvasTexture(displayCanvas);
+      const displayPanel = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 1.45), new THREE.MeshBasicMaterial({ map: displayTexture }));
+      displayPanel.position.set(0, 1.05, -0.65); displayPanel.rotation.x = -0.18; projectDisplay.add(displayPanel);
+      ['#a78bfa', '#38bdf8', '#fb7185'].forEach((color, index) => {
+        const token = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.075, 12, 36), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.25, metalness: 0.45, roughness: 0.24 }));
+        token.position.set((index - 1) * 1.12, 0.42, 0.8); token.rotation.x = Math.PI / 2; projectDisplay.add(token);
+        const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.35, metalness: 0.32, roughness: 0.22 }));
+        gem.position.set((index - 1) * 1.12, 0.44, 0.8); projectDisplay.add(gem);
+      });
+      otherProjectsRoot.add(projectDisplay);
+      otherProjectsRoot.position.set(otherProjectsPosition.x, 0, otherProjectsPosition.z);
+      otherProjectsRoot.visible = !showHubIntro; scene.add(otherProjectsRoot);
+      const otherProjectsHitBox = new THREE.Mesh(new THREE.BoxGeometry(5.4, 3.4, 4.8), new THREE.MeshBasicMaterial({ visible: false }));
+      otherProjectsHitBox.position.set(otherProjectsPosition.x, 1.6, otherProjectsPosition.z);
+      otherProjectsHitBox.visible = !showHubIntro; otherProjectsHitBox.userData.hubAreaId = 'other-projects';
+      scene.add(otherProjectsHitBox); raycastTargets.push(otherProjectsHitBox);
+
       const communityArea = window.KoopsCommunityHub.createCommunityArea3D({
         scene,
         THREE,
@@ -1446,6 +1489,15 @@
         state.desiredCamPos.set(communityArea.camOffset.x, communityArea.camOffset.y, communityArea.camOffset.z);
         state.isTransitioning = true;
         Promise.resolve(communityHubUI).then((ctrl) => ctrl?.openModal());
+      }
+
+      function openOtherProjectsBuilding() {
+        closeDetailCard();
+        state.selectedAreaId = 'other-projects';
+        state.desiredTarget.set(otherProjectsPosition.x, 1.8, otherProjectsPosition.z);
+        state.desiredCamPos.set(otherProjectsPosition.x - 0.3, 8.2, otherProjectsPosition.z + 8.5);
+        state.isTransitioning = true;
+        window.openOtherProjectsModal?.();
       }
 
       // A small Three.js parlor emblem animates during the first-visit intro.
@@ -1498,6 +1550,9 @@
           obj.hitBox.visible = true;
           obj.spawnStartAt = startAt + index * 0.095;
         });
+        otherProjectsRoot.visible = true;
+        otherProjectsHitBox.visible = true;
+        otherProjectsRoot.scale.setScalar(1);
         communityArea.spawn(startAt + GAMES.length * 0.095);
         if (hubLoadingScreen) {
           hubLoadingScreen.classList.add('is-leaving');
@@ -1533,7 +1588,17 @@
 
         if (hits.length > 0) {
           const hitObj = hits[0].object;
-          if (hitObj.userData.hubAreaId === 'community') {
+          if (hitObj.userData.hubAreaId === 'other-projects') {
+            state.hoveredGameId = null;
+            state.hoveredAreaId = 'other-projects';
+            renderer.domElement.style.cursor = 'pointer';
+            hoverTitle.textContent = 'Other Projects';
+            hoverMeta.textContent = 'CLICK TO EXPLORE MORE WEBSITES';
+            hoverDot.className = 'w-2.5 h-2.5 rounded-full animate-pulse-soft bg-violet-400';
+            hoverPill.style.left = `${e.clientX}px`;
+            hoverPill.style.top = `${e.clientY}px`;
+            hoverPill.classList.remove('opacity-0');
+          } else if (hitObj.userData.hubAreaId === 'community') {
             state.hoveredGameId = null;
             state.hoveredAreaId = 'community';
             renderer.domElement.style.cursor = 'pointer';
@@ -1580,7 +1645,9 @@
           const hits = raycaster.intersectObjects(raycastTargets, false);
           if (hits.length > 0) {
             const hitObj = hits[0].object;
-            if (hitObj.userData.hubAreaId === 'community') {
+            if (hitObj.userData.hubAreaId === 'other-projects') {
+              openOtherProjectsBuilding();
+            } else if (hitObj.userData.hubAreaId === 'community') {
               openCommunityBuilding();
             } else if (hitObj.userData.gameId) {
               selectGameTable(hitObj.userData.gameId);
@@ -2038,6 +2105,7 @@
       };
     })();
   </script>
+  <script src="other-projects.js"></script>
   <script src="terms.js"></script>
 </body>
 </html>
