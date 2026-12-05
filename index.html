@@ -424,9 +424,14 @@
       <div class="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto sm:grid-cols-[190px_minmax(0,1fr)] sm:overflow-hidden">
         <nav id="update-version-list" aria-label="Update versions"
           class="no-scrollbar flex gap-2 overflow-x-auto border-b border-stone-300/70 bg-stone-200/50 p-3 dark:border-white/10 dark:bg-white/[.025] sm:flex-col sm:overflow-y-auto sm:border-b-0 sm:border-r sm:p-4">
-          <button type="button" data-update-version="1.6.0" aria-pressed="true"
+          <button type="button" data-update-version="1.7.0" aria-pressed="true"
             class="update-version shrink-0 rounded-2xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-3 text-left transition hover:border-amber-500/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-500 sm:w-full">
-            <span class="flex items-center justify-between gap-2"><span class="font-mono text-sm font-bold text-amber-800 dark:text-amber-200">v1.6.0</span><span class="rounded bg-rose-500 px-1.5 py-0.5 font-mono text-[8px] uppercase text-white">Latest</span></span>
+            <span class="flex items-center justify-between gap-2"><span class="font-mono text-sm font-bold text-amber-800 dark:text-amber-200">v1.7.0</span><span class="rounded bg-rose-500 px-1.5 py-0.5 font-mono text-[8px] uppercase text-white">Latest</span></span>
+            <span class="mt-1 block text-[11px] text-stone-600 dark:text-stone-400">New game: Shadow Raid</span>
+          </button>
+          <button type="button" data-update-version="1.6.0" aria-pressed="false"
+            class="update-version shrink-0 rounded-2xl border border-stone-300/70 bg-white/50 px-3.5 py-3 text-left transition hover:border-amber-500/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-500 dark:border-white/10 dark:bg-white/[.025] sm:w-full">
+            <span class="block font-mono text-sm font-bold text-stone-700 dark:text-stone-200">v1.6.0</span>
             <span class="mt-1 block text-[11px] text-stone-600 dark:text-stone-400">Maps, scenery &amp; game review</span>
           </button>
           <button type="button" data-update-version="1.5.0" aria-pressed="false"
@@ -457,7 +462,24 @@
         </nav>
 
         <div id="update-release-content" class="min-h-0 overflow-y-auto p-5 sm:p-7" aria-live="polite">
-          <article class="update-release" data-release="1.6.0" tabindex="-1">
+          <article class="update-release" data-release="1.7.0" tabindex="-1">
+            <div class="font-mono text-[10px] font-semibold uppercase tracking-[.18em] text-amber-700 dark:text-amber-300">5 December 2026 · New game launch</div>
+            <h3 class="mt-2 font-display text-2xl font-bold text-stone-900 dark:text-white sm:text-3xl">Shadow Raid: infiltrate, survive, exfiltrate</h3>
+            <p class="mt-2 max-w-xl text-sm leading-relaxed text-stone-600 dark:text-stone-300">A new first-person stealth escape game. Sneak through a hostile facility, complete mission objectives, adapt to escalating security, and reach extraction alone or with a second operative.</p>
+            <ul class="mt-6 space-y-3">
+              <li class="flex gap-3 text-sm leading-relaxed text-stone-700 dark:text-stone-200"><span class="mt-0.5 font-bold text-amber-600 dark:text-amber-400">+</span><span><strong>10-sector story campaign:</strong> break out of the Cellblock, then push through Containment Corridors, Server Vaults, Bio-Labs, Reactor Catwalks, Security Command, Airlock Approach, Perimeter Breach, the Final Gatehouse, and the Outdoor Watchtower Maze. Complete required objectives to unlock each lift; campaign progress is saved.</span></li>
+              <li class="flex gap-3 text-sm leading-relaxed text-stone-700 dark:text-stone-200"><span class="mt-0.5 font-bold text-rose-600 dark:text-rose-400">+</span><span><strong>Nine ways to play:</strong> Story, Standard, Blackout (toggle the torch), 1-Hit, Permanent Raid, Nightmare, Boss 173, 3-minute Time Trial, and flooded Sewers with limited oxygen.</span></li>
+              <li class="flex gap-3 text-sm leading-relaxed text-stone-700 dark:text-stone-200"><span class="mt-0.5 font-bold text-cyan-600 dark:text-cyan-400">+</span><span><strong>Stealth and security:</strong> crouch or sprint, manage footstep noise and visibility, evade patrolling guards, watch cameras and spotlights, and react when a raid triggers a timed search or permanent lockdown.</span></li>
+              <li class="flex gap-3 text-sm leading-relaxed text-stone-700 dark:text-stone-200"><span class="mt-0.5 font-bold text-sky-600 dark:text-sky-400">+</span><span><strong>Tools and encounters:</strong> stun guards, deploy sonic decoys, perform takedowns, hide in lockers, or surrender with [G]. Drink pickups restore health and boost speed; throw the empty can to lure guards away. Choose whether guards carry sidearms, assault rifles, or miniguns.</span></li>
+              <li class="flex gap-3 text-sm leading-relaxed text-stone-700 dark:text-stone-200"><span class="mt-0.5 font-bold text-emerald-600 dark:text-emerald-400">+</span><span><strong>Objectives, side missions, and perks:</strong> interact with breakers, intel drives, coolant valves, relays, and gate locks to open extraction. Sweep side rooms, scout the sub-vents, or complete a tactical action to earn Shadow Stride (faster, quieter movement), Duct Overclock (faster vent travel and extra gear), or Tactical Edge (extra health and a shield buffer).</span></li>
+              <li class="flex gap-3 text-sm leading-relaxed text-stone-700 dark:text-stone-200"><span class="mt-0.5 font-bold text-violet-600 dark:text-violet-400">+</span><span><strong>Cellblock escape and route planning:</strong> pick the cell lock with a tumbler minigame, crawl through connected sub-floor vents, and use the [M] holographic map to locate objectives, guards, vents, and extraction.</span></li>
+              <li class="flex gap-3 text-sm leading-relaxed text-stone-700 dark:text-stone-200"><span class="mt-0.5 font-bold text-amber-600 dark:text-amber-400">+</span><span><strong>Seeded facilities:</strong> choose a map size from 11×11 to 29×29 and set or randomize its seed. Explore door-connected offices, cafeterias, labs, security rooms, and other side rooms—including a rare director’s suite with a giant boss portrait.</span></li>
+              <li class="flex gap-3 text-sm leading-relaxed text-stone-700 dark:text-stone-200"><span class="mt-0.5 font-bold text-teal-600 dark:text-teal-400">+</span><span><strong>Two-player online Co-op Exfil:</strong> create or join a six-character room code. The host chooses the seed, map size, mode, and guard weapon. Share objective progress, revive a downed teammate with [E] during the 30-second recovery window, and get both operatives to extraction to win.</span></li>
+              <li class="flex gap-3 text-sm leading-relaxed text-stone-700 dark:text-stone-200"><span class="mt-0.5 font-bold text-blue-600 dark:text-blue-400">+</span><span><strong>Custom Level Editor:</strong> build and preview layouts, place guards and cameras, then export or import levels as JSON.</span></li>
+              <li class="flex gap-3 text-sm leading-relaxed text-stone-700 dark:text-stone-200"><span class="mt-0.5 font-bold text-rose-600 dark:text-rose-400">+</span><span><strong>Atmosphere and presentation:</strong> varied story, objective, revive, and extraction cutscenes; looping facility music; poster-sheet wall art; and a rare boss-portrait room complete the new setting.</span></li>
+            </ul>
+          </article>
+          <article class="update-release hidden" data-release="1.6.0" tabindex="-1">
             <div class="font-mono text-[10px] font-semibold uppercase tracking-[.18em] text-amber-700 dark:text-amber-300">28 November 2026 - Games, scenery &amp; improvements</div>
             <h3 class="mt-2 font-display text-2xl font-bold text-stone-900 dark:text-white sm:text-3xl">A more complete world across the hub</h3>
             <p class="mt-2 max-w-xl text-sm leading-relaxed text-stone-600 dark:text-stone-300">This update brings together the new maps, visual upgrades, and gameplay improvements from our recent work across Tower Defence, Chess, Cue Sports, Battleships, Minesweeper, Connect 4, and the Game Hub.</p>

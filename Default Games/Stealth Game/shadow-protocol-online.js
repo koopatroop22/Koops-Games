@@ -132,7 +132,11 @@ async function joinRoom(codeValue, name) {
     const snapshot = await get(roomReference);
     const room = snapshot.val();
     if (!room || room.status !== 'lobby') throw new Error('Room not found or the host has already started.');
-    if (room.hostUid !== user.uid) {
+    if (room.hostUid === user.uid) {
+        if (room.players?.[user.uid]?.connected !== false) {
+            throw new Error('This browser is already signed in as the host. Join from a different browser profile or device as the second operative.');
+        }
+    } else {
         const claim = await runTransaction(ref(realtimeDb, `${ROOM_PATH}/${code}/guestUid`), (current) => {
             if (current === null || current === user.uid) return user.uid;
             return undefined;

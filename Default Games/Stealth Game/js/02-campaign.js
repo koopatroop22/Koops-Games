@@ -1,0 +1,203 @@
+// ============================================================================
+// 2. 10-LEVEL STORY CAMPAIGN & REQUIRED MAIN OBJECTIVE DEFINITIONS
+// ============================================================================
+const STORY_LEVELS = [
+    {
+        level: 1,
+        code: 'LVL 1/10',
+        title: 'CELLBLOCK BREAKOUT',
+        mainType: 'BREAKER',
+        mainLabel: 'POWER BREAKERS',
+        mainVerb: 'Engage',
+        mainCount: 2,
+        objective: 'Engage 2 Power Breakers to unlock Lift 01.',
+        briefing: 'Main objective unlocks the lift; optional tasks grant Shadow Stride, Duct Overclock & Tactical Edge perks!',
+        guardBoost: 0,
+        cameraBoost: 0,
+        outdoor: false
+    },
+    {
+        level: 2,
+        code: 'LVL 2/10',
+        title: 'CONTAINMENT CORRIDORS',
+        mainType: 'BREAKER',
+        mainLabel: 'GRID BREAKERS',
+        mainVerb: 'Trip',
+        mainCount: 2,
+        objective: 'Trip 2 Grid Breakers to unlock Sub-Lift 02.',
+        briefing: 'Use sub-level vents [E] or decoys [F] to reach both breakers and power up Sub-Lift 02.',
+        guardBoost: 1,
+        cameraBoost: 1,
+        outdoor: false
+    },
+    {
+        level: 3,
+        code: 'LVL 3/10',
+        title: 'SERVER VAULTS',
+        mainType: 'INTEL_DRIVE',
+        mainLabel: 'INTEL DRIVES',
+        mainVerb: 'Extract',
+        mainCount: 2,
+        objective: 'Extract 2 Encrypted Intel Drives to unlock Sub-Lift 03.',
+        briefing: 'Pull both server drives so lift telemetry authorizes Sub-Lift 03.',
+        guardBoost: 1,
+        cameraBoost: 2,
+        outdoor: false
+    },
+    {
+        level: 4,
+        code: 'LVL 4/10',
+        title: 'BIO-LABS',
+        mainType: 'COOLANT_VALVE',
+        mainLabel: 'COOLANT VALVES',
+        mainVerb: 'Vent',
+        mainCount: 2,
+        objective: 'Vent 2 Bio-Coolant Valves to unlock Sub-Lift 04.',
+        briefing: 'Release pressure on both bio-coolant valves to unseal Sub-Lift 04.',
+        guardBoost: 2,
+        cameraBoost: 2,
+        outdoor: false
+    },
+    {
+        level: 5,
+        code: 'LVL 5/10',
+        title: 'REACTOR CATWALKS',
+        mainType: 'COOLANT_VALVE',
+        mainLabel: 'REACTOR VALVES',
+        mainVerb: 'Shut',
+        mainCount: 3,
+        objective: 'Shut 3 Reactor Valves to unlock Sub-Lift 05.',
+        briefing: 'Three reactor valves lock the lift hoist. Complete optional objectives for active perks!',
+        guardBoost: 2,
+        cameraBoost: 3,
+        outdoor: false
+    },
+    {
+        level: 6,
+        code: 'LVL 6/10',
+        title: 'SECURITY COMMAND',
+        mainType: 'SECURITY_RELAY',
+        mainLabel: 'SECURITY RELAYS',
+        mainVerb: 'Override',
+        mainCount: 2,
+        objective: 'Override 2 Security Relays to unlock Sub-Lift 06.',
+        briefing: 'Bypass both command relays to disengage the lift magnetic lock.',
+        guardBoost: 3,
+        cameraBoost: 3,
+        outdoor: false
+    },
+    {
+        level: 7,
+        code: 'LVL 7/10',
+        title: 'AIRLOCK APPROACH',
+        mainType: 'INTEL_DRIVE',
+        mainLabel: 'AIRLOCK KEYS',
+        mainVerb: 'Retrieve',
+        mainCount: 3,
+        objective: 'Retrieve 3 Airlock Access Drives to unlock Sub-Lift 07.',
+        briefing: 'Three access drives are required before Sub-Lift 07 will cycle.',
+        guardBoost: 3,
+        cameraBoost: 4,
+        outdoor: false
+    },
+    {
+        level: 8,
+        code: 'LVL 8/10',
+        title: 'PERIMETER BREACH',
+        mainType: 'SECURITY_RELAY',
+        mainLabel: 'BULKHEAD RELAYS',
+        mainVerb: 'Trip',
+        mainCount: 3,
+        objective: 'Trip 3 Perimeter Relays to unlock Lift 08.',
+        briefing: 'Override all three bulkhead relays to clear Lift 08 for ascent.',
+        guardBoost: 4,
+        cameraBoost: 4,
+        outdoor: false
+    },
+    {
+        level: 9,
+        code: 'LVL 9/10',
+        title: 'FINAL GATEHOUSE',
+        mainType: 'BREAKER',
+        mainLabel: 'GATE BREAKERS',
+        mainVerb: 'Engage',
+        mainCount: 3,
+        objective: 'Engage 3 Gatehouse Breakers to unlock the Surface Lift.',
+        briefing: 'Final indoor sector: engage all 3 breakers to power the lift to the outdoor maze.',
+        guardBoost: 5,
+        cameraBoost: 5,
+        outdoor: false
+    },
+    {
+        level: 10,
+        code: 'LVL 10/10',
+        title: 'OUTDOOR WATCHTOWER MAZE',
+        mainType: 'GATE_LOCK',
+        mainLabel: 'WATCHTOWER LOCKS',
+        mainVerb: 'Release',
+        mainCount: 3,
+        objective: 'Release 3 Watchtower Gate Locks to unlock the Escape Gate.',
+        briefing: 'Evade watchtower spotlights in the outdoor maze and release all 3 locks to escape!',
+        guardBoost: 4,
+        cameraBoost: 0,
+        outdoor: true
+    }
+];
+
+const STORY_STORAGE_KEY = 'SHADOW_PROTOCOL_STORY_V1';
+
+function loadStoryProgress() {
+    try {
+        const raw = localStorage.getItem(STORY_STORAGE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            const curr = Math.max(1, Math.min(10, parseInt(parsed.storyCurrentLevel, 10) || 1));
+            const completed = Array.isArray(parsed.storyCompletedLevels)
+                ? parsed.storyCompletedLevels.map(n => parseInt(n, 10)).filter(n => n >= 1 && n <= 10)
+                : [];
+            return {
+                storyCurrentLevel: curr,
+                storyCompletedLevels: Array.from(new Set(completed)).sort((a, b) => a - b)
+            };
+        }
+    } catch (err) {
+        void err;
+    }
+    return { storyCurrentLevel: 1, storyCompletedLevels: [] };
+}
+
+function saveStoryProgress(progress) {
+    try {
+        localStorage.setItem(STORY_STORAGE_KEY, JSON.stringify({
+            storyCurrentLevel: progress.storyCurrentLevel,
+            storyCompletedLevels: progress.storyCompletedLevels
+        }));
+    } catch (err) {
+        void err;
+    }
+}
+
+let storyProgress = loadStoryProgress();
+
+function getStoryLevelMeta(levelNum) {
+    const clamped = Math.max(1, Math.min(10, levelNum));
+    return STORY_LEVELS[clamped - 1] || STORY_LEVELS[0];
+}
+
+function refreshStoryUI() {
+    const meta = getStoryLevelMeta(storyProgress.storyCurrentLevel);
+    const clearedCount = storyProgress.storyCompletedLevels.length;
+    const summaryEl = document.getElementById('story-progress-summary');
+    const previewEl = document.getElementById('story-chapter-preview');
+    const pillEl = document.getElementById('story-mode-pill');
+
+    if (summaryEl) {
+        summaryEl.textContent = `ACTIVE LEVEL: ${meta.level}/10 — ${meta.title} (${clearedCount}/10 CLEARED)`;
+    }
+    if (previewEl) {
+        previewEl.textContent = `Main Objective: ${meta.objective}`;
+    }
+    if (pillEl) {
+        pillEl.textContent = clearedCount >= 10 ? 'ESCAPED 10/10' : `LVL ${meta.level}/10`;
+    }
+}

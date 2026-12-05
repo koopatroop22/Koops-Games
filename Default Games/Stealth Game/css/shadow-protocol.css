@@ -1,0 +1,527 @@
+        /* =====================================================================
+           CORE VIEWPORT, TYPOGRAPHY & LAYER STACKING
+           ===================================================================== */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            height: 100svh;
+            height: 100dvh;
+            overflow: hidden;
+            background-color: #05070a;
+            font-family: 'Chakra Petch', system-ui, -apple-system, sans-serif;
+            color: #e2e8f0;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        input, select {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        /* 3D Render Target (Layer z-0) */
+        #game-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            display: block;
+            pointer-events: none;
+        }
+
+        #game-canvas > canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        #sewer-water-overlay {
+            background: radial-gradient(ellipse at center, rgba(8, 145, 178, 0.12), rgba(2, 40, 62, 0.52)), linear-gradient(180deg, rgba(14, 116, 144, 0.15), rgba(3, 30, 50, 0.28));
+            box-shadow: inset 0 0 110px rgba(14, 165, 233, 0.28);
+        }
+
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* =====================================================================
+           SCREEN OVERLAYS (z-10 .. z-20, non-blocking pointer-events)
+           ===================================================================== */
+        .visor-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            background:
+                radial-gradient(circle at center, transparent 60%, rgba(2, 6, 12, 0.72) 100%),
+                repeating-linear-gradient(
+                    0deg,
+                    rgba(34, 211, 238, 0.022) 0px,
+                    rgba(34, 211, 238, 0.022) 1px,
+                    transparent 1px,
+                    transparent 3px
+                );
+            pointer-events: none;
+            transition: opacity 0.28s ease;
+        }
+
+        #locker-slit-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 11;
+            background:
+                linear-gradient(
+                    90deg,
+                    rgba(2, 5, 11, 0.97) 0%,
+                    rgba(2, 5, 11, 0.97) 41%,
+                    rgba(15, 23, 42, 0.28) 45%,
+                    transparent 47.5%,
+                    transparent 52.5%,
+                    rgba(15, 23, 42, 0.28) 55%,
+                    rgba(2, 5, 11, 0.97) 59%,
+                    rgba(2, 5, 11, 0.97) 100%
+                ),
+                repeating-linear-gradient(
+                    0deg,
+                    rgba(2, 5, 10, 0.94) 0px,
+                    rgba(2, 5, 10, 0.94) 11px,
+                    transparent 11px,
+                    transparent 25px
+                );
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.24s ease;
+        }
+
+        #vent-duct-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 11;
+            background:
+                radial-gradient(circle at center, transparent 52%, rgba(4, 15, 28, 0.82) 84%, rgba(2, 6, 14, 0.96) 100%),
+                repeating-linear-gradient(
+                    90deg,
+                    rgba(56, 189, 248, 0.03) 0px,
+                    rgba(56, 189, 248, 0.03) 2px,
+                    transparent 2px,
+                    transparent 48px
+                );
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+
+        #surrender-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 12;
+            background: radial-gradient(circle at center, rgba(14, 116, 144, 0.05) 45%, rgba(217, 119, 6, 0.16) 82%, rgba(15, 23, 42, 0.58) 100%);
+            box-shadow: inset 0 0 80px rgba(251, 191, 36, 0.28);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+
+        @keyframes lowHealthHeartbeat {
+            0% {
+                opacity: calc(var(--low-hp-intensity, 0.45) * 0.65);
+                transform: scale(1);
+            }
+            16% {
+                opacity: calc(var(--low-hp-intensity, 0.45) * 1.0);
+                transform: scale(1.012);
+            }
+            32% {
+                opacity: calc(var(--low-hp-intensity, 0.45) * 0.52);
+                transform: scale(1);
+            }
+            48% {
+                opacity: calc(var(--low-hp-intensity, 0.45) * 0.88);
+                transform: scale(1.008);
+            }
+            100% {
+                opacity: calc(var(--low-hp-intensity, 0.45) * 0.48);
+                transform: scale(1);
+            }
+        }
+
+        #low-health-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 12;
+            --low-hp-intensity: 0;
+            background: radial-gradient(
+                circle at center,
+                rgba(127, 29, 29, 0.05) 44%,
+                rgba(153, 27, 27, 0.36) 76%,
+                rgba(220, 38, 38, 0.82) 100%
+            );
+            box-shadow: inset 0 0 110px 40px rgba(220, 38, 38, 0.75);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+
+        #low-health-overlay.is-active {
+            animation: lowHealthHeartbeat 1.15s infinite ease-in-out;
+        }
+
+        #damage-vignette {
+            position: fixed;
+            inset: 0;
+            z-index: 14;
+            box-shadow: inset 0 0 105px 42px rgba(220, 38, 38, 0.9);
+            opacity: 0;
+            transition: opacity 0.16s ease-out;
+            pointer-events: none;
+        }
+
+        #takedown-flash-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 15;
+            background: radial-gradient(circle at center, rgba(239, 68, 68, 0.12) 25%, rgba(127, 29, 29, 0.72) 100%);
+            box-shadow: inset 0 0 130px 48px rgba(220, 38, 38, 0.92);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.14s ease;
+        }
+
+        #takedown-banner {
+            position: fixed;
+            top: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 26;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        @keyframes raidPulse {
+            0%, 100% {
+                box-shadow: inset 0 0 48px rgba(239, 68, 68, 0.24);
+                border-color: rgba(239, 68, 68, 0.68);
+            }
+            50% {
+                box-shadow: inset 0 0 90px rgba(239, 68, 68, 0.55);
+                border-color: rgba(239, 68, 68, 1);
+            }
+        }
+
+        #raid-frame {
+            position: fixed;
+            inset: 0;
+            z-index: 13;
+            pointer-events: none;
+            border: 3px solid transparent;
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        #raid-frame.raid-active-border {
+            animation: raidPulse 1.15s infinite ease-in-out;
+        }
+
+        /* =====================================================================
+           COMPACT HUD, WORLD CALLOUTS & GLASS PANELS (z-20 .. z-30)
+           ===================================================================== */
+        #hud {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        #hud button,
+        #touch-controls-bar button {
+            pointer-events: auto;
+        }
+
+        #guard-thought-3d {
+            position: fixed;
+            z-index: 22;
+            pointer-events: none;
+            transform: translate(-50%, -100%);
+            transition: opacity 0.15s ease;
+        }
+
+        #pickup-toast {
+            position: fixed;
+            z-index: 30;
+            pointer-events: none;
+            transform: translateX(-50%);
+        }
+
+        .glass-panel {
+            background: rgba(8, 13, 22, 0.84);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(56, 189, 248, 0.24);
+            box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        }
+
+        .tactical-btn-primary {
+            background: linear-gradient(135deg, #22d3ee 0%, #14b8a6 55%, #10b981 100%);
+            box-shadow: 0 5px 18px rgba(20, 184, 166, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.36);
+            transition: transform 0.14s ease, filter 0.16s ease, box-shadow 0.16s ease;
+        }
+
+        .tactical-btn-primary:hover {
+            filter: brightness(1.07);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 24px rgba(34, 211, 238, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+        }
+
+        .tactical-btn-primary:active {
+            transform: translateY(0) scale(0.985);
+        }
+
+        .tactical-btn-secondary {
+            background: rgba(15, 23, 42, 0.86);
+            border: 1px solid rgba(148, 163, 184, 0.26);
+            transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+        }
+
+        .tactical-btn-secondary:hover {
+            background: rgba(30, 41, 59, 0.95);
+            border-color: rgba(56, 189, 248, 0.48);
+        }
+
+        .tactical-btn-secondary:active {
+            transform: scale(0.985);
+        }
+
+        .option-card {
+            background: rgba(2, 6, 15, 0.85);
+            border: 1px solid rgba(51, 65, 85, 0.85);
+            transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+        }
+
+        .option-card:hover {
+            border-color: rgba(34, 211, 238, 0.55);
+            background: rgba(8, 47, 73, 0.34);
+        }
+
+        .option-card.is-selected {
+            border: 2px solid #22d3ee;
+            background: rgba(8, 47, 73, 0.55);
+            box-shadow: 0 0 14px rgba(34, 211, 238, 0.18);
+        }
+
+        #minimap-canvas {
+            width: 116px;
+            height: 116px;
+        }
+
+        /* =====================================================================
+           LOCKPICK MINIGAME, MODALS, DEATH SCREEN & SCROLLBARS (z-35 .. z-50)
+           ===================================================================== */
+        #lockpick-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 38;
+        }
+
+        #pause-screen,
+        #start-screen,
+        #win-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 35;
+        }
+
+        @keyframes deathTextReveal {
+            0% {
+                letter-spacing: 0.55em;
+                opacity: 0;
+                transform: scale(1.12);
+                filter: blur(8px);
+            }
+            100% {
+                letter-spacing: 0.26em;
+                opacity: 1;
+                transform: scale(1);
+                filter: blur(0px);
+            }
+        }
+
+        .you-died-text {
+            animation: deathTextReveal 1.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            text-shadow: 0 0 32px rgba(220, 38, 38, 0.88), 0 0 8px rgba(0, 0, 0, 1);
+        }
+
+        .you-surrendered-text {
+            animation: deathTextReveal 1.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            color: #67e8f9 !important;
+            text-shadow: 0 0 32px rgba(34, 211, 238, 0.88), 0 0 8px rgba(0, 0, 0, 1);
+        }
+
+        #death-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 45;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.85s ease;
+        }
+
+        .tactical-scroll {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(56, 189, 248, 0.42) rgba(15, 23, 42, 0.55);
+        }
+
+        .tactical-scroll::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+
+        .tactical-scroll::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.55);
+            border-radius: 9999px;
+        }
+
+        .tactical-scroll::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.38);
+            border-radius: 9999px;
+        }
+
+        .tactical-scroll::-webkit-scrollbar-thumb:hover {
+            background: rgba(56, 189, 248, 0.68);
+        }
+
+        @media (max-width: 640px) {
+            #hud {
+                padding: 0.45rem;
+            }
+            #minimap-canvas {
+                width: 96px;
+                height: 96px;
+            }
+        }
+        @keyframes menuSlideIn {
+            0% { opacity: 0; transform: translateY(20px) scale(0.97); filter: blur(4px); }
+            100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+        }
+        @keyframes gridDrift {
+            0% { background-position: 0 0; }
+            100% { background-position: 40px 40px; }
+        }
+        #start-screen {
+            background-image:
+                radial-gradient(circle at 50% 25%, rgba(14, 165, 233, 0.16), transparent 60%),
+                linear-gradient(rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+            background-size: 100% 100%, 40px 40px, 40px 40px;
+            animation: gridDrift 12s linear infinite;
+            transition: opacity 0.35s ease, backdrop-filter 0.35s ease;
+        }
+        #start-screen > div {
+            animation: menuSlideIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(14, 165, 233, 0.12);
+        }
+        #start-screen button {
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+        }
+        #start-screen button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(56, 189, 248, 0.22);
+        }
+        @keyframes tabFadeSlide {
+            0% { opacity: 0; transform: translateY(8px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        .menu-tab-enter {
+            animation: tabFadeSlide 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        #start-screen button:active {
+            transform: translateY(0) scale(0.98);
+        }
+        #cutscene-overlay {
+            isolation: isolate;
+        }
+        #cutscene-overlay::before,
+        #cutscene-overlay::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.28s ease;
+        }
+        #cutscene-overlay::before {
+            background: radial-gradient(ellipse at center, transparent 22%, rgba(2, 6, 23, 0.72) 100%);
+        }
+        #cutscene-overlay::after {
+            background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(125, 211, 252, 0.08) 4px 5px);
+            background-size: 100% 7px;
+            animation: cutsceneScan 7s linear infinite;
+        }
+        #cutscene-overlay > * {
+            position: relative;
+            z-index: 1;
+        }
+        #cutscene-overlay[data-scene="WAKEUP"]::before {
+            opacity: 0.82;
+            background: radial-gradient(ellipse at center, rgba(34, 211, 238, 0.12) 0%, rgba(2, 6, 23, 0.9) 84%);
+        }
+        #cutscene-overlay[data-scene="WAKEUP"]::after,
+        #cutscene-overlay[data-scene="OBJECTIVE"]::after {
+            opacity: 0.55;
+        }
+        #cutscene-overlay[data-scene="DEATH"]::before {
+            opacity: 0.95;
+            background: radial-gradient(ellipse at center, rgba(127, 29, 29, 0.12) 0%, rgba(69, 10, 10, 0.8) 100%);
+        }
+        #cutscene-overlay[data-scene="DEATH"]::after {
+            opacity: 0.32;
+            background: repeating-linear-gradient(0deg, transparent 0 4px, rgba(248, 113, 113, 0.1) 5px 6px);
+        }
+        #cutscene-overlay[data-scene="DETAINED"]::before {
+            opacity: 0.9;
+            background: radial-gradient(ellipse at center, rgba(245, 158, 11, 0.1) 0%, rgba(69, 26, 3, 0.78) 100%);
+        }
+        #cutscene-overlay[data-scene="REVIVE"]::before {
+            opacity: 0.75;
+            background: radial-gradient(ellipse at center, rgba(16, 185, 129, 0.18) 0%, rgba(2, 6, 23, 0.82) 100%);
+        }
+        #cutscene-overlay[data-scene="OBJECTIVE"]::before {
+            opacity: 0.72;
+            background: radial-gradient(ellipse at center, rgba(52, 211, 153, 0.16) 0%, rgba(2, 6, 23, 0.8) 100%);
+        }
+        #cutscene-overlay[data-scene="EXTRACTION"]::before {
+            opacity: 0.82;
+            background: linear-gradient(180deg, rgba(16, 185, 129, 0.1), transparent 45%, rgba(2, 6, 23, 0.75));
+        }
+        #cutscene-overlay[data-scene="DEATH"] #cutscene-caption {
+            color: #fca5a5;
+            border-color: rgba(248, 113, 113, 0.5);
+        }
+        #cutscene-overlay[data-scene="DETAINED"] #cutscene-caption {
+            color: #fcd34d;
+            border-color: rgba(245, 158, 11, 0.5);
+        }
+        #cutscene-overlay[data-scene="REVIVE"] #cutscene-caption,
+        #cutscene-overlay[data-scene="OBJECTIVE"] #cutscene-caption,
+        #cutscene-overlay[data-scene="EXTRACTION"] #cutscene-caption {
+            color: #a7f3d0;
+            border-color: rgba(52, 211, 153, 0.48);
+        }
+        @keyframes cutsceneScan {
+            from { background-position: 0 0; }
+            to { background-position: 0 84px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #cutscene-overlay::after {
+                animation: none;
+            }
+        }
