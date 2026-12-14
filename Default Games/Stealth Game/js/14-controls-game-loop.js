@@ -37,6 +37,7 @@ const editorState = {
     cameras: [],
     painting: false
 };
+let customLevelPlaytest = false;
 
 function resetEditorGrid() {
     const s = editorState.size;
@@ -157,11 +158,15 @@ function importCustomLevel() {
     if (!raw) return;
     try {
         const data = JSON.parse(raw);
-        if (!Array.isArray(data.grid)) throw new Error('Invalid grid');
-        editorState.size = data.size || data.grid.length;
-        editorState.grid = data.grid;
-        editorState.guards = data.guards || [];
-        editorState.cameras = data.cameras || [];
+        const size = data.size === undefined ? data.grid?.length : data.size;
+        const guards = data.guards === undefined ? [] : data.guards;
+        const cameras = data.cameras === undefined ? [] : data.cameras;
+        const validationError = getCustomLevelValidationError(size, data.grid, guards, cameras);
+        if (validationError) throw new Error(validationError);
+        editorState.size = size;
+        editorState.grid = data.grid.map(row => row.slice());
+        editorState.guards = guards.map(g => ({ gx: g.gx, gz: g.gz }));
+        editorState.cameras = cameras.map(c => ({ gx: c.gx, gz: c.gz }));
         if (data.name && document.getElementById('editor-level-name')) {
             document.getElementById('editor-level-name').value = data.name;
         }
@@ -171,9 +176,54 @@ function importCustomLevel() {
     }
 }
 
+function getCustomLevelValidationError(size, grid, guards, cameras) {
+    if (!Number.isInteger(size) || size < 5 || !Array.isArray(grid) || grid.length !== size) {
+        return 'The map must be a square grid at least 5 cells wide.';
+    }
+
+    const validTiles = new Set([0, 1, 2, 3, 4, 7, 9]);
+    let spawnCount = 0;
+    let extractionCount = 0;
+    for (const row of grid) {
+        if (!Array.isArray(row) || row.length !== size) return 'Every map row must match the map width.';
+        for (const tile of row) {
+            if (!validTiles.has(tile)) return `Unsupported map tile: ${tile}.`;
+            if (tile === 4) spawnCount++;
+            if (tile === 9) extractionCount++;
+        }
+    }
+    if (spawnCount !== 1) return 'Place exactly one player spawn.';
+    if (extractionCount !== 1) return 'Place exactly one extraction point.';
+
+    for (const [label, placements] of [['Guard', guards], ['Camera', cameras]]) {
+        if (!Array.isArray(placements)) return `${label} placements must be an array.`;
+        for (const placement of placements) {
+            if (!placement || !Number.isInteger(placement.gx) || !Number.isInteger(placement.gz) ||
+                placement.gx < 0 || placement.gz < 0 || placement.gx >= size || placement.gz >= size ||
+                grid[placement.gz][placement.gx] !== 0) {
+                return `${label} placements must be on open floor cells.`;
+            }
+        }
+    }
+    return null;
+}
+
 let editor3DPreviewRaf = 0;
+let editor3DPreviewOriginalCameraFar = null;
+
+function restoreEditorPreviewCameraFar() {
+    if (!camera || editor3DPreviewOriginalCameraFar === null) return;
+    camera.far = editor3DPreviewOriginalCameraFar;
+    camera.updateProjectionMatrix();
+    editor3DPreviewOriginalCameraFar = null;
+}
 
 function previewEditor3D() {
+    const validationError = getCustomLevelValidationError(editorState.size, editorState.grid, editorState.guards, editorState.cameras);
+    if (validationError) {
+        alert(`Cannot preview this level: ${validationError}`);
+        return;
+    }
     CUSTOM_LEVEL_OVERRIDE = {
         size: editorState.size,
         grid: editorState.grid.map(r => r.slice()),
@@ -189,15 +239,28 @@ function previewEditor3D() {
 
     gameState.phase = 'EDITOR_3D';
     rebuildFacilityLevel(editorState.size, 'CUSTOM');
+    editor3DPreviewOriginalCameraFar = camera.far;
 
     const center = ((editorState.size - 1) * CELL_SIZE) / 2;
-    const radius = editorState.size * CELL_SIZE * 0.62;
     let angle = 0.6;
     const orbit = () => {
         if (gameState.phase !== 'EDITOR_3D') return;
         angle += 0.004;
         if (camera) {
-            camera.position.set(center + Math.cos(angle) * radius, radius * 0.72, center + Math.sin(angle) * radius);
+            const verticalFov = THREE.MathUtils.degToRad(camera.fov);
+            const aspect = renderer.domElement.clientWidth / Math.max(1, renderer.domElement.clientHeight);
+            const horizontalFov = 2 * Math.atan(Math.tan(verticalFov / 2) * aspect);
+            const mapDiagonal = editorState.size * CELL_SIZE * Math.SQRT2;
+            const elevation = Math.PI / 5;
+            const verticalSpan = mapDiagonal * Math.sin(elevation) + WALL_HEIGHT * Math.cos(elevation);
+            const distance = Math.max(
+                mapDiagonal / (2 * Math.tan(horizontalFov / 2)),
+                verticalSpan / (2 * Math.tan(verticalFov / 2))
+            ) * 2.2;
+            camera.far = Math.max(camera.far, distance * 4);
+            camera.updateProjectionMatrix();
+            const horizontalRadius = distance * Math.cos(elevation);
+            camera.position.set(center + Math.cos(angle) * horizontalRadius, distance * Math.sin(elevation), center + Math.sin(angle) * horizontalRadius);
             camera.lookAt(center, 0, center);
         }
         editor3DPreviewRaf = requestAnimationFrame(orbit);
@@ -207,6 +270,8 @@ function previewEditor3D() {
 
 function exitEditor3DPreview() {
     cancelAnimationFrame(editor3DPreviewRaf);
+    restoreEditorPreviewCameraFar();
+    CUSTOM_LEVEL_OVERRIDE = null;
     const bar = document.getElementById('editor-3d-bar');
     if (bar) { bar.classList.add('hidden'); bar.classList.remove('flex'); }
     document.getElementById('start-screen').classList.remove('hidden');
@@ -216,7 +281,13 @@ function exitEditor3DPreview() {
 }
 
 function playCustomLevel() {
+    const validationError = getCustomLevelValidationError(editorState.size, editorState.grid, editorState.guards, editorState.cameras);
+    if (validationError) {
+        alert(`Cannot test-play this level: ${validationError}`);
+        return;
+    }
     cancelAnimationFrame(editor3DPreviewRaf);
+    restoreEditorPreviewCameraFar();
     const bar = document.getElementById('editor-3d-bar');
     if (bar) { bar.classList.add('hidden'); bar.classList.remove('flex'); }
     CUSTOM_LEVEL_OVERRIDE = {
@@ -225,6 +296,7 @@ function playCustomLevel() {
         guards: editorState.guards.slice(),
         cameras: editorState.cameras.slice()
     };
+    customLevelPlaytest = true;
     closeLevelEditor();
     document.getElementById('start-screen').classList.add('hidden');
     document.getElementById('start-screen').classList.remove('flex');
@@ -232,6 +304,21 @@ function playCustomLevel() {
     gameState.phase = 'PLAYING';
     rebuildFacilityLevel(editorState.size, 'CUSTOM');
     requestGamePointerLock();
+}
+
+function returnToCustomLevelEditor() {
+    if (!customLevelPlaytest) return;
+    safeExitPointerLock();
+    sound.setRaidAlarm(false);
+    CUSTOM_LEVEL_OVERRIDE = null;
+    customLevelPlaytest = false;
+    gameState.phase = 'MENU';
+    document.getElementById('pause-screen').classList.add('hidden');
+    document.getElementById('pause-screen').classList.remove('flex');
+    document.getElementById('hud').classList.add('hidden');
+    document.getElementById('start-screen').classList.remove('hidden');
+    document.getElementById('start-screen').classList.add('flex');
+    openLevelEditor();
 }
 
 function switchMenuCategory(cat) {
@@ -304,15 +391,19 @@ function syncPointerStatusPill(locked) {
 
 function pauseActiveGame() {
     if (gameState.phase !== 'PLAYING' || gameState.beingTakenDown || gameState.liftAnimating || lockpickState.active) return;
+    closeCCTVView();
     gameState.phase = 'PAUSED';
     gameState.isSprinting = false;
     gameState.isDraggingLook = false;
     gameState.touchMoveForward = false;
+    gameState.touchSwimUp = false;
+    gameState.touchSwimDown = false;
     safeExitPointerLock();
     sound.setRaidAlarm(false);
     document.getElementById('hud').classList.add('hidden');
     document.getElementById('pause-screen').classList.remove('hidden');
     document.getElementById('pause-screen').classList.add('flex');
+    document.getElementById('return-editor-btn')?.classList.toggle('hidden', !customLevelPlaytest);
 }
 
 function resumeActiveGame() {
@@ -329,6 +420,7 @@ function resumeActiveGame() {
 }
 
 function returnToStartMenu() {
+    closeCCTVView();
     if (coopRoomSnapshot && window.ShadowProtocolOnline) {
         window.ShadowProtocolOnline.leaveRoom().catch((error) => setCoopMessage(error.message, true));
     }
@@ -336,8 +428,19 @@ function returnToStartMenu() {
     coopCurrentUid = null;
     coopRemotePlayer = null;
     coopRemoteActor = null;
+    CUSTOM_LEVEL_OVERRIDE = null;
+    customLevelPlaytest = false;
+    document.getElementById('return-editor-btn')?.classList.add('hidden');
     document.getElementById('sewer-water-overlay')?.classList.add('hidden');
     document.getElementById('sewer-oxygen-row')?.classList.add('hidden');
+    const underwaterOverlay = document.getElementById('sewer-underwater-overlay');
+    if (underwaterOverlay) {
+        underwaterOverlay.style.opacity = '0';
+        underwaterOverlay.classList.remove('is-underwater');
+    }
+    document.getElementById('water-entry-splash')?.classList.remove('play');
+    sewerWasSubmerged = false;
+    sewerEntryAnimationTimer = 0;
     holoMapActive = false;
     syncHoloMapBadge();
     closeLockpickMinigame(false);
@@ -350,6 +453,8 @@ function returnToStartMenu() {
     gameState.surrendered = false;
     gameState.isDraggingLook = false;
     gameState.touchMoveForward = false;
+    gameState.touchSwimUp = false;
+    gameState.touchSwimDown = false;
     updateSurrenderAndYieldBanner();
 
     const lowHpOver = document.getElementById('low-health-overlay');
@@ -375,6 +480,10 @@ function launchGameWithCurrentSettings(fromCoopRoom = false) {
         setCoopMessage('Use the host START CO-OP button to deploy this room.', true);
         return;
     }
+    CUSTOM_LEVEL_OVERRIDE = null;
+    customLevelPlaytest = false;
+    cctvAccessUnlocked = false;
+    closeCCTVView();
     sound.init();
     const inputEl = document.getElementById('seed-input');
     const cleaned = (inputEl.value || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
@@ -397,6 +506,7 @@ function launchGameWithCurrentSettings(fromCoopRoom = false) {
         gameState.phase = 'PLAYING';
         gameState.enemyWeapon = selectedEnemyWeapon;
         rebuildFacilityLevel(selectedMazeSize, currentSeedString);
+        beginAchievementMission();
         startCutscene('WAKEUP', 'NEURAL LINK INITIALIZING... // SUBJECT AWAKE');
         requestGamePointerLock();
     };
@@ -616,6 +726,19 @@ function setupControls() {
         });
     });
 
+    document.querySelectorAll('.run-modifier-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const modifierId = btn.dataset.modifier;
+            if (!RUN_MODIFIER_CONFIGS[modifierId]) return;
+            selectedRunModifiers = isRunModifierActive(modifierId)
+                ? selectedRunModifiers.filter(id => id !== modifierId)
+                : [...selectedRunModifiers, modifierId];
+            updateRunModifierUI();
+            publishCoopConfig();
+        });
+    });
+    updateRunModifierUI();
+
     document.querySelectorAll('.weapon-opt-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             document.querySelectorAll('.weapon-opt-btn').forEach(b => b.classList.remove('is-selected'));
@@ -728,6 +851,8 @@ function setupControls() {
 
     document.getElementById('restart-pause-btn').addEventListener('click', () => {
         pendingLiftArrivalTransition = false;
+        cctvAccessUnlocked = false;
+        closeCCTVView();
         document.getElementById('pause-screen').classList.add('hidden');
         document.getElementById('pause-screen').classList.remove('flex');
         document.getElementById('hud').classList.remove('hidden');
@@ -768,11 +893,30 @@ function setupControls() {
         touchFwdBtn.addEventListener('pointerup', () => { gameState.touchMoveForward = false; });
         touchFwdBtn.addEventListener('pointerleave', () => { gameState.touchMoveForward = false; });
     }
+    const swimUpBtn = document.getElementById('act-btn-swim-up');
+    if (swimUpBtn) {
+        swimUpBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); gameState.touchSwimUp = true; });
+        swimUpBtn.addEventListener('pointerup', () => { gameState.touchSwimUp = false; });
+        swimUpBtn.addEventListener('pointerleave', () => { gameState.touchSwimUp = false; });
+        swimUpBtn.addEventListener('pointercancel', () => { gameState.touchSwimUp = false; });
+    }
     document.getElementById('act-btn-interact')?.addEventListener('click', (e) => { e.stopPropagation(); handleInteractKey(); });
     document.getElementById('act-btn-surrender')?.addEventListener('click', (e) => { e.stopPropagation(); toggleSurrenderAction(); });
-    document.getElementById('act-btn-crawl')?.addEventListener('click', (e) => {
+    const crawlBtn = document.getElementById('act-btn-crawl');
+    crawlBtn?.addEventListener('pointerdown', (e) => {
+        if (isPlayerInSwimmableWater() && !gameState.surrendered) {
+            e.preventDefault();
+            e.stopPropagation();
+            gameState.touchSwimDown = true;
+        }
+    });
+    const stopDive = () => { gameState.touchSwimDown = false; };
+    crawlBtn?.addEventListener('pointerup', stopDive);
+    crawlBtn?.addEventListener('pointerleave', stopDive);
+    crawlBtn?.addEventListener('pointercancel', stopDive);
+    crawlBtn?.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (!gameState.inVent && gameState.activeLocker === null && !gameState.surrendered) {
+        if (!isPlayerInSwimmableWater() && !gameState.inVent && gameState.activeLocker === null && !gameState.surrendered) {
             gameState.isCrouching = !gameState.isCrouching;
         }
     });
@@ -854,6 +998,12 @@ function setupControls() {
         }
 
         keys[e.code] = true;
+        if (e.code === 'Space' && isPlayerInSwimmableWater()) e.preventDefault();
+
+        if (cctvState.active && e.code === 'Escape') {
+            closeCCTVView();
+            return;
+        }
 
         if (e.code === 'Escape') {
             if (gameState.phase === 'PLAYING') {
@@ -866,6 +1016,13 @@ function setupControls() {
 
         if (gameState.phase !== 'PLAYING' || gameState.beingTakenDown || gameState.liftAnimating) return;
 
+        if (cctvState.active) {
+            if (e.code === 'Escape' || e.code === 'KeyK') closeCCTVView();
+            else if (e.code === 'KeyA' || e.code === 'ArrowLeft') cycleCCTVCamera(-1);
+            else if (e.code === 'KeyD' || e.code === 'ArrowRight') cycleCCTVCamera(1);
+            return;
+        }
+
         if (e.code === 'KeyG') {
             toggleSurrenderAction();
         } else if (e.code === 'KeyH') {
@@ -874,8 +1031,11 @@ function setupControls() {
             drinkHeldCan();
         } else if (e.code === 'KeyM') {
             toggleHoloMap3D();
+        } else if (e.code === 'KeyK') {
+            if (cctvState.active) closeCCTVView();
+            else openCCTVView();
         } else if (e.code === 'KeyC' || e.code === 'ControlLeft') {
-            if (!gameState.inVent && gameState.activeLocker === null && !gameState.surrendered) {
+            if (!isPlayerInSwimmableWater() && !gameState.inVent && gameState.activeLocker === null && !gameState.surrendered) {
                 gameState.isCrouching = !gameState.isCrouching;
                 if (gameState.isCrouching) gameState.isSprinting = false;
             }
@@ -908,6 +1068,15 @@ function setupControls() {
     window.addEventListener('mousedown', (e) => {
         if (gameState.phase !== 'PLAYING' || gameState.beingTakenDown || gameState.liftAnimating || lockpickState.active) return;
         if (e.target && e.target.closest('button, input, select, a')) return;
+
+        if (cctvState.active) {
+            if (e.button === 0) {
+                gameState.isDraggingLook = true;
+                gameState.lastPointerX = e.clientX;
+                gameState.lastPointerY = e.clientY;
+            }
+            return;
+        }
 
         sound.init();
 
@@ -943,6 +1112,15 @@ function setupControls() {
         if (gameState.phase !== 'PLAYING' || gameState.beingTakenDown || gameState.liftAnimating || lockpickState.active) return;
 
         const sensitivity = 0.0022;
+        if (cctvState.active && gameState.isDraggingLook) {
+            const dx = e.clientX - gameState.lastPointerX;
+            const dy = e.clientY - gameState.lastPointerY;
+            gameState.lastPointerX = e.clientX;
+            gameState.lastPointerY = e.clientY;
+            cctvState.yaw -= dx * sensitivity * 1.35;
+            cctvState.pitch = Math.max(-0.72, Math.min(0.72, cctvState.pitch - dy * sensitivity * 1.35));
+            return;
+        }
         if (document.pointerLockElement === renderer.domElement) {
             gameState.yaw -= e.movementX * sensitivity;
             if (gameState.activeLocker === null && !gameState.inVent) {
@@ -977,6 +1155,10 @@ function onWindowResize() {
     if (!camera || !renderer) return;
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
+    if (cctvState.camera) {
+        cctvState.camera.aspect = window.innerWidth / window.innerHeight;
+        cctvState.camera.updateProjectionMatrix();
+    }
     applyGraphicsSettings();
 }
 
@@ -1169,6 +1351,7 @@ function animateLoop(now) {
         updatePlayerMovement(dt);
         updateSewerEnvironment(dt);
         if (!gameState.beingTakenDown && !gameState.liftAnimating) {
+            gameState.maxDetection = 0;
             updateInteractionsAndPickups(dt);
             updateProjectilesAndEffects(dt);
             updateVentSecurityCameras(dt);
@@ -1195,7 +1378,8 @@ function animateLoop(now) {
     updateCutscene(dt);
 
     if (renderer && scene && camera) {
-        renderer.render(scene, camera);
+        updateCCTVViewCamera();
+        renderer.render(scene, cctvState.active ? cctvState.camera : camera);
     }
 }
 

@@ -143,6 +143,48 @@ class SoundSystem {
         } catch (err) { void err; }
     }
 
+    playWaterEntrySplash() {
+        if (!this.ctx || this.ctx.state !== 'running') return;
+        try {
+            const now = this.ctx.currentTime;
+            const sampleCount = Math.floor(this.ctx.sampleRate * 0.42);
+            const buffer = this.ctx.createBuffer(1, sampleCount, this.ctx.sampleRate);
+            const samples = buffer.getChannelData(0);
+            for (let i = 0; i < sampleCount; i++) {
+                const fade = 1 - i / sampleCount;
+                samples[i] = (Math.random() * 2 - 1) * fade * fade;
+            }
+            const source = this.ctx.createBufferSource();
+            const filter = this.ctx.createBiquadFilter();
+            const gain = this.ctx.createGain();
+            source.buffer = buffer;
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(1150, now);
+            filter.frequency.exponentialRampToValueAtTime(320, now + 0.38);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.18, now + 0.035);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+            source.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            source.start(now);
+            source.stop(now + 0.43);
+
+            const glug = this.ctx.createOscillator();
+            const glugGain = this.ctx.createGain();
+            glug.type = 'sine';
+            glug.frequency.setValueAtTime(190, now + 0.025);
+            glug.frequency.exponentialRampToValueAtTime(68, now + 0.34);
+            glugGain.gain.setValueAtTime(0.0001, now);
+            glugGain.gain.exponentialRampToValueAtTime(0.11, now + 0.055);
+            glugGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+            glug.connect(glugGain);
+            glugGain.connect(this.ctx.destination);
+            glug.start(now);
+            glug.stop(now + 0.37);
+        } catch (err) { void err; }
+    }
+
     playHeartbeatThump(intensity = 0.7) {
         if (!this.ctx || this.ctx.state !== 'running') return;
         try {

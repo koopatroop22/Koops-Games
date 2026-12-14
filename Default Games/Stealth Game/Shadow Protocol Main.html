@@ -20,7 +20,12 @@
     <div id="locker-slit-overlay"></div>
     <div id="vent-duct-overlay"></div>
     <div id="surrender-overlay"></div>
-    <div id="sewer-underwater-overlay" class="fixed inset-0 z-30 pointer-events-none opacity-0 transition-opacity duration-500" style="background: radial-gradient(circle at 50% 40%, rgba(20, 184, 166, 0.22) 0%, rgba(13, 148, 136, 0.42) 60%, rgba(4, 47, 46, 0.72) 100%); box-shadow: inset 0 0 90px rgba(13, 148, 136, 0.65);"></div>
+    <div id="sewer-underwater-overlay" class="fixed inset-0 z-30 pointer-events-none opacity-0 transition-opacity duration-500" aria-hidden="true">
+        <div class="underwater-caustics"></div>
+        <div class="underwater-bubbles"></div>
+        <div class="underwater-silt"></div>
+    </div>
+    <div id="water-entry-splash" class="pointer-events-none" aria-hidden="true"></div>
     <div id="cutscene-overlay" class="fixed inset-0 z-40 pointer-events-none opacity-0 transition-opacity duration-300 flex flex-col justify-between">
         <div id="cutscene-bar-top" class="w-full bg-black transition-all duration-500" style="height: 0vh;"></div>
         <div id="cutscene-caption" class="mx-auto mb-10 px-4 py-1.5 rounded bg-slate-950/80 border border-sky-400/30 font-mono-tech text-[11px] tracking-[0.22em] text-sky-200 uppercase opacity-0 transition-opacity duration-300"></div>
@@ -127,6 +132,13 @@
         <div class="w-1.5 h-1.5 bg-slate-900/95 border-r border-b border-amber-400/50 rotate-45 mx-auto -mt-0.5"></div>
     </div>
 
+    <div id="radio-subtitle" class="hidden fixed bottom-[12%] left-1/2 -translate-x-1/2 z-[80] max-w-[92vw] text-center pointer-events-none">
+        <div class="px-3 py-1 rounded bg-slate-950/75 font-mono-tech text-sm sm:text-base text-slate-100 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
+            <span class="text-red-500 font-bold">Enemy:</span>
+            <span id="radio-subtitle-text">Base, we need reinforcements, something's not right!</span>
+        </div>
+    </div>
+
     <!-- Compact Pickup / Event / Perk Toast Notification -->
     <div id="pickup-toast" class="top-14 sm:top-16 left-1/2 hidden max-w-[90vw]">
         <div class="glass-panel rounded-lg px-3.5 py-1.5 border border-emerald-400/55 text-center shadow-xl">
@@ -191,7 +203,7 @@
     <div id="hud" class="hidden flex flex-col justify-between p-2 sm:p-3 overflow-hidden">
 
         <!-- Top Bar: Required Main Objective, Optional Objectives & Perks, Alert Banner & Compact Minimap -->
-        <div class="flex flex-wrap lg:flex-nowrap justify-between items-start gap-2 w-full">
+        <div id="hud-top-bar" class="flex flex-wrap lg:flex-nowrap justify-between items-start gap-2 w-full">
             <!-- Top Left: Required Main Objective + Optional Objectives & Perks + Comms -->
             <div class="flex flex-col gap-1.5 w-full sm:max-w-[310px]">
                 <div id="main-objective-card" class="glass-panel rounded-lg px-2.5 py-2 border-l-[3px] border-l-rose-400">
@@ -282,12 +294,14 @@
 
             <!-- Top Right: Compact Tactical Radar / Minimap (~116x116px) + 3D Map & Pause Buttons -->
             <div class="glass-panel rounded-lg p-1.5 flex flex-col items-center shrink-0">
-                <canvas id="minimap-canvas" width="116" height="116" class="rounded bg-slate-950/90 border border-slate-700/60"></canvas>
-                <div class="w-full grid grid-cols-2 gap-x-2 gap-y-0.5 text-[8px] font-mono-tech text-slate-400 mt-1 px-0.5">
-                    <span class="text-cyan-400 truncate">● YOU</span>
-                    <span class="text-red-400 truncate">▲ GUARD</span>
-                    <span class="text-rose-400 truncate">✦ MAIN OBJ</span>
-                    <span class="text-emerald-400 truncate">■ LIFT</span>
+                <div id="tactical-map-display">
+                    <canvas id="minimap-canvas" width="116" height="116" class="rounded bg-slate-950/90 border border-slate-700/60"></canvas>
+                    <div class="w-full grid grid-cols-2 gap-x-2 gap-y-0.5 text-[8px] font-mono-tech text-slate-400 mt-1 px-0.5">
+                        <span class="text-cyan-400 truncate">● YOU</span>
+                        <span class="text-red-400 truncate">▲ GUARD</span>
+                        <span class="text-rose-400 truncate">✦ MAIN OBJ</span>
+                        <span class="text-emerald-400 truncate">■ LIFT</span>
+                    </div>
                 </div>
                 <button id="hud-3dmap-btn" type="button" class="w-full mt-1 px-1.5 py-0.5 rounded bg-cyan-950/80 hover:bg-cyan-900/90 border border-cyan-500/35 text-[8px] font-mono-tech font-bold text-cyan-300 text-center uppercase tracking-wider cursor-pointer transition">
                     [M] 3D HOLO MAP: OFF
@@ -299,7 +313,7 @@
         </div>
 
         <!-- Center Reticle, Interaction Prompt & Detection Arc -->
-        <div class="fixed inset-0 flex flex-col items-center justify-center pointer-events-none">
+        <div id="hud-center-overlay" class="fixed inset-0 flex flex-col items-center justify-center pointer-events-none">
             <div class="relative flex items-center justify-center">
                 <svg class="w-12 h-12 -rotate-90" viewBox="0 0 64 64">
                     <circle cx="32" cy="32" r="24" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="2.5"></circle>
@@ -316,8 +330,10 @@
             </div>
         </div>
 
+        <div id="realistic-waypoints" class="hidden fixed inset-0 pointer-events-none" aria-live="polite"></div>
+
         <!-- Bottom Bar: Compact Vitals, Stamina/Noise, Surrender/Action Strip, Stun Pistol & Sonic Decoys -->
-        <div class="flex flex-wrap lg:flex-nowrap justify-between items-end gap-2 w-full">
+        <div id="hud-bottom-bar" class="flex flex-wrap lg:flex-nowrap justify-between items-end gap-2 w-full">
 
             <!-- Bottom Left: Compact Health, Shield, Cloak & Stance -->
             <div id="vitals-panel" class="glass-panel rounded-lg px-2.5 py-2 w-full sm:w-56 transition-colors duration-200 shrink-0">
@@ -349,7 +365,7 @@
                         <span id="stance-icon" class="text-cyan-400 text-sm shrink-0">🧍</span>
                         <div class="min-w-0">
                             <div id="hud-stance" class="text-[10px] font-bold tracking-wider text-white uppercase truncate">STANDING</div>
-                            <div class="text-[8px] font-mono-tech text-slate-400 truncate">[E] Obj/Hatch • [G] Yield • [M] Map</div>
+                            <div class="text-[8px] font-mono-tech text-slate-400 truncate">[E] Obj/Hide • [G] Yield • [M] Map</div>
                         </div>
                     </div>
                     <span id="hud-vis-badge" class="text-[9px] font-mono-tech px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/30 shrink-0">VIS 100%</span>
@@ -380,8 +396,9 @@
                     </div>
                 </div>
 
-                <div id="touch-controls-bar" class="glass-panel rounded-lg p-1 grid grid-cols-6 gap-1">
+                <div id="touch-controls-bar" class="glass-panel rounded-lg p-1 grid grid-cols-7 gap-1">
                     <button id="act-btn-move-fwd" type="button" class="py-1 rounded bg-slate-900/90 hover:bg-slate-800 border border-slate-700 font-mono-tech text-[9px] font-bold text-cyan-300 cursor-pointer">▲ FWD</button>
+                    <button id="act-btn-swim-up" type="button" class="hidden py-1 rounded bg-cyan-950/90 hover:bg-cyan-900 border border-cyan-500/50 font-mono-tech text-[9px] font-bold text-cyan-200 cursor-pointer">▲ SWIM</button>
                     <button id="act-btn-interact" type="button" class="py-1 rounded bg-amber-950/70 hover:bg-amber-900/80 border border-amber-500/40 font-mono-tech text-[9px] font-bold text-amber-300 cursor-pointer">[E] ACT</button>
                     <button id="act-btn-surrender" type="button" class="py-1 rounded bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/60 font-mono-tech text-[9px] font-bold text-amber-200 cursor-pointer">[G] YIELD</button>
                     <button id="act-btn-crawl" type="button" class="py-1 rounded bg-slate-900/90 hover:bg-slate-800 border border-slate-700 font-mono-tech text-[9px] font-bold text-slate-200 cursor-pointer">[C] LOW</button>
@@ -395,14 +412,14 @@
                 <div id="stun-pistol-panel" class="glass-panel rounded-lg px-2.5 py-2 flex-1 sm:w-40 border border-sky-500/30">
                     <div class="flex justify-between items-center gap-1">
                         <div class="min-w-0">
-                            <div class="text-[10px] font-bold text-sky-300 uppercase tracking-wider truncate">STUN PISTOL</div>
-                            <div class="text-[8px] font-mono-tech text-slate-400 truncate">[RMB/X] 5s Stun</div>
+                            <div id="stun-pistol-label" class="text-[10px] font-bold text-sky-300 uppercase tracking-wider truncate">STUN PISTOL</div>
+                            <div id="stun-pistol-help" class="text-[8px] font-mono-tech text-slate-400 truncate">[RMB/X] 5s Stun</div>
                         </div>
                         <span id="stun-ammo-badge" class="text-[10px] font-mono-tech font-bold px-1.5 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-700 shrink-0">0/5</span>
                     </div>
                     <div id="stun-ammo-pips" class="mt-1.5 flex gap-1">
                         <span class="flex-1 h-1.5 rounded-sm bg-slate-800 border border-slate-700"></span>
-                        <span class="flex-1 h-1.5 rounded-sm bg-slate-800 border border-slate-700"></span>
+                        <span class="flex-1 h-1.5 rounded-sm b  g-slate-800 border border-slate-700"></span>
                         <span class="flex-1 h-1.5 rounded-sm bg-slate-800 border border-slate-700"></span>
                         <span class="flex-1 h-1.5 rounded-sm bg-slate-800 border border-slate-700"></span>
                         <span class="flex-1 h-1.5 rounded-sm bg-slate-800 border border-slate-700"></span>
@@ -442,6 +459,9 @@
             </button>
             <button id="restart-pause-btn" type="button" class="tactical-btn-secondary w-full mt-2 py-2 px-5 rounded-lg text-slate-200 font-semibold text-xs tracking-wider uppercase cursor-pointer">
                 RETRY CURRENT LEVEL
+            </button>
+            <button id="return-editor-btn" type="button" onclick="returnToCustomLevelEditor()" class="hidden w-full mt-2 py-2 px-5 rounded-lg bg-emerald-950/80 hover:bg-emerald-900/90 border border-emerald-500/40 text-emerald-300 font-semibold text-xs tracking-wider uppercase cursor-pointer">
+                RETURN TO LEVEL EDITOR
             </button>
             <button id="new-maze-pause-btn" type="button" class="w-full mt-2 py-2 px-5 rounded-lg bg-cyan-950/80 hover:bg-cyan-900/90 border border-cyan-500/40 text-cyan-300 font-semibold text-xs tracking-wider uppercase transition cursor-pointer">
                 RETURN TO MENU / NEW SEED
@@ -485,6 +505,10 @@
                 </button>
             </div>
 
+            <button id="achievement-open-btn" type="button" onclick="openAchievementScreen()" class="w-full mb-2.5 px-3 py-2 rounded-lg bg-cyan-950/70 hover:bg-cyan-900/80 border border-cyan-500/40 text-cyan-200 font-mono-tech text-[10px] font-bold tracking-wider uppercase transition cursor-pointer">
+                ACHIEVEMENTS // 0/20
+            </button>
+
             <!-- Gamemode Selector -->
             <div class="bg-slate-900/85 border border-slate-800 rounded-lg p-2.5 mb-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-1 mb-1.5">
@@ -502,6 +526,10 @@
                     <button type="button" data-mode="STANDARD" class="mode-opt-btn option-card px-2 py-1.5 rounded-md text-left cursor-pointer">
                         <div class="text-[10px] font-bold text-white">STANDARD</div>
                         <div class="text-[8px] font-mono-tech text-cyan-300">100 HP</div>
+                    </button>
+                    <button type="button" data-mode="REALISTIC" class="mode-opt-btn option-card px-2 py-1.5 rounded-md text-left cursor-pointer">
+                        <div class="text-[10px] font-bold text-slate-100">REALISTIC</div>
+                        <div class="text-[8px] font-mono-tech text-cyan-300">Stealth + waypoints</div>
                     </button>
                     <button type="button" data-mode="LIGHTS_OUT" class="mode-opt-btn option-card px-2 py-1.5 rounded-md text-left cursor-pointer">
                         <div class="text-[10px] font-bold text-amber-300">BLACKOUT</div>
@@ -527,9 +555,50 @@
                         <div class="text-[10px] font-bold text-cyan-300">TIME TRIAL</div>
                         <div class="text-[8px] font-mono-tech text-slate-300">3 min extraction</div>
                     </button>
+                    <button type="button" data-mode="EXTRACTION_RUSH" class="mode-opt-btn option-card px-2 py-1.5 rounded-md text-left cursor-pointer">
+                        <div class="text-[10px] font-bold text-orange-300">EXTRACTION RUSH</div>
+                        <div class="text-[8px] font-mono-tech text-slate-300">2:30 // Alert guards</div>
+                    </button>
+                    <button type="button" data-mode="GHOST_RUN" class="mode-opt-btn option-card px-2 py-1.5 rounded-md text-left cursor-pointer">
+                        <div class="text-[10px] font-bold text-emerald-300">GHOST RUN</div>
+                        <div class="text-[8px] font-mono-tech text-slate-300">Pacifist infiltration</div>
+                    </button>
+                    <button type="button" data-mode="CONTAINMENT_BREACH" class="mode-opt-btn option-card px-2 py-1.5 rounded-md text-left cursor-pointer">
+                        <div class="text-[10px] font-bold text-fuchsia-300">CONTAINMENT BREACH</div>
+                        <div class="text-[8px] font-mono-tech text-slate-300">173 // Blackout // Raid</div>
+                    </button>
                     <button type="button" data-mode="SEWERS" class="mode-opt-btn option-card px-2 py-1.5 rounded-md text-left cursor-pointer">
                         <div class="text-[10px] font-bold text-teal-300">SEWERS</div>
                         <div class="text-[8px] font-mono-tech text-slate-300">Flooded // limited air</div>
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-slate-900/85 border border-sky-800/60 rounded-lg p-2.5 mb-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-1 mb-1.5">
+                    <span class="text-[10px] font-mono-tech font-bold text-sky-300 uppercase tracking-wider">RUN MODIFIERS // STACKABLE</span>
+                    <span id="run-modifier-summary" class="text-[9px] font-mono-tech text-slate-400">NONE SELECTED</span>
+                </div>
+                <div id="run-modifier-selector" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    <button type="button" data-modifier="TOTAL_BLACKOUT" aria-pressed="false" class="run-modifier-btn option-card px-2 py-1.5 rounded-md text-left cursor-pointer border border-slate-700 bg-slate-950/60 transition">
+                        <div class="text-[9px] font-bold text-slate-200">TOTAL BLACKOUT</div>
+                        <div class="text-[8px] font-mono-tech text-slate-400">Darkness // torch on</div>
+                    </button>
+                    <button type="button" data-modifier="RISING_FLOOD" aria-pressed="false" class="run-modifier-btn option-card px-2 py-1.5 rounded-md text-left cursor-pointer border border-slate-700 bg-slate-950/60 transition">
+                        <div class="text-[9px] font-bold text-cyan-300">RISING FLOOD</div>
+                        <div class="text-[8px] font-mono-tech text-slate-400">Swim // manage oxygen</div>
+                    </button>
+                    <button type="button" data-modifier="DENSE_FOG" aria-pressed="false" class="run-modifier-btn option-card px-2 py-1.5 rounded-md text-left cursor-pointer border border-slate-700 bg-slate-950/60 transition">
+                        <div class="text-[9px] font-bold text-amber-200">DENSE FOG</div>
+                        <div class="text-[8px] font-mono-tech text-slate-400">Shorter sight lines</div>
+                    </button>
+                    <button type="button" data-modifier="SIGNAL_JAM" aria-pressed="false" class="run-modifier-btn option-card px-2 py-1.5 rounded-md text-left cursor-pointer border border-slate-700 bg-slate-950/60 transition">
+                        <div class="text-[9px] font-bold text-fuchsia-300">SIGNAL JAM</div>
+                        <div class="text-[8px] font-mono-tech text-slate-400">No tactical maps</div>
+                    </button>
+                    <button type="button" data-modifier="NO_STAIRS" aria-pressed="false" class="run-modifier-btn option-card px-2 py-1.5 rounded-md text-left cursor-pointer border border-slate-700 bg-slate-950/60 transition">
+                        <div class="text-[9px] font-bold text-slate-200">NO STAIRS</div>
+                        <div class="text-[8px] font-mono-tech text-slate-400">Single-floor facility</div>
                     </button>
                 </div>
             </div>
@@ -559,7 +628,7 @@
                         <button id="coop-leave-btn" type="button" class="text-[9px] font-mono-tech text-rose-300 hover:text-rose-200 cursor-pointer">LEAVE</button>
                     </div>
                     <div id="coop-player-list" class="mt-1 text-[9px] font-mono-tech text-slate-400">Waiting for operative 2...</div>
-                    <div id="coop-config-hint" class="mt-1 text-[9px] font-mono-tech text-cyan-300">Host chooses the seed, map size, mode, and guard weapon. Each co-op room is one sector.</div>
+                    <div id="coop-config-hint" class="mt-1 text-[9px] font-mono-tech text-cyan-300">Host chooses the seed, map size, mode, guard weapon and stackable run modifiers. Each co-op room is one sector.</div>
                     <button id="coop-start-btn" type="button" disabled class="hidden w-full mt-2 px-2 py-1.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-mono-tech text-[10px] font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
                         START CO-OP EXFIL
                     </button>
@@ -659,7 +728,7 @@
                     <span class="font-mono-tech font-bold text-cyan-300 text-[9px]">WASD + SHIFT</span>
                 </div>
                 <div class="bg-slate-900/80 border border-slate-800 rounded px-2 py-1">
-                    <span class="text-slate-400 block text-[8px]">Obj / Vent / Act</span>
+                    <span class="text-slate-400 block text-[8px]">Obj / Hide / Vent</span>
                     <span class="font-mono-tech font-bold text-amber-300 text-[9px]">[E] / [V]</span>
                 </div>
                 <div class="bg-slate-900/80 border border-slate-800 rounded px-2 py-1">
@@ -714,6 +783,10 @@
                 </div>
             </div>
 
+            <button id="win-achievements-btn" type="button" onclick="openAchievementScreen()" class="w-full mb-3 px-3 py-2 rounded-lg bg-cyan-950/70 hover:bg-cyan-900/80 border border-cyan-500/40 text-cyan-200 font-mono-tech text-[10px] font-bold tracking-wider uppercase transition cursor-pointer">
+                CAREER ACHIEVEMENTS // 0/20
+            </button>
+
             <button id="next-maze-btn" type="button" class="tactical-btn-primary w-full py-2.5 px-5 rounded-lg text-slate-950 font-bold text-xs sm:text-sm tracking-wider uppercase cursor-pointer">
                 ADVANCE TO LEVEL 2/10
             </button>
@@ -723,6 +796,39 @@
             <button id="win-menu-btn" type="button" class="hidden w-full mt-2 py-2 px-5 rounded-lg bg-cyan-950/80 hover:bg-cyan-900/90 border border-cyan-500/40 text-cyan-300 font-semibold text-xs tracking-wider uppercase transition cursor-pointer">
                 RETURN TO MAIN MENU
             </button>
+        </div>
+    </div>
+
+    <div id="achievement-screen" class="hidden fixed inset-0 items-center justify-center p-3 bg-slate-950/90 backdrop-blur-md" style="z-index: 120;" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="achievement-heading">
+        <div class="glass-panel flex max-h-[92vh] w-full max-w-2xl flex-col rounded-xl border border-cyan-500/40 p-4 shadow-2xl sm:p-5">
+            <div class="mb-3 flex items-start justify-between gap-3 border-b border-slate-700/70 pb-2.5">
+                <div>
+                    <h2 id="achievement-heading" class="text-lg font-bold tracking-wider text-white">CAREER ACHIEVEMENTS</h2>
+                    <p class="mt-0.5 text-[10px] font-mono-tech text-slate-400">Earn milestones, master each sector, and take on extreme campaign challenges.</p>
+                </div>
+                <div class="text-right">
+                    <div id="achievement-count" class="text-[9px] font-mono-tech font-bold text-cyan-300">0/20 ACHIEVEMENTS</div>
+                    <button id="achievement-close-btn" type="button" onclick="closeAchievementScreen()" class="mt-1 rounded border border-slate-600 px-2 py-1 text-[9px] font-mono-tech font-bold text-slate-300 hover:bg-slate-800">CLOSE [ESC]</button>
+                </div>
+            </div>
+            <div id="achievement-list" class="grid flex-1 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2" aria-live="polite"></div>
+        </div>
+    </div>
+
+    <div id="achievement-toast" class="hidden fixed left-1/2 top-4 w-[min(92vw,24rem)] -translate-x-1/2 rounded-lg border border-amber-400/50 bg-slate-950/95 px-4 py-2.5 text-center shadow-2xl" style="z-index: 130;" role="status" aria-live="polite">
+        <div id="achievement-toast-title" class="text-[9px] font-mono-tech font-bold tracking-widest text-amber-300">ACHIEVEMENT UNLOCKED</div>
+        <div id="achievement-toast-detail" class="mt-0.5 text-sm font-bold text-white"></div>
+    </div>
+
+    <div id="cctv-view-overlay" class="hidden fixed inset-0 pointer-events-none" style="z-index: 110;" aria-live="polite">
+        <div class="absolute inset-3 sm:inset-6 border border-cyan-300/60 shadow-[inset_0_0_45px_rgba(34,211,238,0.12),0_0_24px_rgba(34,211,238,0.12)]"></div>
+        <div class="absolute left-6 top-6 sm:left-10 sm:top-10 rounded border border-cyan-400/40 bg-slate-950/85 px-3 py-2 font-mono-tech shadow-xl">
+            <div class="text-[9px] tracking-[0.22em] text-cyan-300">REMOTE SURVEILLANCE // <span id="cctv-view-label">CAM 01</span></div>
+            <div class="mt-1 text-[8px] text-slate-300">FEED <span id="cctv-view-counter">1 / 1</span> <span class="ml-2 text-rose-400">● LIVE</span></div>
+        </div>
+        <div class="absolute bottom-6 left-1/2 -translate-x-1/2 rounded border border-cyan-400/40 bg-slate-950/90 px-4 py-2 text-center font-mono-tech shadow-xl">
+            <div class="text-[9px] font-bold tracking-widest text-white">A / D OR ← / →  CYCLE FEEDS</div>
+            <div class="mt-0.5 text-[8px] text-slate-400">DRAG TO PAN // [K] OR [ESC] RETURN TO OPERATIVE</div>
         </div>
     </div>
 
@@ -740,6 +846,7 @@
     <script src="./js/12-interactions-ai.js"></script>
     <script src="./js/13-hud-lighting.js"></script>
     <script src="./js/14-controls-game-loop.js"></script>
+    <script src="./js/15-achievements.js"></script>
 <script type="module" src="./shadow-protocol-online.js"></script>
 </body>
 </html>

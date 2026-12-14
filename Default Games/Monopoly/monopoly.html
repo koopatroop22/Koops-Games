@@ -180,6 +180,26 @@
 
       <div class="setup-columns">
       <div class="space-y-4">
+      <section class="menu-pane menu-reveal" style="--reveal-delay: 30ms">
+        <div class="flex items-end justify-between gap-3 mb-2">
+          <div>
+            <div class="font-display text-sm font-bold text-white">Game Mode</div>
+            <div class="text-[11px] text-slate-400">Standard 40-tile board or Extended 56-tile terrain mode.</div>
+          </div>
+          <span id="selected-gamemode-label" class="text-[11px] text-sky-300">Standard</span>
+        </div>
+        <div id="gamemode-picker" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button type="button" data-gamemode="standard" class="gamemode-choice btn-3d rounded-xl p-3 text-left bg-sky-500/20 border border-sky-400/60 text-white" aria-pressed="true">
+            <span class="block font-display text-xs font-bold">Standard (40 Tiles)</span>
+            <span class="block text-[10px] text-slate-300 mt-0.5">Classic flat BCP board &amp; 8 colour sets</span>
+          </button>
+          <button type="button" data-gamemode="extended" class="gamemode-choice btn-3d rounded-xl p-3 text-left bg-white/5 border border-white/15 text-slate-200 hover:bg-white/10" aria-pressed="false">
+            <span class="block font-display text-xs font-bold text-emerald-300">Extended (56 Tiles)</span>
+            <span class="block text-[10px] text-slate-300 mt-0.5">12 colour sets, hills, bridges &amp; river crossings</span>
+          </button>
+        </div>
+      </section>
+
       <section class="menu-pane menu-reveal" style="--reveal-delay: 60ms">
         <div class="flex items-end justify-between gap-3 mb-2"><div><div class="font-display text-sm font-bold text-white">Choose your BCP map</div><div class="text-[11px] text-slate-400">Each map has its own 3D landmarks and coastal atmosphere.</div></div><span id="selected-map-label" class="text-[11px] text-sky-300">Christchurch Quay</span></div>
         <div id="map-picker" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -247,7 +267,7 @@
     </div>
   </div>
 
-  <script src="../theme.js"></script>
+  <script src="../../theme.js"></script>
   <script type="module" src="monopoly.js"></script>
   <script type="module" src="../../account-activity.js"></script>
   <script src="../../terms.js"></script>

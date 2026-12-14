@@ -1,7 +1,7 @@
 // ============================================================================
 // 11. COLLISION DETECTION & MOVEMENT PHYSICS (WITH SHADOW STRIDE PERK)
 // ============================================================================
-function resolveMovementCollision(pos, dx, dz, radius = 0.42) {
+function resolveMovementCollision(pos, dx, dz, radius = 0.42, floor = gameState.subfloorIndex) {
     pos.x += dx;
     let minBx = Math.floor((pos.x - radius) / BUCKET_SIZE);
     let maxBx = Math.floor((pos.x + radius) / BUCKET_SIZE);
@@ -15,6 +15,7 @@ function resolveMovementCollision(pos, dx, dz, radius = 0.42) {
             for (let i = 0; i < bucket.length; i++) {
                 const c = bucket[i];
                 if (c.dynamic && !c.active) continue;
+                if (c.floor !== undefined && c.floor !== floor) continue;
                 if (pos.z + radius > c.minZ && pos.z - radius < c.maxZ) {
                     if (dx > 0 && pos.x + radius > c.minX && pos.x - radius < c.minX) {
                         pos.x = c.minX - radius;
@@ -39,6 +40,7 @@ function resolveMovementCollision(pos, dx, dz, radius = 0.42) {
             for (let i = 0; i < bucket.length; i++) {
                 const c = bucket[i];
                 if (c.dynamic && !c.active) continue;
+                if (c.floor !== undefined && c.floor !== floor) continue;
                 if (pos.x + radius > c.minX && pos.x - radius < c.maxX) {
                     if (dz > 0 && pos.z + radius > c.minZ && pos.z - radius < c.minZ) {
                         pos.z = c.minZ - radius;
@@ -58,6 +60,7 @@ function resolveMovementCollision(pos, dx, dz, radius = 0.42) {
 }
 
 function hasLineOfSight(startPos, endPos) {
+    if (Math.abs(startPos.y - endPos.y) > FACILITY_FLOOR_HEIGHT * 0.55) return false;
     const dir = new THREE.Vector3().subVectors(endPos, startPos);
     const dist = dir.length();
     if (dist < 0.05) return true;
@@ -98,6 +101,8 @@ function updatePlayerMovement(dt) {
         return;
     }
 
+    if (cctvState.active) return;
+
     if (gameState.arrivalLiftOpening) {
         updateArrivalLiftOpening(dt);
     }
@@ -127,6 +132,8 @@ function updatePlayerMovement(dt) {
     }
 
     if (gameState.inVent) {
+        gameState.touchSwimUp = false;
+        gameState.touchSwimDown = false;
         updatePlayerInVent(dt);
         return;
     }
@@ -139,6 +146,9 @@ function updatePlayerMovement(dt) {
         camera.rotation.z = 0;
         return;
     }
+
+    const sewerSwimMode = isPlayerInSwimmableWater();
+    if (sewerSwimMode) gameState.isCrouching = false;
 
     let lookPitchDelta = 0;
     if (keys['KeyR']) lookPitchDelta += 1.35 * dt;
@@ -210,10 +220,43 @@ function updatePlayerMovement(dt) {
 
     const dx = moveDir.x * moveSpeed * dt;
     const dz = moveDir.z * moveSpeed * dt;
-    resolveMovementCollision(camera.position, dx, dz, 0.42);
+    const previousX = camera.position.x;
+    const previousZ = camera.position.z;
+    const previousStair = getStairTraversalAt(previousX, previousZ);
+    resolveMovementCollision(camera.position, dx, dz, 0.42, gameState.subfloorIndex);
+    let stairTraversal = getStairTraversalAt(camera.position.x, camera.position.z);
+    if (wantsMove && stairTraversal && !previousStair) {
+        const progressDirection = dx * stairTraversal.stair.dx + dz * stairTraversal.stair.dz;
+        const enteredFromCorrectFloor = gameState.subfloorIndex === 0
+            ? progressDirection > 0
+            : progressDirection < 0;
+        if (!enteredFromCorrectFloor) {
+            camera.position.x = previousX;
+            camera.position.z = previousZ;
+            stairTraversal = null;
+        }
+    }
+    if (stairTraversal) {
+        gameState.floorElevation = stairTraversal.elevation;
+        gameState.subfloorIndex = stairTraversal.floor;
+    } else {
+        gameState.floorElevation = gameState.subfloorIndex * FACILITY_FLOOR_HEIGHT;
+    }
 
-    const targetHeight = gameState.isCrouching ? 1.02 : 1.72;
-    gameState.cameraHeight = THREE.MathUtils.lerp(gameState.cameraHeight, targetHeight, dt * 11);
+    if (sewerSwimMode) {
+        const waterSurfaceHeight = sewerWaterMesh.position.y - gameState.floorElevation;
+        const swimCeilingHeight = Math.min(WALL_HEIGHT - 0.15 - gameState.floorElevation, waterSurfaceHeight + 0.3);
+        const swimUp = keys['Space'] || gameState.touchSwimUp;
+        const swimDown = keys['KeyC'] || keys['ControlLeft'] || gameState.touchSwimDown;
+        if (swimUp && swimCeilingHeight > gameState.cameraHeight) {
+            gameState.cameraHeight = Math.min(swimCeilingHeight, gameState.cameraHeight + 3.2 * dt);
+        } else if (swimDown) {
+            gameState.cameraHeight = Math.max(0.65, gameState.cameraHeight - 3.2 * dt);
+        }
+    } else {
+        const targetHeight = gameState.isCrouching ? 1.02 : 1.72;
+        gameState.cameraHeight = THREE.MathUtils.lerp(gameState.cameraHeight, targetHeight, dt * 11);
+    }
 
     let bobOffset = 0;
     if (wantsMove && moveSpeed > 0) {
@@ -227,7 +270,7 @@ function updatePlayerMovement(dt) {
             gameState.stepTimer = 0;
             sound.playFootstep(modeName, isOutdoorLevel, false);
             if (gameState.isSprinting) {
-                emitSoundWave(new THREE.Vector3(camera.position.x, 0.2, camera.position.z), 8.5 * noisePerkMult, false);
+                emitSoundWave(new THREE.Vector3(camera.position.x, gameState.floorElevation + 0.2, camera.position.z), 8.5 * noisePerkMult, false);
             }
         }
     } else {
@@ -241,12 +284,18 @@ function updatePlayerMovement(dt) {
         spawnLiftY = -0.35 * (sp * sp);
     }
 
-    camera.position.y = gameState.cameraHeight + bobOffset + spawnLiftY;
+    let waterEntryKick = 0;
+    if (sewerEntryAnimationTimer > 0) {
+        const progress = 1 - sewerEntryAnimationTimer / SEWER_ENTRY_ANIMATION_DURATION;
+        waterEntryKick = Math.sin(Math.max(0, Math.min(1, progress)) * Math.PI);
+        sewerEntryAnimationTimer = Math.max(0, sewerEntryAnimationTimer - dt);
+    }
+    camera.position.y = gameState.floorElevation + gameState.cameraHeight + bobOffset + spawnLiftY - waterEntryKick * 0.16;
     camera.rotation.order = 'YXZ';
     camera.rotation.y = gameState.yaw;
-    camera.rotation.x = gameState.pitch;
+    camera.rotation.x = gameState.pitch + waterEntryKick * 0.055;
     camera.position.y += gameState.drinkCameraDip;
-    camera.rotation.z = gameState.drinkCameraTilt;
+    camera.rotation.z = gameState.drinkCameraTilt + waterEntryKick * 0.028;
 
     gameState.noiseLevel = THREE.MathUtils.lerp(gameState.noiseLevel, targetNoise, dt * 8);
 }

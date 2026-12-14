@@ -17,7 +17,7 @@ function rebuildFacilityLevel(size, seedStr) {
             ? `SEWERS // FLOODED RUN // #${seedStr}`
             : isOutdoorLevel
             ? `LVL 10/10 // OUTDOOR // #${seedStr}`
-            : `FL.${currentFloorLevel}/10 // ${size}x${size} // #${seedStr}`;
+            : `FL.${currentFloorLevel}/10 // ${FACILITY_THEME_CONFIGS[currentFacilityTheme].label} // ${size}x${size} // #${seedStr}`;
     }
 
     if (levelGroup) {
@@ -32,6 +32,8 @@ function rebuildFacilityLevel(size, seedStr) {
     ceilingLightCoords = [];
     doors = [];
     lockers = [];
+    CCTV_TERMINALS = [];
+    tableHideSpots = [];
     pickups = [];
     securityCameras = [];
     watchtowers = [];
@@ -45,44 +47,58 @@ function rebuildFacilityLevel(size, seedStr) {
 
     const totalW = MAP_COLS * CELL_SIZE;
     const totalD = MAP_ROWS * CELL_SIZE;
+    const themeConfig = FACILITY_THEME_CONFIGS[currentFacilityTheme] || FACILITY_THEME_CONFIGS.FACILITY;
+    const facilityThemeTextures = currentFacilityTheme === 'FACILITY'
+        ? null
+        : sharedTextures.facilityThemeTextures[currentFacilityTheme];
 
-    const groundTexInstance = (isOutdoorLevel ? sharedTextures.outdoorGroundTex : sharedTextures.floorTex).clone();
+    const groundTexInstance = (
+        isOutdoorLevel
+            ? sharedTextures.outdoorGroundTex
+            : facilityThemeTextures
+            ? facilityThemeTextures.floorTex
+            : sharedTextures.floorTex
+    ).clone();
     groundTexInstance.needsUpdate = true;
     groundTexInstance.repeat.set(MAP_COLS, MAP_ROWS);
 
     const isSewerTheme = Boolean((GAMEMODE_CONFIGS[selectedGamemode] || GAMEMODE_CONFIGS.STANDARD).sewerTheme);
+    const hasWaterSurface = isSewerTheme || isRunModifierActive('RISING_FLOOD');
     const floorMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(totalW, totalD),
         new THREE.MeshStandardMaterial({
             map: isSewerTheme ? sharedTextures.sewerFloorTex : groundTexInstance,
-            color: isSewersLevel ? 0x647b7d : isSewerTheme ? 0x86efac : 0xffffff,
+            color: isSewersLevel ? 0x647b7d : isSewerTheme ? 0x86efac : facilityThemeTextures ? 0xffffff : themeConfig.floorTint,
             roughness: isSewerTheme ? 0.28 : isOutdoorLevel ? 0.88 : 0.72,
             metalness: isSewerTheme ? 0.48 : isOutdoorLevel ? 0.1 : isSewersLevel ? 0.38 : 0.25
         })
     );
+    floorMesh.userData.isFacilityGroundPlane = true;
     floorMesh.rotation.x = -Math.PI / 2;
     floorMesh.position.set((totalW - CELL_SIZE) / 2, 0, (totalD - CELL_SIZE) / 2);
     floorMesh.receiveShadow = graphicsSettings.shadows;
     levelGroup.add(floorMesh);
 
-    if (isSewerTheme) {
+    if (hasWaterSurface) {
+        sewerWaterNormalUpdateTimer = 0;
         const swGeo = new THREE.PlaneGeometry(totalW, totalD, 32, 32);
         swGeo.rotateX(-Math.PI / 2);
         sewerWaterMesh = new THREE.Mesh(
             swGeo,
             new THREE.MeshStandardMaterial({
-                color: 0x0d9488,
+                color: isSewerTheme ? 0x0d9488 : 0x0ea5e9,
                 transparent: true,
-                opacity: 0.54,
+                opacity: isSewerTheme ? 0.54 : 0.38,
                 roughness: 0.14,
                 metalness: 0.38,
                 side: THREE.DoubleSide
             })
         );
-        sewerWaterMesh.position.set((totalW - CELL_SIZE) / 2, 0.08, (totalD - CELL_SIZE) / 2);
+        sewerWaterMesh.position.set((totalW - CELL_SIZE) / 2, isSewerTheme ? 0.08 : 0.35, (totalD - CELL_SIZE) / 2);
         levelGroup.add(sewerWaterMesh);
     } else {
         sewerWaterMesh = null;
+        sewerWaterNormalUpdateTimer = 0;
     }
 
     if (isOutdoorLevel) {
@@ -106,26 +122,57 @@ function rebuildFacilityLevel(size, seedStr) {
         );
         moonMesh.position.set(totalW * 0.8, 34, -totalD * 0.45);
         levelGroup.add(moonMesh);
-    } else if (gameState.phase !== 'EDITOR_3D') {
-        const indoorHemi = new THREE.HemisphereLight(0x38bdf8, 0x090d16, 0.32);
+    } else {
+        const indoorHemi = new THREE.HemisphereLight(
+            themeConfig.ambientHex,
+            0x090d16,
+            gameState.phase === 'EDITOR_3D' ? 0.9 : 0.32
+        );
         levelGroup.add(indoorHemi);
 
-        const ceilMesh = new THREE.Mesh(
-            new THREE.PlaneGeometry(totalW, totalD),
-            new THREE.MeshStandardMaterial({ color: 0x0b0f17, roughness: 0.85, metalness: 0.45 })
-        );
-        ceilMesh.rotation.x = Math.PI / 2;
-        ceilMesh.position.set((totalW - CELL_SIZE) / 2, WALL_HEIGHT, (totalD - CELL_SIZE) / 2);
-        levelGroup.add(ceilMesh);
+        if (gameState.phase !== 'EDITOR_3D') {
+            const ceilingMaterial = new THREE.MeshStandardMaterial({
+                color: currentFacilityTheme === 'FACILITY' ? 0x0b0f17 : themeConfig.backgroundHex,
+                roughness: 0.85,
+                metalness: 0.45
+            });
+            let ceilMesh;
+            if (FACILITY_STAIRCASES.length > 0) {
+                const stairwellCells = new Set(FACILITY_STAIRCASES.flatMap(stair =>
+                    stair.cells.map(cell => `${cell.gx},${cell.gz}`)
+                ));
+                const ceilingCells = [];
+                for (let gz = 0; gz < FACILITY_MAP.length; gz++) {
+                    for (let gx = 0; gx < FACILITY_MAP[gz].length; gx++) {
+                        if (!stairwellCells.has(`${gx},${gz}`)) ceilingCells.push({ gx, gz });
+                    }
+                }
+                const ceilingGeometry = new THREE.PlaneGeometry(CELL_SIZE, CELL_SIZE);
+                ceilingGeometry.rotateX(Math.PI / 2);
+                ceilMesh = new THREE.InstancedMesh(ceilingGeometry, ceilingMaterial, ceilingCells.length);
+                const transform = new THREE.Object3D();
+                ceilingCells.forEach((cell, index) => {
+                    transform.position.set(cell.gx * CELL_SIZE, WALL_HEIGHT, cell.gz * CELL_SIZE);
+                    transform.updateMatrix();
+                    ceilMesh.setMatrixAt(index, transform.matrix);
+                });
+                ceilMesh.instanceMatrix.needsUpdate = true;
+            } else {
+                ceilMesh = new THREE.Mesh(new THREE.PlaneGeometry(totalW, totalD), ceilingMaterial);
+                ceilMesh.rotation.x = Math.PI / 2;
+                ceilMesh.position.set((totalW - CELL_SIZE) / 2, WALL_HEIGHT, (totalD - CELL_SIZE) / 2);
+            }
+            levelGroup.add(ceilMesh);
+        }
     }
 
     const wallMat = new THREE.MeshStandardMaterial({
-        map: isSewerTheme ? sharedTextures.sewerWallTex : isOutdoorLevel ? sharedTextures.outdoorWallTex : sharedTextures.wallTex,
-        bumpMap: isSewerTheme ? sharedTextures.sewerWallBumpTex : isOutdoorLevel ? null : sharedTextures.wallBumpTex,
+        map: isSewerTheme ? sharedTextures.sewerWallTex : isOutdoorLevel ? sharedTextures.outdoorWallTex : facilityThemeTextures ? facilityThemeTextures.wallTex : sharedTextures.wallTex,
+        bumpMap: isSewerTheme ? sharedTextures.sewerWallBumpTex : isOutdoorLevel || facilityThemeTextures ? null : sharedTextures.wallBumpTex,
         bumpScale: isSewerTheme ? 0.05 : 0.035,
-        color: isSewersLevel ? 0x738184 : 0xffffff,
-        roughness: isSewerTheme ? 0.68 : isOutdoorLevel ? 0.78 : 0.52,
-        metalness: isSewerTheme ? 0.18 : isOutdoorLevel ? 0.25 : isSewersLevel ? 0.28 : 0.48
+        color: isSewersLevel ? 0x738184 : facilityThemeTextures ? 0xffffff : themeConfig.wallTint,
+        roughness: isSewerTheme ? 0.68 : isOutdoorLevel ? 0.78 : facilityThemeTextures ? 0.45 : 0.52,
+        metalness: isSewerTheme ? 0.18 : isOutdoorLevel ? 0.25 : isSewersLevel ? 0.28 : facilityThemeTextures ? 0.14 : 0.48
     });
     const crateMat = new THREE.MeshStandardMaterial({
         map: sharedTextures.crateTex,
@@ -136,7 +183,7 @@ function rebuildFacilityLevel(size, seedStr) {
     });
     const serverMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.35, metalness: 0.8 });
     const ledMat = new THREE.MeshBasicMaterial({ color: 0x06b6d4 });
-    const fixtureMat = new THREE.MeshBasicMaterial({ color: 0xdbeafe });
+    const fixtureMat = new THREE.MeshBasicMaterial({ color: themeConfig.accentHex });
     const tableTopMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.42, metalness: 0.72 });
     const tableLegMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6, metalness: 0.85 });
     const pipeSteelMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.32, metalness: 0.88 });
@@ -284,7 +331,7 @@ function rebuildFacilityLevel(size, seedStr) {
                     }
                 }
 
-                if (openCount >= 2 && Math.hypot(gx - PRISON_CELL_DATA.hallCell.gx, gz - PRISON_CELL_DATA.hallCell.gz) > 2.5 && (tHash % 11 === 0)) {
+                if (PRISON_CELL_DATA && openCount >= 2 && Math.hypot(gx - PRISON_CELL_DATA.hallCell.gx, gz - PRISON_CELL_DATA.hallCell.gz) > 2.5 && (tHash % 11 === 0)) {
                     let tx = pos.x;
                     let tz = pos.z;
                     let rotY = 0;
@@ -329,6 +376,14 @@ function rebuildFacilityLevel(size, seedStr) {
                     const halfSpanX = Math.abs(cosY) * 0.9 + Math.abs(sinY) * 0.42;
                     const halfSpanZ = Math.abs(sinY) * 0.9 + Math.abs(cosY) * 0.42;
                     addStaticCollider(tx - halfSpanX, tx + halfSpanX, tz - halfSpanZ, tz + halfSpanZ, 0.86);
+                    const entryX = Math.sin(rotY);
+                    const entryZ = Math.cos(rotY);
+                    registerTableHideSpot(
+                        `hall-table-${gx}-${gz}`,
+                        new THREE.Vector3(tx, 0, tz),
+                        new THREE.Vector3(tx + entryX, 0, tz + entryZ),
+                        0
+                    );
                 }
             } else if (cell === 9) {
                 exitPosition.set(pos.x, 0, pos.z);
@@ -374,6 +429,8 @@ function rebuildFacilityLevel(size, seedStr) {
     addInstancedBatch(new THREE.BoxGeometry(0.52, 0.22, 0.16), new THREE.MeshStandardMaterial({ color: 0x0e7490, emissive: 0x036578, emissiveIntensity: 1.2, roughness: 0.32, metalness: 0.4 }), hallwayLightTransforms, false, false);
     addInstancedBatch(new THREE.CylinderGeometry(0.07, 0.07, 0.95, 7), pipeSteelMat, hallwayPipeTransforms, false, false);
 
+    if (hasUpperFacilityFloor) buildUpperFacilityShell(floorMesh);
+
     if (isSewersLevel) {
         buildSewersArea();
     } else {
@@ -400,6 +457,139 @@ function rebuildFacilityLevel(size, seedStr) {
     resetPlayerState();
     spawnDrinkPickups(size, seedStr);
     updateCoopRemoteActor();
+    const activeModeConfig = GAMEMODE_CONFIGS[selectedGamemode] || GAMEMODE_CONFIGS.STANDARD;
+    if (activeModeConfig.lightsOut || isRunModifierActive('TOTAL_BLACKOUT')) {
+        levelGroup.traverse(object => {
+            if (object.isLight) object.intensity = 0;
+        });
+    }
+}
+
+function buildUpperFacilityShell(groundPlane) {
+    const upperGroup = new THREE.Group();
+    upperGroup.position.y = FACILITY_FLOOR_HEIGHT;
+    upperGroup.userData.facilitySubfloor = 1;
+
+    levelGroup.children.forEach(child => {
+        if (child === groundPlane || child.userData.isFacilityGroundPlane) return;
+        upperGroup.add(child.clone(true));
+    });
+
+    const makeFloorTiles = (excludedCells, height) => {
+        const material = groundPlane.material.clone();
+        if (material.map) {
+            material.map = material.map.clone();
+            material.map.repeat.set(1, 1);
+            material.map.needsUpdate = true;
+        }
+        const geometry = new THREE.PlaneGeometry(CELL_SIZE, CELL_SIZE);
+        geometry.rotateX(-Math.PI / 2);
+        const mesh = new THREE.InstancedMesh(geometry, material, MAP_ROWS * MAP_COLS - excludedCells.size);
+        const transform = new THREE.Object3D();
+        let index = 0;
+        for (let gz = 0; gz < MAP_ROWS; gz++) {
+            for (let gx = 0; gx < MAP_COLS; gx++) {
+                if (excludedCells.has(`${gx},${gz}`)) continue;
+                transform.position.set(gx * CELL_SIZE, height, gz * CELL_SIZE);
+                transform.updateMatrix();
+                mesh.setMatrixAt(index++, transform.matrix);
+            }
+        }
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.receiveShadow = graphicsSettings.shadows;
+        return mesh;
+    };
+
+    groundPlane.visible = false;
+    const lowerStairHoles = new Set(FACILITY_STAIRCASES.flatMap(stair =>
+        stair.cells.slice(1).map(cell => `${cell.gx},${cell.gz}`)
+    ));
+    levelGroup.add(makeFloorTiles(lowerStairHoles, 0.025));
+    const upperStairHoles = new Set(FACILITY_STAIRCASES.flatMap(stair =>
+        stair.cells.slice(0, -1).map(cell => `${cell.gx},${cell.gz}`)
+    ));
+    upperGroup.add(makeFloorTiles(upperStairHoles, 0.025));
+    levelGroup.add(upperGroup);
+
+    coverColliders.slice().forEach(collider => {
+        if (!collider.dynamic && collider.floor === 0) {
+            addStaticCollider(collider.minX, collider.maxX, collider.minZ, collider.maxZ, collider.height, 1);
+        }
+    });
+
+    const stairMaterial = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.58, metalness: 0.62 });
+    const stepCount = 15;
+    FACILITY_STAIRCASES.forEach(stair => {
+        const start = stair.cells[0];
+        const end = stair.cells[stair.cells.length - 1];
+        const runLength = (stair.cells.length - 1) * CELL_SIZE;
+        const stairGroup = new THREE.Group();
+        stairGroup.position.set(start.gx * CELL_SIZE, 0, start.gz * CELL_SIZE);
+        stairGroup.rotation.y = Math.atan2(stair.dx, stair.dz);
+        stairGroup.userData.staircaseId = stair.id;
+        const stairDirectionLength = Math.hypot(stair.dx, stair.dz);
+        const perpendicularX = stair.dz / stairDirectionLength;
+        const perpendicularZ = -stair.dx / stairDirectionLength;
+
+        for (let index = 0; index < stepCount; index++) {
+            const rise = FACILITY_FLOOR_HEIGHT / stepCount;
+            const run = runLength / stepCount;
+            const step = new THREE.Mesh(
+                new THREE.BoxGeometry(3.2, rise, run + 0.035),
+                stairMaterial
+            );
+            step.position.set(0, rise * (index + 0.5), run * (index + 0.5));
+            step.castShadow = graphicsSettings.shadows;
+            step.receiveShadow = graphicsSettings.shadows;
+            stairGroup.add(step);
+        }
+        const railLength = Math.hypot(runLength, FACILITY_FLOOR_HEIGHT);
+        const railGeometry = new THREE.BoxGeometry(0.09, 0.09, railLength);
+        for (const side of [-1, 1]) {
+            const rail = new THREE.Mesh(railGeometry, stairMaterial);
+            rail.position.set(side * 1.72, FACILITY_FLOOR_HEIGHT * 0.5 + 0.92, runLength * 0.5);
+            rail.rotation.x = -Math.atan2(FACILITY_FLOOR_HEIGHT, runLength);
+            rail.castShadow = graphicsSettings.shadows;
+            stairGroup.add(rail);
+
+            const offsetX = perpendicularX * side * 1.72;
+            const offsetZ = perpendicularZ * side * 1.72;
+            const startX = start.gx * CELL_SIZE + offsetX;
+            const startZ = start.gz * CELL_SIZE + offsetZ;
+            const endX = end.gx * CELL_SIZE + offsetX;
+            const endZ = end.gz * CELL_SIZE + offsetZ;
+            for (const floor of [0, 1]) {
+                addStaticCollider(
+                    Math.min(startX, endX) - 0.12,
+                    Math.max(startX, endX) + 0.12,
+                    Math.min(startZ, endZ) - 0.12,
+                    Math.max(startZ, endZ) + 0.12,
+                    FACILITY_FLOOR_HEIGHT,
+                    floor
+                );
+            }
+        }
+
+        const lowerEndpoint = start;
+        const upperEndpoint = end;
+        addStaticCollider(
+            upperEndpoint.gx * CELL_SIZE - CELL_SIZE * 0.5,
+            upperEndpoint.gx * CELL_SIZE + CELL_SIZE * 0.5,
+            upperEndpoint.gz * CELL_SIZE - CELL_SIZE * 0.5,
+            upperEndpoint.gz * CELL_SIZE + CELL_SIZE * 0.5,
+            FACILITY_FLOOR_HEIGHT,
+            0
+        );
+        addStaticCollider(
+            lowerEndpoint.gx * CELL_SIZE - CELL_SIZE * 0.5,
+            lowerEndpoint.gx * CELL_SIZE + CELL_SIZE * 0.5,
+            lowerEndpoint.gz * CELL_SIZE - CELL_SIZE * 0.5,
+            lowerEndpoint.gz * CELL_SIZE + CELL_SIZE * 0.5,
+            FACILITY_FLOOR_HEIGHT,
+            1
+        );
+        levelGroup.add(stairGroup);
+    });
 }
 
 function buildMainObjectiveMeshes() {
@@ -408,7 +598,7 @@ function buildMainObjectiveMeshes() {
 
     MAIN_OBJECTIVE_NODES.forEach((node, idx) => {
         const grp = new THREE.Group();
-        grp.position.set(node.worldPos.x, 0, node.worldPos.z);
+        grp.position.set(node.worldPos.x, node.worldPos.y || (node.floor || 0) * FACILITY_FLOOR_HEIGHT, node.worldPos.z);
 
         const base = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.22, 12), pedestalMat);
         base.position.y = 0.11;
@@ -456,7 +646,7 @@ function buildMainObjectiveMeshes() {
 
         levelGroup.add(grp);
         node.groupMesh = grp;
-        addStaticCollider(node.worldPos.x - 0.36, node.worldPos.x + 0.36, node.worldPos.z - 0.36, node.worldPos.z + 0.36, 1.05);
+        addStaticCollider(node.worldPos.x - 0.36, node.worldPos.x + 0.36, node.worldPos.z - 0.36, node.worldPos.z + 0.36, 1.05, node.floor || 0);
         void idx;
     });
 }
@@ -516,7 +706,7 @@ function throwEmptyDrinkCan() {
     velocity.y += 3.5;
     can.mesh.scale.setScalar(1);
     can.mesh.position.copy(origin);
-    decoys.push({ pos: origin, mesh: can.mesh, vel: velocity, landed: false, pulseTimer: 0, life: 7 });
+    decoys.push({ pos: origin, mesh: can.mesh, vel: velocity, floor: gameState.subfloorIndex, landed: false, pulseTimer: 0, life: 7 });
     gameState.heldDrinkCan = null; gameState.decoysThrown++;
     advanceOptionalObjective('tactical_edge_op', 1);
     sound.playThrow();
@@ -806,6 +996,8 @@ function exitVentAtNearestGrate(grate) {
     gameState.activeVentDuctId = null;
     gameState.ventTransitionMode = null;
     gameState.activeVentCamAlert = null;
+    gameState.ventMovingFast = false;
+    gameState.ventCondition = 'STILL AIR';
     gameState.isCrouching = false;
     gameState.cameraHeight = 1.72;
 
@@ -861,7 +1053,14 @@ function updatePlayerInVent(dt) {
 
     const ductSpeedMult = levelObjectivesState.perks.ductOverclock ? 1.35 : 1.0;
     const baseCrawl = (keys['ShiftLeft'] || keys['ShiftRight']) && !gameState.staminaExhausted ? 5.0 : 3.4;
-    const crawlSpeed = baseCrawl * ductSpeedMult;
+    gameState.ventMovingFast = baseCrawl > 4;
+    const airflow = duct.airflow || { direction: 1, strength: 0, phase: 0 };
+    const airflowPulse = Math.sin(performance.now() * 0.00075 + airflow.phase);
+    const flowAlignment = Math.sign(throttle || gameState.ventTravelDir) * airflow.direction * airflowPulse;
+    const crawlSpeed = baseCrawl * ductSpeedMult * (1 + flowAlignment * airflow.strength);
+    gameState.ventCondition = Math.abs(airflowPulse) < 0.24 ? 'CALM AIR'
+        : flowAlignment > 0.18 ? 'FLOW AT YOUR BACK'
+        : flowAlignment < -0.18 ? 'HEADWIND' : 'CROSSWIND';
     if (keys['ShiftLeft'] || keys['ShiftRight']) {
         gameState.stamina = Math.max(0, gameState.stamina - 14.0 * dt);
     } else {
@@ -884,7 +1083,8 @@ function updatePlayerInVent(dt) {
             sound.playFootstep('crouch', false, true);
         }
         const noiseScale = levelObjectivesState.perks.shadowStride ? 0.75 : 1.0;
-        gameState.noiseLevel = Math.min(16, gameState.noiseLevel + dt * 24 * noiseScale);
+        const rushNoise = baseCrawl > 4 ? 1.35 : 1.0;
+        gameState.noiseLevel = Math.min(16, gameState.noiseLevel + dt * (24 + Math.max(0, flowAlignment) * 7) * noiseScale * rushNoise);
     } else {
         gameState.noiseLevel = Math.max(0, gameState.noiseLevel - dt * 35);
     }
@@ -940,12 +1140,11 @@ function updateVentSecurityCameras(dt) {
 
         const seenByVentCam = gameState.inVent &&
                               gameState.cloakTimer <= 0 &&
-                              dist <= 5.2 &&
+                              dist <= (gameState.ventMovingFast ? 6.0 : 5.2) &&
                               angle <= 0.56;
 
         if (seenByVentCam) {
-            vc.alertCharge = Math.min(100, vc.alertCharge + dt * 115 * camRateMult);
-            highestVentDet = Math.max(highestVentDet, vc.alertCharge);
+            vc.alertCharge = Math.min(100, vc.alertCharge + dt * 115 * camRateMult * (gameState.ventMovingFast ? 1.35 : 1));
             activeAlertCam = vc;
 
             if (vc.lens) vc.lens.material.color.setHex(0xef4444);
@@ -974,6 +1173,7 @@ function updateVentSecurityCameras(dt) {
                 vc.cone.material.opacity = vc.alertCharge > 20 ? 0.22 : 0.15;
             }
         }
+        highestVentDet = Math.max(highestVentDet, vc.alertCharge);
     }
 
     gameState.activeVentCamAlert = activeAlertCam;
@@ -1246,6 +1446,184 @@ function buildSewersArea() {
     }
 }
 
+function registerTableHideSpot(id, hidePosition, approachPosition, floor = 0) {
+    const floorY = floor * FACILITY_FLOOR_HEIGHT;
+    tableHideSpots.push({
+        id,
+        type: 'TABLE',
+        worldPos: new THREE.Vector3(hidePosition.x, floorY, hidePosition.z),
+        approachPos: new THREE.Vector3(approachPosition.x, floorY, approachPosition.z),
+        floor,
+        maxApproachOffset: 0.28,
+        occupied: false,
+        entryPos: null
+    });
+}
+
+function buildThemedFacilityRoom(room, center, roomGroup, floor = 0) {
+    const theme = FACILITY_THEME_CONFIGS[currentFacilityTheme];
+    const shellMat = new THREE.MeshStandardMaterial({
+        color: currentFacilityTheme === 'HOSPITAL' ? 0x64748b : 0x1e293b,
+        roughness: 0.42,
+        metalness: 0.72
+    });
+    const accentMat = new THREE.MeshBasicMaterial({ color: theme.accentHex });
+    const glassMat = new THREE.MeshStandardMaterial({
+        color: theme.accentHex,
+        emissive: theme.accentHex,
+        emissiveIntensity: 0.16,
+        transparent: true,
+        opacity: 0.38,
+        roughness: 0.18,
+        metalness: 0.2
+    });
+    const bedMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.82 });
+
+    const addBox = (width, height, depth, material, x, y, z, blocks = true) => {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), material);
+        mesh.position.set(x, y, z);
+        roomGroup.add(mesh);
+        if (blocks) {
+            addStaticCollider(
+                center.x + x - width / 2, center.x + x + width / 2,
+                center.z + z - depth / 2, center.z + z + depth / 2,
+                height, floor
+            );
+        }
+        return mesh;
+    };
+    const addCylinder = (radius, height, material, x, y, z, blocks = true) => {
+        const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, 14), material);
+        mesh.position.set(x, y, z);
+        roomGroup.add(mesh);
+        if (blocks) {
+            addStaticCollider(
+                center.x + x - radius, center.x + x + radius,
+                center.z + z - radius, center.z + z + radius,
+                height, floor
+            );
+        }
+        return mesh;
+    };
+    const addRing = (radius, tube, x, y, z, color = theme.accentHex) => {
+        const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(radius, tube, 8, 24),
+            new THREE.MeshBasicMaterial({ color })
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(x, y, z);
+        roomGroup.add(ring);
+        return ring;
+    };
+
+    switch (room.type) {
+        case 'HOSPITAL_WARD':
+            addBox(1.15, 0.48, 3.2, shellMat, -1.65, 0.42, -0.5);
+            addBox(1.0, 0.16, 2.95, bedMat, -1.65, 0.74, -0.5, false);
+            addBox(0.82, 0.24, 0.55, bedMat, -1.65, 0.91, -1.55, false);
+            addBox(0.08, 0.72, 2.7, accentMat, -1.02, 0.78, -0.5, false);
+            addCylinder(0.08, 1.65, shellMat, 1.8, 0.825, -1.7);
+            addBox(0.62, 0.5, 0.1, accentMat, 1.8, 1.65, -1.7, false);
+            break;
+        case 'HOSPITAL_QUARANTINE':
+            addCylinder(0.9, 0.22, shellMat, 0, 0.11, -0.45);
+            addCylinder(0.72, 2.0, glassMat, 0, 1.22, -0.45, false);
+            addCylinder(0.9, 0.22, shellMat, 0, 2.33, -0.45);
+            addRing(0.94, 0.07, 0, 0.48, -0.45);
+            addRing(0.94, 0.07, 0, 2.02, -0.45);
+            break;
+        case 'HOSPITAL_PHARMACY':
+        case 'CRYO_SPECIMENS':
+            [-1, 1].forEach(side => {
+                addBox(0.72, 2.55, 3.5, shellMat, side * 2.45, 1.275, -0.7);
+                [0.62, 1.25, 1.88, 2.48].forEach(y => {
+                    addBox(0.76, 0.07, 3.45, accentMat, side * 2.45, y, -0.7, false);
+                });
+            });
+            break;
+        case 'HOSPITAL_TRIAGE':
+        case 'SERVER_TERMINAL':
+            addBox(2.8, 0.88, 0.92, shellMat, 0, 0.44, -1.45);
+            addBox(1.35, 0.8, 0.08, accentMat, 0, 1.4, -1.82, false);
+            addBox(0.42, 0.16, 0.32, bedMat, -0.82, 1.0, -1.4, false);
+            break;
+        case 'SERVER_BANK':
+            [-1, 1].forEach(side => {
+                addBox(1.0, 2.8, 1.55, shellMat, side * 1.25, 1.4, -0.9);
+                [0.65, 1.25, 1.85, 2.45].forEach(y => {
+                    addBox(0.08, 0.12, 0.08, accentMat, side * 1.25 - 0.3, y, -0.08, false);
+                });
+            });
+            break;
+        case 'SERVER_FIREWALL': {
+            addCylinder(0.7, 2.7, shellMat, 0, 1.35, -0.5);
+            const ring = addRing(1.0, 0.07, 0, 1.45, -0.5, 0x818cf8);
+            addStaticCollider(center.x - 0.85, center.x + 0.85, center.z - 1.35, center.z + 0.35, 2.7, floor);
+            ring.position.y = 1.55;
+            break;
+        }
+        case 'SERVER_COOLING':
+            [-1, 1].forEach(side => {
+                addBox(1.25, 2.3, 1.25, shellMat, side * 1.65, 1.15, -0.75);
+                addRing(0.38, 0.06, side * 1.65, 1.2, -0.08);
+                addCylinder(0.28, 1.25, glassMat, side * 1.65, 1.15, -1.5, false);
+            });
+            break;
+        case 'CRYO_PODS':
+            [-1, 1].forEach(side => {
+                addCylinder(0.76, 0.24, shellMat, side * 1.65, 0.12, -0.75);
+                addCylinder(0.58, 1.85, glassMat, side * 1.65, 1.17, -0.75, false);
+                addCylinder(0.76, 0.24, shellMat, side * 1.65, 2.22, -0.75);
+                addRing(0.79, 0.055, side * 1.65, 0.55, -0.75);
+                addRing(0.79, 0.055, side * 1.65, 1.85, -0.75);
+            });
+            break;
+        case 'CRYO_VALVE': {
+            addCylinder(0.2, 2.9, shellMat, 0, 1.45, -1.45);
+            const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.07, 8, 20), accentMat);
+            wheel.position.set(0, 1.2, -0.8);
+            roomGroup.add(wheel);
+            addStaticCollider(center.x - 0.4, center.x + 0.4, center.z - 1.75, center.z - 1.15, 2.9, floor);
+            addBox(1.7, 0.28, 0.3, shellMat, 0, 2.65, -1.45);
+            break;
+        }
+        case 'CRYO_DIFFUSER':
+        case 'REACTOR_BREAKER':
+            addBox(1.8, 2.35, 0.72, shellMat, 0, 1.175, -1.5);
+            addBox(1.35, 0.72, 0.08, accentMat, 0, 1.62, -1.1, false);
+            addBox(0.18, 0.18, 0.09, new THREE.MeshBasicMaterial({ color: 0xef4444 }), 0.55, 1.62, -1.04, false);
+            if (room.type === 'CRYO_DIFFUSER') {
+                [-0.5, 0, 0.5].forEach(x => addBox(0.12, 1.35, 0.12, accentMat, x, 0.85, -0.72, false));
+            }
+            break;
+        case 'REACTOR_TURBINE':
+            addCylinder(0.92, 0.38, shellMat, 0, 0.19, -0.65);
+            addCylinder(0.48, 2.1, accentMat, 0, 1.4, -0.65, false);
+            addRing(0.82, 0.09, 0, 1.45, -0.65);
+            addStaticCollider(center.x - 1.0, center.x + 1.0, center.z - 1.65, center.z + 0.35, 2.6, floor);
+            break;
+        case 'REACTOR_COOLANT':
+            [-1, 1].forEach(side => {
+                addCylinder(0.48, 2.1, shellMat, side * 1.1, 1.05, -0.9);
+                addCylinder(0.28, 1.7, new THREE.MeshBasicMaterial({ color: 0x10b981 }), side * 1.1, 1.05, -0.9, false);
+                addRing(0.52, 0.05, side * 1.1, 0.28, -0.9);
+            });
+            break;
+        case 'REACTOR_TRANSFORMER':
+            [-1, 1].forEach(side => {
+                addBox(1.2, 1.9, 1.15, shellMat, side * 1.15, 0.95, -0.85);
+                [-0.3, 0, 0.3].forEach(x => {
+                    addBox(0.1, 1.5, 1.2, accentMat, side * 1.15 + x, 0.95, -0.85, false);
+                });
+            });
+            break;
+        default:
+            return false;
+    }
+
+    return true;
+}
+
 function buildFacilitySideRooms() {
     if (!FACILITY_SIDE_ROOMS || !FACILITY_SIDE_ROOMS.length) return;
 
@@ -1261,6 +1639,12 @@ function buildFacilitySideRooms() {
         const center = gridToWorld(room.cx, room.cz);
         const rg = new THREE.Group();
         rg.position.set(center.x, 0, center.z);
+
+        if (currentFacilityTheme !== 'FACILITY') {
+            buildThemedFacilityRoom(room, center, rg);
+            levelGroup.add(rg);
+            continue;
+        }
 
         // Overhead room accent light strip
         if (!isOutdoorLevel) {
@@ -1332,6 +1716,11 @@ function buildFacilitySideRooms() {
             chair.position.set(0, 0.26, 0.82);
             rg.add(desk, deskBaseL, deskBaseR, mon1, mon2, chair);
             addStaticCollider(center.x - 1.02, center.x + 1.02, center.z - 0.48, center.z + 0.48, 0.9);
+            registerTableHideSpot(
+                `office-table-${room.cx}-${room.cz}`,
+                center,
+                center.clone().add(new THREE.Vector3(0, 0, -1.15))
+            );
         }
 
         levelGroup.add(rg);
@@ -1667,15 +2056,16 @@ function buildSolitaryCell() {
 }
 
 function buildSideRoomsAndProps() {
+    const activeTheme = FACILITY_THEME_CONFIGS[currentFacilityTheme] || FACILITY_THEME_CONFIGS.FACILITY;
     const floorTintMat = new THREE.MeshStandardMaterial({
-        color: 0x1e293b,
+        color: currentFacilityTheme === 'FACILITY' ? 0x1e293b : activeTheme.floorTint,
         roughness: 0.65,
         metalness: 0.35,
         transparent: true,
         opacity: 0.42
     });
     const doorLeafMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.82 });
-    const trimMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+    const trimMat = new THREE.MeshBasicMaterial({ color: activeTheme.accentHex });
     const furnitureMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.42, metalness: 0.62 });
     const darkFurnitureMat = new THREE.MeshStandardMaterial({ color: 0x172033, roughness: 0.5, metalness: 0.78 });
     const screenMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
@@ -1696,22 +2086,69 @@ function buildSideRoomsAndProps() {
     SIDE_ROOMS.forEach((room) => {
         const cPos = gridToWorld(room.cx, room.cz);
         const dPos = gridToWorld(room.doorX, room.doorZ);
+        const floor = room.floor || 0;
+        const roomGroup = new THREE.Group();
+        roomGroup.position.y = floor * FACILITY_FLOOR_HEIGHT;
+        levelGroup.add(roomGroup);
         const spanW = (room.halfW * 2 + 1) * CELL_SIZE - 0.1;
         const spanD = (room.halfD * 2 + 1) * CELL_SIZE - 0.1;
 
         const pad = new THREE.Mesh(new THREE.PlaneGeometry(spanW, spanD), floorTintMat);
         pad.rotation.x = -Math.PI / 2;
         pad.position.set(cPos.x, 0.015, cPos.z);
-        levelGroup.add(pad);
+        roomGroup.add(pad);
 
         const sweepBeacon = new THREE.Mesh(
             new THREE.RingGeometry(0.65, 0.85, 24).rotateX(-Math.PI / 2),
             new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
         );
         sweepBeacon.position.set(cPos.x, 0.025, cPos.z);
-        sweepBeacon.material.color.setHex(themeColors[room.theme] || 0xfbbf24);
-        levelGroup.add(sweepBeacon);
+        sweepBeacon.material.color.setHex(themeColors[room.theme] || activeTheme.accentHex);
+        roomGroup.add(sweepBeacon);
         room.beaconMesh = sweepBeacon;
+
+        if (room === SIDE_ROOMS[0] && !cctvAccessUnlocked) {
+            const terminalX = cPos.x + 1.25;
+            const terminalZ = cPos.z + 0.75;
+            const terminalGroup = new THREE.Group();
+            terminalGroup.position.set(terminalX, 0, terminalZ);
+            const terminalBase = new THREE.Mesh(
+                new THREE.BoxGeometry(0.48, 0.82, 0.42),
+                new THREE.MeshStandardMaterial({ color: 0x172033, metalness: 0.78, roughness: 0.34 })
+            );
+            terminalBase.position.y = 0.41;
+            const terminalScreenMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+            const terminalScreen = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.3, 0.045), terminalScreenMat);
+            terminalScreen.position.set(0, 0.94, 0.23);
+            const terminalStatus = new THREE.Mesh(
+                new THREE.BoxGeometry(0.2, 0.035, 0.035),
+                new THREE.MeshBasicMaterial({ color: 0xa5f3fc })
+            );
+            terminalStatus.position.set(0, 0.68, 0.235);
+            const terminalRing = new THREE.Mesh(
+                new THREE.RingGeometry(0.42, 0.52, 20).rotateX(-Math.PI / 2),
+                new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+            );
+            terminalRing.position.y = 0.035;
+            const terminalBeacon = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.18, 0),
+                new THREE.MeshBasicMaterial({ color: 0x67e8f9, wireframe: true })
+            );
+            terminalBeacon.position.y = 1.55;
+            terminalGroup.add(terminalBase, terminalScreen, terminalStatus, terminalRing, terminalBeacon);
+            roomGroup.add(terminalGroup);
+            CCTV_TERMINALS.push({
+                id: 'security-uplink',
+                code: 'SECURITY UPLINK',
+                worldPos: new THREE.Vector3(terminalX, floor * FACILITY_FLOOR_HEIGHT, terminalZ),
+                floor,
+                used: false,
+                group: terminalGroup,
+                screen: terminalScreen,
+                ring: terminalRing,
+                beacon: terminalBeacon
+            });
+        }
 
         const isHorizDoor = room.doorZ === room.cz - room.halfD - 1 || room.doorZ === room.cz + room.halfD + 1;
         const doorPivot = new THREE.Group();
@@ -1730,12 +2167,13 @@ function buildSideRoomsAndProps() {
             strip.position.set(0, 1.55, CELL_SIZE * 0.42);
             doorPivot.add(leaf, strip);
         }
-        levelGroup.add(doorPivot);
+        roomGroup.add(doorPivot);
 
         doors.push({
             gx: room.doorX,
             gz: room.doorZ,
-            worldPos: dPos.clone(),
+            worldPos: gridToWorld(room.doorX, room.doorZ, floor),
+            floor,
             pivot: doorPivot,
             isOpen: false,
             openProgress: 0,
@@ -1746,8 +2184,10 @@ function buildSideRoomsAndProps() {
         const doorDz = Math.sign(room.doorZ - room.cz);
         const furnishings = new THREE.Group();
         furnishings.position.set(cPos.x, 0, cPos.z);
-        furnishings.rotation.y = Math.atan2(doorDx, doorDz);
-        levelGroup.add(furnishings);
+        if (currentFacilityTheme === 'FACILITY') {
+            furnishings.rotation.y = Math.atan2(doorDx, doorDz);
+        }
+        roomGroup.add(furnishings);
         furnishings.updateMatrixWorld(true);
 
         const addRoomBox = (width, height, depth, material, x, y, z, blocks = true) => {
@@ -1761,7 +2201,7 @@ function buildSideRoomsAndProps() {
                 ].map(([localX, localZ]) => furnishings.localToWorld(new THREE.Vector3(x + localX, 0, z + localZ)));
                 const xs = corners.map((corner) => corner.x);
                 const zs = corners.map((corner) => corner.z);
-                addStaticCollider(Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs), height);
+                addStaticCollider(Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs), height, floor);
             }
             return mesh;
         };
@@ -1771,9 +2211,22 @@ function buildSideRoomsAndProps() {
             addRoomBox(0.18, 0.74, 0.95, darkFurnitureMat, length * 0.34, 0.37, z);
             addRoomBox(0.78, 0.48, 0.06, screenMat, 0, 1.08, z - 0.38, false);
             addRoomBox(0.68, 0.5, 0.62, darkFurnitureMat, 0, 0.28, z + 1.05);
+            const hidePosition = furnishings.localToWorld(new THREE.Vector3(0, 0, z));
+            const approachPosition = furnishings.localToWorld(new THREE.Vector3(0, 0, z - 1.0));
+            registerTableHideSpot(
+                `side-room-desk-${room.cx}-${room.cz}-${z}`,
+                hidePosition,
+                approachPosition,
+                floor
+            );
         };
 
-        if (room.theme === 'CAFETERIA') {
+        if (currentFacilityTheme !== 'FACILITY') {
+            const themedFurnishings = new THREE.Group();
+            themedFurnishings.position.set(cPos.x, 0, cPos.z);
+            roomGroup.add(themedFurnishings);
+            buildThemedFacilityRoom(room, cPos, themedFurnishings, floor);
+        } else if (room.theme === 'CAFETERIA') {
             addRoomBox(3.2, 0.1, 1.3, furnitureMat, 0, 0.76, -0.65);
             addRoomBox(0.12, 0.72, 0.9, darkFurnitureMat, -1.12, 0.36, -0.65);
             addRoomBox(0.12, 0.72, 0.9, darkFurnitureMat, 1.12, 0.36, -0.65);
@@ -1859,15 +2312,16 @@ function buildSideRoomsAndProps() {
             new THREE.MeshBasicMaterial({ color: itemColor, side: THREE.DoubleSide })
         );
         halo.position.set(cPos.x, 1.05, cPos.z);
-        levelGroup.add(orb, halo);
+        roomGroup.add(orb, halo);
 
         pickups.push({
             id: `room-pickup-${room.cx}-${room.cz}`,
             type: room.itemType,
             roomRef: room,
-            worldPos: new THREE.Vector3(cPos.x, 1.05, cPos.z),
+            worldPos: new THREE.Vector3(cPos.x, floor * FACILITY_FLOOR_HEIGHT + 1.05, cPos.z),
             mesh: orb,
             halo,
+            floor,
             collected: false
         });
     });
@@ -1880,8 +2334,9 @@ function buildLockers() {
 
     LOCKER_PLACEMENTS.forEach((lp, idx) => {
         const pos = gridToWorld(lp.gx, lp.gz);
+        const floor = lp.floor || 0;
         const grp = new THREE.Group();
-        grp.position.set(pos.x, 0, pos.z);
+        grp.position.set(pos.x, floor * FACILITY_FLOOR_HEIGHT, pos.z);
         grp.rotation.y = Math.atan2(lp.openDir.dx, lp.openDir.dz);
 
         const cabW = 1.25;
@@ -1919,13 +2374,14 @@ function buildLockers() {
         grp.add(backWall, leftWall, rightWall, topCap, bottomBase, doorPivot);
         levelGroup.add(grp);
 
-        addStaticCollider(pos.x - 0.65, pos.x + 0.65, pos.z - 0.52, pos.z + 0.52, cabH);
+        addStaticCollider(pos.x - 0.65, pos.x + 0.65, pos.z - 0.52, pos.z + 0.52, cabH, floor);
 
         lockers.push({
             id: idx,
             gx: lp.gx,
             gz: lp.gz,
-            worldPos: pos.clone(),
+            worldPos: gridToWorld(lp.gx, lp.gz, floor),
+            floor,
             openDir: lp.openDir,
             doorPivot,
             doorOpenAmount: 0,
@@ -1941,7 +2397,7 @@ function buildWallPaintings() {
 
     PAINTING_PLACEMENTS.forEach((p, idx) => {
         const pGroup = new THREE.Group();
-        pGroup.position.set(p.x, 1.85, p.z);
+        pGroup.position.set(p.x, (p.floor || 0) * FACILITY_FLOOR_HEIGHT + 1.85, p.z);
         pGroup.rotation.y = p.rotY;
 
         const border = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.55, 0.06), frameMat);
@@ -1972,8 +2428,9 @@ function buildSecurityCameras() {
     });
 
     CAMERA_PLACEMENTS.forEach((cp, idx) => {
+        const floor = cp.floor || 0;
         const camRoot = new THREE.Group();
-        camRoot.position.set(cp.x, WALL_HEIGHT - 0.55, cp.z);
+        camRoot.position.set(cp.x, floor * FACILITY_FLOOR_HEIGHT + WALL_HEIGHT - 0.55, cp.z);
 
         const arm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.35), bracketMat);
         const pivot = new THREE.Group();
@@ -1998,7 +2455,8 @@ function buildSecurityCameras() {
 
         securityCameras.push({
             id: idx,
-            worldPos: new THREE.Vector3(cp.x, WALL_HEIGHT - 0.65, cp.z),
+            worldPos: new THREE.Vector3(cp.x, floor * FACILITY_FLOOR_HEIGHT + WALL_HEIGHT - 0.65, cp.z),
+            floor,
             pivot,
             lens,
             cone,

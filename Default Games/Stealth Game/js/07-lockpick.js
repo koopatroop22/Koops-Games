@@ -39,6 +39,7 @@ function closeLockpickMinigame(unlockedSuccess = false) {
 
     if (unlockedSuccess && lockpickState.targetDoor) {
         const d = lockpickState.targetDoor;
+        recordAchievementEvent('lockpick');
         d.isOpen = true;
         if (d.isSolitaryCell && SOLITARY_CELL_DATA) {
             SOLITARY_CELL_DATA.locked = false;

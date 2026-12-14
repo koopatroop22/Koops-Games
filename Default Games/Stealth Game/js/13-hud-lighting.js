@@ -1,9 +1,12 @@
 // ============================================================================
 // 13. DYNAMIC LIGHTING POOL, 3D THOUGHT CALLOUT & HUD / MINIMAP UPDATES
 // ============================================================================
+let realisticWaypointElements = new Map();
+
 function updateDynamicLighting(dt) {
     const cfg = GAMEMODE_CONFIGS[selectedGamemode] || GAMEMODE_CONFIGS.STANDARD;
     const outdoorNow = isOutdoorLevel;
+    const blackout = cfg.lightsOut || isRunModifierActive('TOTAL_BLACKOUT');
 
     if (playerFlashlight) {
         playerFlashlight.intensity = gameState.flashlightOn && !gameState.beingTakenDown ? 3.2 : 0.0;
@@ -28,7 +31,7 @@ function updateDynamicLighting(dt) {
     }
     updateDecoyUI();
 
-    if (cfg.lightsOut || outdoorNow || gameState.inVent) {
+    if (blackout || outdoorNow || gameState.inVent) {
         for (let i = 0; i < pooledPointLights.length; i++) {
             pooledPointLights[i].intensity = 0;
         }
@@ -143,68 +146,104 @@ function updateGuardThoughtCallout3D() {
     bubble.classList.remove('hidden');
 }
 
-let sewerSubmergedTime = 0;
+let sewerWasSubmerged = false;
+let sewerEntryAnimationTimer = 0;
+const SEWER_ENTRY_ANIMATION_DURATION = 0.72;
 
 function updateSewerEnvironment(dt) {
     const cfg = GAMEMODE_CONFIGS[selectedGamemode] || GAMEMODE_CONFIGS.STANDARD;
+    const floodModifier = isRunModifierActive('RISING_FLOOD');
+    const hasWaterSurface = Boolean(sewerWaterMesh && (cfg.sewerTheme || floodModifier));
+    const floodRun = Boolean(floodModifier && sewerWaterMesh);
     const uwOverlay = document.getElementById('sewer-underwater-overlay');
-    if (cfg.sewerTheme && sewerWaterMesh) {
-        // Slowly raise water level over time and animate surface ripples
+    const swimUpButton = document.getElementById('act-btn-swim-up');
+    const diveButton = document.getElementById('act-btn-crawl');
+    const sewerSwimMode = isPlayerInSwimmableWater();
+    swimUpButton?.classList.toggle('hidden', !sewerSwimMode);
+    if (diveButton) diveButton.textContent = sewerSwimMode ? '[C] DIVE' : '[C] LOW';
+
+    if (hasWaterSurface) {
         if (sewerWaterMesh.position.y < WALL_HEIGHT - 0.5) {
-            sewerWaterMesh.position.y += dt * 0.018;
+            sewerWaterMesh.position.y = Math.min(
+                WALL_HEIGHT - 0.5,
+                sewerWaterMesh.position.y + dt * (floodModifier ? 0.03 : 0.018)
+            );
         }
         const posAttr = sewerWaterMesh.geometry.attributes.position;
         const t = performance.now() * 0.0022;
         for (let i = 0; i < posAttr.count; i++) {
             const x = posAttr.getX(i);
             const z = posAttr.getZ(i);
-            posAttr.setY(i, Math.sin(x * 0.65 + t) * Math.cos(z * 0.65 + t * 0.8) * 0.04);
+            const broadWave = Math.sin(x * 0.48 + t) * Math.cos(z * 0.52 + t * 0.78) * 0.055;
+            const crossWave = Math.sin((x + z) * 0.34 - t * 0.62) * 0.022;
+            posAttr.setY(i, broadWave + crossWave);
         }
         posAttr.needsUpdate = true;
+        sewerWaterNormalUpdateTimer -= dt;
+        if (sewerWaterNormalUpdateTimer <= 0) {
+            sewerWaterMesh.geometry.computeVertexNormals();
+            sewerWaterNormalUpdateTimer = 0.12;
+        }
 
         const submerged = camera && sewerWaterMesh.position.y >= camera.position.y - 0.12;
+        if (submerged && !sewerWasSubmerged) {
+            sewerEntryAnimationTimer = SEWER_ENTRY_ANIMATION_DURATION;
+            sound.playWaterEntrySplash();
+            const splash = document.getElementById('water-entry-splash');
+            if (splash) {
+                splash.classList.remove('play');
+                void splash.offsetWidth;
+                splash.classList.add('play');
+            }
+        }
+        sewerWasSubmerged = Boolean(submerged);
         if (submerged) {
-            sewerSubmergedTime += dt;
-            const suffocateRatio = Math.min(1, sewerSubmergedTime / 14.0);
+            const airStress = Math.max(0, Math.min(1, 1 - sewerOxygen / SEWER_OXYGEN_MAX));
             if (uwOverlay) {
                 uwOverlay.style.opacity = '1';
-                uwOverlay.style.background = `radial-gradient(circle at 50% 40%, rgba(13, 148, 136, ${0.22 + suffocateRatio * 0.45}) 0%, rgba(4, 47, 46, ${0.48 + suffocateRatio * 0.42}) 55%, rgba(2, 12, 14, ${0.75 + suffocateRatio * 0.24}) 100%)`;
+                uwOverlay.classList.add('is-underwater');
+                uwOverlay.style.setProperty('--underwater-air-stress', airStress.toFixed(2));
+                uwOverlay.style.setProperty('--underwater-caustic-opacity', (0.55 - airStress * 0.28).toFixed(2));
+                uwOverlay.style.setProperty('--underwater-silt-opacity', (0.22 + airStress * 0.34).toFixed(2));
             }
             if (scene && scene.fog) {
-                scene.fog.density = 0.085 + suffocateRatio * 0.18;
-            }
-            // Start drowning after 8 seconds underwater
-            if (sewerSubmergedTime >= 8.0 && gameState.phase === 'PLAYING') {
-                gameState.hp = Math.max(0, gameState.hp - dt * 18);
-                gameState.shakeIntensity = Math.max(gameState.shakeIntensity, 0.08);
-                if (gameState.hp <= 0) {
-                    sewerSubmergedTime = 0;
-                    triggerPlayerDeath('DROWNED IN THE SEWERS');
-                }
+                scene.fog.density = 0.085 + airStress * 0.12;
             }
         } else {
-            sewerSubmergedTime = Math.max(0, sewerSubmergedTime - dt * 2.5);
             if (uwOverlay) uwOverlay.style.opacity = '0';
-            if (scene && scene.fog) scene.fog.density = 0.044;
+            uwOverlay?.classList.remove('is-underwater');
+            if (scene && scene.fog) {
+                scene.fog.density = isRunModifierActive('DENSE_FOG')
+                    ? 0.095
+                    : cfg.lightsOut || isRunModifierActive('TOTAL_BLACKOUT')
+                        ? 0.062
+                        : 0.044;
+            }
         }
     } else {
-        sewerSubmergedTime = 0;
+        sewerWasSubmerged = false;
+        sewerEntryAnimationTimer = 0;
         if (uwOverlay) uwOverlay.style.opacity = '0';
+        uwOverlay?.classList.remove('is-underwater');
     }
 
-    if (!isSewersLevel || !SEWER_DATA) {
+    const hasSewerAirPockets = Boolean(isSewersLevel && SEWER_DATA);
+    if (!hasSewerAirPockets && !floodRun) {
         document.getElementById('sewer-oxygen-row')?.classList.add('hidden');
         document.getElementById('sewer-water-overlay')?.classList.add('hidden');
         return;
     }
     const gx = Math.round(camera.position.x / CELL_SIZE), gz = Math.round(camera.position.z / CELL_SIZE);
     const airPocketKey = `${gx},${gz}`;
-    const inAirPocket = SEWER_DATA.airPocketKeys.has(airPocketKey);
+    const inAirPocket = hasSewerAirPockets && SEWER_DATA.airPocketKeys.has(airPocketKey);
+    const atSurface = Boolean(sewerWaterMesh && camera.position.y > sewerWaterMesh.position.y + 0.12);
+    const onUpperFloor = floodRun && gameState.subfloorIndex > 0;
+    const canBreathe = inAirPocket || atSurface || onUpperFloor;
     if (inAirPocket && !SEWER_DATA.visitedAirPocketKeys.has(airPocketKey)) {
         SEWER_DATA.visitedAirPocketKeys.add(airPocketKey);
         advanceOptionalObjective('sewer_air_route', 1);
     }
-    sewerOxygen = inAirPocket
+    sewerOxygen = canBreathe
         ? Math.min(SEWER_OXYGEN_MAX, sewerOxygen + dt * 12)
         : Math.max(0, sewerOxygen - dt * (gameState.isSprinting ? 1.3 : 1));
     const row = document.getElementById('sewer-oxygen-row');
@@ -213,21 +252,26 @@ function updateSewerEnvironment(dt) {
     const textEl = document.getElementById('sewer-oxygen-text');
     const label = document.getElementById('sewer-oxygen-label');
     row?.classList.remove('hidden');
-    overlay?.classList.toggle('hidden', inAirPocket);
+    overlay?.classList.toggle('hidden', canBreathe);
     if (bar) {
         bar.style.width = `${(sewerOxygen / SEWER_OXYGEN_MAX) * 100}%`;
         bar.className = sewerOxygen <= 6
             ? 'h-full bg-gradient-to-r from-rose-600 to-amber-400 transition-all duration-100'
             : 'h-full bg-gradient-to-r from-sky-500 to-cyan-200 transition-all duration-100';
     }
-    if (textEl) textEl.textContent = inAirPocket ? 'AIR POCKET' : `${sewerOxygen.toFixed(1)}s`;
-    if (label) label.textContent = inAirPocket ? 'OXYGEN // BREATHING' : 'OXYGEN // UNDERWATER';
+    if (textEl) textEl.textContent = canBreathe
+        ? (atSurface ? 'SURFACE AIR' : onUpperFloor ? 'UPPER FLOOR AIR' : 'AIR POCKET')
+        : `${sewerOxygen.toFixed(1)}s`;
+    if (label) label.textContent = canBreathe
+        ? (atSurface ? 'SURFACE AIR // [C] DIVE' : onUpperFloor ? 'UPPER FLOOR // BREATHING' : 'OXYGEN // BREATHING')
+        : 'UNDERWATER // [SPACE] SWIM UP';
 
-    if (sewerOxygen <= 0 && !inAirPocket) {
+    if (sewerOxygen <= 0 && !canBreathe) {
         sewerAirDamageTimer += dt;
         while (sewerAirDamageTimer >= 1 && gameState.hp > 0) {
             sewerAirDamageTimer -= 1;
             gameState.hp = Math.max(0, gameState.hp - 12);
+            gameState.damageTaken += 12;
             if (gameState.hp <= 0) {
                 triggerPlayerDeath('DROWNED // OXYGEN DEPLETED');
                 break;
@@ -237,7 +281,7 @@ function updateSewerEnvironment(dt) {
         sewerAirDamageTimer = 0;
     }
 
-    const gate = SEWER_DATA.exitGate;
+    const gate = SEWER_DATA && SEWER_DATA.exitGate;
     if (gate) {
         const target = levelObjectivesState.liftUnlocked ? 1 : 0;
         SEWER_DATA.exitGateProgress = THREE.MathUtils.lerp(SEWER_DATA.exitGateProgress, target, Math.min(1, dt * 1.6));
@@ -248,6 +292,32 @@ function updateSewerEnvironment(dt) {
 }
 
 function updateHUD(dt = 0) {
+    const cfg = GAMEMODE_CONFIGS[selectedGamemode] || GAMEMODE_CONFIGS.STANDARD;
+    const realisticMode = Boolean(cfg.realisticMode);
+    const hudRoot = document.getElementById('hud');
+    hudRoot?.classList.toggle('realistic-mode', realisticMode);
+    document.body.classList.toggle('realistic-mode', realisticMode && gameState.phase === 'PLAYING');
+    document.getElementById('hud-top-bar')?.classList.toggle('hidden', realisticMode);
+    document.getElementById('hud-bottom-bar')?.classList.toggle('hidden', realisticMode);
+    const signalJammed = isRunModifierActive('SIGNAL_JAM');
+    document.getElementById('tactical-map-display')?.classList.toggle('hidden', signalJammed);
+    const holoMapButton = document.getElementById('hud-3dmap-btn');
+    if (holoMapButton && holoMapButton.disabled !== signalJammed) syncHoloMapBadge();
+    document.getElementById('act-btn-stun')?.classList.toggle('hidden', Boolean(cfg.noCombat));
+    const stunPistolLabel = document.getElementById('stun-pistol-label');
+    const stunPistolHelp = document.getElementById('stun-pistol-help');
+    if (stunPistolLabel) stunPistolLabel.textContent = cfg.noCombat ? 'PACIFIST RULESET' : 'STUN PISTOL';
+    if (stunPistolHelp) stunPistolHelp.textContent = cfg.noCombat ? 'Stun shots and takedowns disabled' : '[RMB/X] 5s Stun';
+    if (hasUpperFacilityFloor) {
+        const sectorEl = document.getElementById('hud-sector-label');
+        if (sectorEl) {
+            const floorName = gameState.subfloorIndex === 1 ? 'UPPER FLOOR' : 'GROUND FLOOR';
+            const levelName = isOutdoorLevel
+                ? `LVL ${currentFloorLevel}/10 // OUTDOOR`
+                : `FL.${currentFloorLevel}/10 // ${selectedMazeSize}x${selectedMazeSize}`;
+            sectorEl.textContent = `${levelName} // ${floorName} // #${currentSeedString}`;
+        }
+    }
     const weaponLabel = document.getElementById('hud-weapon-label');
     if (weaponLabel) {
         const weaponNames = { PISTOL: 'SIDEARM', ASSAULT_RIFLE: 'ASSAULT RIFLE', MINIGUN: 'MINIGUN' };
@@ -406,8 +476,13 @@ function updateHUD(dt = 0) {
             ? 'text-[9px] font-mono-tech px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500/40 shrink-0'
             : 'text-[9px] font-mono-tech px-1.5 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-500/40 shrink-0';
     } else if (gameState.activeLocker !== null) {
-        stanceIcon.textContent = '🚪';
-        stanceText.textContent = gameState.lockerTransitionMode ? 'LATCHING' : 'IN LOCKER';
+        const isTable = gameState.activeLocker.type === 'TABLE';
+        stanceIcon.textContent = isTable ? '🪑' : '🚪';
+        stanceText.textContent = gameState.lockerTransitionMode
+            ? (isTable
+                ? (gameState.lockerTransitionMode === 'EXITING' ? 'LEAVING TABLE COVER' : 'HIDING UNDER TABLE')
+                : 'LATCHING')
+            : (isTable ? 'UNDER TABLE' : 'IN LOCKER');
         visBadge.textContent = 'CONCEALED';
         visBadge.className = 'text-[9px] font-mono-tech px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40 shrink-0';
     } else if (gameState.cloakTimer > 0) {
@@ -490,7 +565,6 @@ function updateHUD(dt = 0) {
     const raidBarWrap = document.getElementById('raid-bar-container');
     const raidBarFill = document.getElementById('raid-bar-fill');
     const raidFrame = document.getElementById('raid-frame');
-    const cfg = GAMEMODE_CONFIGS[selectedGamemode] || GAMEMODE_CONFIGS.STANDARD;
 
     if (gameState.beingTakenDown) {
         banner.className = 'glass-panel rounded-lg px-3.5 py-1.5 text-center border-red-500 bg-red-950/80';
@@ -540,9 +614,120 @@ function updateHUD(dt = 0) {
     document.getElementById('hud-dist').textContent = `${distMeters}m`;
 
     drawMinimap();
+    updateRealisticWaypoints();
+}
+
+function updateRealisticWaypoints() {
+    const layer = document.getElementById('realistic-waypoints');
+    if (!layer) return;
+    const cfg = GAMEMODE_CONFIGS[selectedGamemode] || GAMEMODE_CONFIGS.STANDARD;
+    const active = Boolean(cfg.realisticMode) && gameState.phase === 'PLAYING' && !cctvState.active;
+    layer.classList.toggle('hidden', !active);
+    if (!active) return;
+
+    const targets = [];
+    MAIN_OBJECTIVE_NODES.forEach((node, index) => {
+        if (!node.completed) {
+            targets.push({
+                id: `main-${node.id || index}`,
+                label: node.code || `OBJECTIVE ${index + 1}`,
+                floor: node.floor || 0,
+                position: new THREE.Vector3(node.worldPos.x, (node.floor || 0) * FACILITY_FLOOR_HEIGHT + 1.6, node.worldPos.z),
+                extraction: false
+            });
+        }
+    });
+    CCTV_TERMINALS.forEach(terminal => {
+        if (!terminal.used) {
+            targets.push({
+                id: `optional-${terminal.id}`,
+                label: terminal.code,
+                floor: terminal.floor,
+                position: terminal.worldPos.clone().add(new THREE.Vector3(0, 1.6, 0)),
+                extraction: false
+            });
+        }
+    });
+    if (levelObjectivesState.liftUnlocked && exitPosition) {
+        targets.push({
+            id: 'extraction',
+            label: isSewersLevel ? 'OUTFALL' : isOutdoorLevel ? 'EXTRACTION GATE' : 'EXTRACTION LIFT',
+            floor: 0,
+            position: exitPosition.clone().add(new THREE.Vector3(0, 1.6, 0)),
+            extraction: true
+        });
+    }
+
+    const activeIds = new Set(targets.map(target => target.id));
+    for (const [id, marker] of realisticWaypointElements) {
+        if (!activeIds.has(id)) {
+            marker.remove();
+            realisticWaypointElements.delete(id);
+        }
+    }
+
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const centerX = width * 0.5;
+    const centerY = height * 0.5;
+    const edge = Math.min(width, height) * 0.43;
+    const margin = 34;
+    const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+    camera.updateMatrixWorld();
+
+    for (const target of targets) {
+        let marker = realisticWaypointElements.get(target.id);
+        if (!marker) {
+            marker = document.createElement('div');
+            marker.className = 'realistic-waypoint';
+            const arrow = document.createElement('span');
+            arrow.className = 'realistic-waypoint-arrow';
+            arrow.textContent = '▲';
+            const label = document.createElement('span');
+            label.className = 'realistic-waypoint-label';
+            marker.append(arrow, label);
+            layer.appendChild(marker);
+            realisticWaypointElements.set(target.id, marker);
+        }
+        marker.classList.toggle('is-extraction', target.extraction);
+        const arrow = marker.firstElementChild;
+        const label = marker.lastElementChild;
+        const toTarget = target.position.clone().sub(camera.position);
+        const forwardDot = toTarget.dot(forward);
+        const rightDot = toTarget.dot(right);
+        let x;
+        let y;
+        let onscreen = false;
+
+        if (forwardDot > 0.15) {
+            const projected = target.position.clone().project(camera);
+            x = (projected.x * 0.5 + 0.5) * width;
+            y = (-projected.y * 0.5 + 0.5) * height;
+            onscreen = projected.z >= -1 && projected.z <= 1 && x >= margin && x <= width - margin && y >= margin && y <= height - margin;
+        } else {
+            const dirLength = Math.hypot(rightDot, forwardDot) || 1;
+            x = centerX + (rightDot / dirLength) * edge;
+            y = centerY + (-forwardDot / dirLength) * edge;
+        }
+
+        if (!onscreen) {
+            x = Math.max(margin, Math.min(width - margin, x));
+            y = Math.max(margin, Math.min(height - margin, y));
+        }
+        marker.style.left = `${x}px`;
+        marker.style.top = `${y}px`;
+        const towardAngle = Math.atan2(y - centerY, x - centerX) * 180 / Math.PI + 90;
+        arrow.style.transform = `rotate(${towardAngle}deg)`;
+        const distanceM = Math.round(Math.hypot(toTarget.x, toTarget.z) / CELL_SIZE * 3);
+        const floorTag = target.floor === gameState.subfloorIndex ? '' : ` // F${target.floor + 1}`;
+        label.textContent = `${target.label}${floorTag} // ${distanceM}m`;
+        marker.style.opacity = onscreen ? '0.82' : '1';
+    }
 }
 
 function drawMinimap() {
+    if (isRunModifierActive('SIGNAL_JAM')) return;
     const canvas = document.getElementById('minimap-canvas');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -595,6 +780,7 @@ function drawMinimap() {
     // Draw required Main Objective nodes on minimap
     for (let mIdx = 0; mIdx < MAIN_OBJECTIVE_NODES.length; mIdx++) {
         const node = MAIN_OBJECTIVE_NODES[mIdx];
+        if ((node.floor || 0) !== gameState.subfloorIndex) continue;
         const mx = (node.gx - startGx + 0.5) * cellPx;
         const my = (node.gz - startGz + 0.5) * cellPx;
         if (mx >= -8 && mx <= w + 8 && my >= -8 && my <= h + 8) {
@@ -603,6 +789,21 @@ function drawMinimap() {
             ctx.arc(mx, my, 3.6, 0, Math.PI * 2);
             ctx.fill();
         }
+    }
+
+    for (const stair of FACILITY_STAIRCASES) {
+        const cell = gameState.subfloorIndex === 0 ? stair.cells[0] : stair.cells[stair.cells.length - 1];
+        const mx = (cell.gx - startGx + 0.5) * cellPx;
+        const my = (cell.gz - startGz + 0.5) * cellPx;
+        if (mx < -8 || mx > w + 8 || my < -8 || my > h + 8) continue;
+        ctx.fillStyle = '#22d3ee';
+        ctx.beginPath();
+        ctx.moveTo(mx, my - 4);
+        ctx.lineTo(mx + 4, my);
+        ctx.lineTo(mx, my + 4);
+        ctx.lineTo(mx - 4, my);
+        ctx.closePath();
+        ctx.fill();
     }
 
     ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
@@ -630,7 +831,7 @@ function drawMinimap() {
 
     for (let i = 0; i < guards.length; i++) {
         const g = guards[i];
-        if (g.knockdownTimer > 0) continue;
+        if (g.knockdownTimer > 0 || g.floor !== gameState.subfloorIndex) continue;
         const gx = g.mesh.group.position.x / CELL_SIZE;
         const gz = g.mesh.group.position.z / CELL_SIZE;
         const mx = (gx - startGx + 0.5) * cellPx;
@@ -651,7 +852,7 @@ function drawMinimap() {
         }
     }
 
-    if (bossEntity) {
+    if (bossEntity && bossEntity.floor === gameState.subfloorIndex) {
         const bx = bossEntity.pos.x / CELL_SIZE;
         const bz = bossEntity.pos.z / CELL_SIZE;
         const mx = (bx - startGx + 0.5) * cellPx;

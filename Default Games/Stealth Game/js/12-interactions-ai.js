@@ -46,6 +46,7 @@ function throwDecoy() {
         pos: origin,
         vel,
         mesh,
+        floor: gameState.subfloorIndex,
         landed: false,
         pulseTimer: 0,
         life: 6.5
@@ -63,7 +64,7 @@ function emitSoundWave(origin, maxRadius, isDecoy = false) {
         })
     );
     ring.rotation.x = -Math.PI / 2;
-    ring.position.set(origin.x, 0.08, origin.z);
+    ring.position.set(origin.x, origin.y + 0.08, origin.z);
     levelGroup.add(ring);
 
     soundWaves.push({
@@ -127,13 +128,14 @@ function updateProjectilesAndEffects(dt) {
             d.vel.y -= 16.0 * dt;
             const stepX = d.vel.x * dt;
             const stepZ = d.vel.z * dt;
-            resolveMovementCollision(d.pos, stepX, stepZ, 0.16);
+            resolveMovementCollision(d.pos, stepX, stepZ, 0.16, d.floor || 0);
             d.pos.y += d.vel.y * dt;
             d.mesh.rotation.x += 12 * dt;
             d.mesh.rotation.z += 9 * dt;
 
-            if (d.pos.y <= 0.16) {
-                d.pos.y = 0.16;
+            const floorY = (d.floor || 0) * FACILITY_FLOOR_HEIGHT;
+            if (d.pos.y <= floorY + 0.16) {
+                d.pos.y = floorY + 0.16;
                 d.landed = true;
                 d.pulseTimer = 0.05;
                 sound.playDecoyImpact();
@@ -208,6 +210,7 @@ function updateInteractionsAndPickups(dt) {
     gameState.nearestDoor = null;
     gameState.nearestLocker = null;
     gameState.nearestMainObjective = null;
+    gameState.nearestCctvTerminal = null;
     gameState.nearestTakedownGuard = null;
     gameState.nearestDroppedWeapon = null;
     gameState.nearestVentGrate = null;
@@ -224,10 +227,11 @@ function updateInteractionsAndPickups(dt) {
         gameState.nearestVentGrate = nearGrate;
         if (promptEl) {
             if (nearGrate) {
-                promptEl.textContent = `[E] / [V] CLIMB OUT AT ${nearGrate.code}`;
+                promptEl.textContent = `[E] / [V] CLIMB OUT AT ${nearGrate.code} // ${gameState.ventCondition || 'DUCT'}`;
                 promptEl.classList.remove('hidden');
             } else {
-                promptEl.textContent = `SUB-VENT (-2.25m) • [WASD] CRAWL • [E] NEAR HATCH TO EXIT`;
+                const paceHint = gameState.ventMovingFast ? 'FAST // CAMERA SENSITIVITY UP' : 'SLOW // STAY HARDER TO SPOT';
+                promptEl.textContent = `SUB-VENT // ${gameState.ventCondition || 'DUCT'} // ${paceHint} // [E] HATCH`;
                 promptEl.classList.remove('hidden');
             }
         }
@@ -236,7 +240,12 @@ function updateInteractionsAndPickups(dt) {
 
     if (gameState.activeLocker !== null) {
         if (promptEl) {
-            promptEl.textContent = gameState.lockerTransitionMode ? 'LOCKER LATCHING...' : '[E] EXIT LOCKER';
+            const isTable = gameState.activeLocker.type === 'TABLE';
+            promptEl.textContent = gameState.lockerTransitionMode
+                ? (isTable
+                    ? (gameState.lockerTransitionMode === 'EXITING' ? 'SLIDING OUT FROM TABLE...' : 'SLIDING UNDER TABLE...')
+                    : 'LOCKER LATCHING...')
+                : (isTable ? '[E] EXIT TABLE COVER' : '[E] EXIT LOCKER');
             promptEl.classList.remove('hidden');
         }
         return;
@@ -251,7 +260,7 @@ function updateInteractionsAndPickups(dt) {
             node.beaconMesh.rotation.y += dt * (node.completed ? 1.2 : 3.2);
             node.beaconMesh.position.y = 1.65 + Math.sin(performance.now() * 0.005 + mIdx) * 0.1;
         }
-        if (!node.completed) {
+        if (!node.completed && (node.floor || 0) === gameState.subfloorIndex) {
             const d = Math.hypot(camera.position.x - node.worldPos.x, camera.position.z - node.worldPos.z);
             if (d < bestMainObjDist) {
                 bestMainObjDist = d;
@@ -261,10 +270,26 @@ function updateInteractionsAndPickups(dt) {
     }
     gameState.nearestMainObjective = closestMainObj;
 
+    let closestCctvTerminal = null;
+    let bestCctvTerminalDist = 2.15;
+    for (const terminal of CCTV_TERMINALS) {
+        if (terminal.used || terminal.floor !== gameState.subfloorIndex) continue;
+        terminal.ring.rotation.y += dt * 0.8;
+        terminal.beacon.rotation.y += dt * 1.7;
+        terminal.beacon.position.y = 1.55 + Math.sin(performance.now() * 0.004) * 0.08;
+        const d = Math.hypot(camera.position.x - terminal.worldPos.x, camera.position.z - terminal.worldPos.z);
+        if (d < bestCctvTerminalDist) {
+            bestCctvTerminalDist = d;
+            closestCctvTerminal = terminal;
+        }
+    }
+    gameState.nearestCctvTerminal = closestCctvTerminal;
+
     let closestGrate = null;
     let bestGrateDist = 2.15;
     for (let i = 0; i < VENT_NETWORK.grates.length; i++) {
         const g = VENT_NETWORK.grates[i];
+        if (gameState.subfloorIndex !== 0) continue;
         const d = Math.hypot(camera.position.x - g.worldPos.x, camera.position.z - g.worldPos.z);
         if (d < bestGrateDist) {
             bestGrateDist = d;
@@ -282,7 +307,7 @@ function updateInteractionsAndPickups(dt) {
     let bestTdDist = 2.45;
     for (let i = 0; i < guards.length; i++) {
         const g = guards[i];
-        if (g.knockdownTimer > 0) continue;
+        if (!isStealthTakedownEligible(g)) continue;
         const d = Math.hypot(camera.position.x - g.mesh.group.position.x, camera.position.z - g.mesh.group.position.z);
         if (d < bestTdDist) {
             bestTdDist = d;
@@ -295,7 +320,7 @@ function updateInteractionsAndPickups(dt) {
     let bestWepDist = 2.2;
     for (let i = 0; i < droppedWeapons.length; i++) {
         const w = droppedWeapons[i];
-        if (w.collected) continue;
+        if (w.collected || (w.floor || 0) !== gameState.subfloorIndex) continue;
         w.beacon.rotation.y += dt * 3;
         w.beacon.position.y = 0.42 + Math.sin(performance.now() * 0.005 + i) * 0.08;
         const d = Math.hypot(camera.position.x - w.worldPos.x, camera.position.z - w.worldPos.z);
@@ -310,6 +335,7 @@ function updateInteractionsAndPickups(dt) {
     let bestDoorDist = 2.55;
     for (let i = 0; i < doors.length; i++) {
         const door = doors[i];
+        if ((door.floor || 0) !== gameState.subfloorIndex) continue;
         const d = Math.hypot(camera.position.x - door.worldPos.x, camera.position.z - door.worldPos.z);
         if (d < bestDoorDist) {
             bestDoorDist = d;
@@ -326,11 +352,30 @@ function updateInteractionsAndPickups(dt) {
     let bestLockerDist = 2.2;
     for (let i = 0; i < lockers.length; i++) {
         const l = lockers[i];
-        if (l.occupied) continue;
+        if (l.occupied || (l.floor || 0) !== gameState.subfloorIndex) continue;
         const d = Math.hypot(camera.position.x - l.worldPos.x, camera.position.z - l.worldPos.z);
         if (d < bestLockerDist) {
             bestLockerDist = d;
             closestLocker = l;
+        }
+    }
+    for (let i = 0; i < tableHideSpots.length; i++) {
+        const spot = tableHideSpots[i];
+        if (spot.occupied || spot.floor !== gameState.subfloorIndex) continue;
+
+        const entryX = spot.approachPos.x - spot.worldPos.x;
+        const entryZ = spot.approachPos.z - spot.worldPos.z;
+        const playerX = camera.position.x - spot.worldPos.x;
+        const playerZ = camera.position.z - spot.worldPos.z;
+        const entryLength = Math.hypot(entryX, entryZ);
+        const forwardDistance = (playerX * entryX + playerZ * entryZ) / entryLength;
+        const lateralDistance = Math.abs(playerX * entryZ - playerZ * entryX) / entryLength;
+        if (forwardDistance <= 0 || lateralDistance > spot.maxApproachOffset) continue;
+
+        const d = Math.hypot(camera.position.x - spot.approachPos.x, camera.position.z - spot.approachPos.z);
+        if (d < 1.55 && d < bestLockerDist) {
+            bestLockerDist = d;
+            closestLocker = spot;
         }
     }
     gameState.nearestLocker = closestLocker;
@@ -343,6 +388,9 @@ function updateInteractionsAndPickups(dt) {
     if (promptEl) {
         if (closestTakedownGuard) {
             promptEl.textContent = `[E] STEALTH TAKEDOWN // ${closestTakedownGuard.callsign}`;
+            promptEl.classList.remove('hidden');
+        } else if (closestCctvTerminal) {
+            promptEl.textContent = '[E] ACTIVATE SECURITY UPLINK // CCTV ACCESS';
             promptEl.classList.remove('hidden');
         } else if (closestMainObj) {
             promptEl.textContent = `[E] ${closestMainObj.verb.toUpperCase()} ${closestMainObj.code}`;
@@ -375,7 +423,7 @@ function updateInteractionsAndPickups(dt) {
             }
             promptEl.classList.remove('hidden');
         } else if (closestLocker) {
-            promptEl.textContent = '[E] HIDE IN LOCKER';
+            promptEl.textContent = closestLocker.type === 'TABLE' ? '[E] HIDE UNDER TABLE' : '[E] HIDE IN LOCKER';
             promptEl.classList.remove('hidden');
         } else {
             promptEl.classList.add('hidden');
@@ -394,7 +442,7 @@ function updateInteractionsAndPickups(dt) {
 
     for (let i = 0; i < pickups.length; i++) {
         const p = pickups[i];
-        if (p.collected) continue;
+        if (p.collected || (p.floor || 0) !== gameState.subfloorIndex) continue;
         p.mesh.rotation.y += 2.2 * dt;
         p.mesh.position.y = 1.05 + Math.sin(performance.now() * 0.004 + i) * 0.12;
         p.halo.lookAt(camera.position);
@@ -404,6 +452,7 @@ function updateInteractionsAndPickups(dt) {
             p.mesh.visible = false;
             p.halo.visible = false;
             gameState.itemsCollected++;
+            recordAchievementEvent('pickup');
             sound.playPickupChime();
 
             if (p.roomRef && !p.roomRef.collected) {
@@ -470,6 +519,17 @@ function handleInteractKey() {
         return;
     }
 
+    if (gameState.nearestCctvTerminal && !gameState.nearestCctvTerminal.used) {
+        const terminal = gameState.nearestCctvTerminal;
+        terminal.used = true;
+        terminal.screen.material.color.setHex(0x34d399);
+        terminal.ring.material.color.setHex(0x34d399);
+        terminal.beacon.material.color.setHex(0x34d399);
+        emitSoundWave(terminal.worldPos, 4.5, false);
+        advanceOptionalObjective('cctv_access', 1);
+        return;
+    }
+
     if (gameState.nearestMainObjective) {
         activateMainObjectiveNode(gameState.nearestMainObjective);
         return;
@@ -507,6 +567,80 @@ function handleInteractKey() {
     }
 }
 
+function getCurrentFloorCCTVCameras() {
+    return securityCameras.filter(cam => cam.floor === gameState.subfloorIndex);
+}
+
+function syncCCTVOverlay() {
+    const overlay = document.getElementById('cctv-view-overlay');
+    const label = document.getElementById('cctv-view-label');
+    const counter = document.getElementById('cctv-view-counter');
+    if (!overlay) return;
+    overlay.classList.toggle('hidden', !cctvState.active);
+    if (!cctvState.active) return;
+    const cams = getCurrentFloorCCTVCameras();
+    const cam = cams[cctvState.selectedIndex];
+    if (label) label.textContent = cam ? `CAM ${String(cam.id + 1).padStart(2, '0')} // FLOOR ${cam.floor + 1}` : 'NO SIGNAL';
+    if (counter) counter.textContent = `${cams.length ? cctvState.selectedIndex + 1 : 0} / ${cams.length}`;
+}
+
+function openCCTVView() {
+    if (!cctvAccessUnlocked) {
+        showPickupToast('CCTV ACCESS LOCKED', 'Find the CCTV Uplink item in a side room to access camera feeds.');
+        return;
+    }
+    const cams = getCurrentFloorCCTVCameras();
+    if (!cams.length) {
+        showPickupToast('NO CAMERA FEEDS', 'There are no security cameras on this floor.');
+        return;
+    }
+    if (!cctvState.camera) {
+        cctvState.camera = new THREE.PerspectiveCamera(camera.fov, camera.aspect, camera.near, camera.far);
+    }
+    cctvState.selectedIndex = cams.reduce((bestIdx, cam, idx) => {
+        const best = cams[bestIdx];
+        return Math.hypot(cam.worldPos.x - camera.position.x, cam.worldPos.z - camera.position.z) <
+            Math.hypot(best.worldPos.x - camera.position.x, best.worldPos.z - camera.position.z) ? idx : bestIdx;
+    }, 0);
+    cctvState.active = true;
+    cctvState.yaw = 0;
+    cctvState.pitch = 0;
+    gameState.isDraggingLook = false;
+    safeExitPointerLock();
+    syncCCTVOverlay();
+    showPickupToast('CCTV LINK ESTABLISHED', 'A/D or ←/→ cycle cameras. Drag to look around. [K] or [ESC] to leave.');
+}
+
+function closeCCTVView() {
+    if (!cctvState.active) return;
+    cctvState.active = false;
+    gameState.isDraggingLook = false;
+    syncCCTVOverlay();
+}
+
+function cycleCCTVCamera(direction) {
+    const cams = getCurrentFloorCCTVCameras();
+    if (!cams.length) return;
+    cctvState.selectedIndex = (cctvState.selectedIndex + direction + cams.length) % cams.length;
+    cctvState.yaw = 0;
+    cctvState.pitch = 0;
+    syncCCTVOverlay();
+}
+
+function updateCCTVViewCamera() {
+    if (!cctvState.active || !cctvState.camera) return;
+    const cams = getCurrentFloorCCTVCameras();
+    if (!cams.length) {
+        closeCCTVView();
+        return;
+    }
+    cctvState.selectedIndex = Math.max(0, Math.min(cctvState.selectedIndex, cams.length - 1));
+    const cam = cams[cctvState.selectedIndex];
+    cctvState.camera.position.copy(cam.worldPos);
+    cctvState.camera.rotation.order = 'YXZ';
+    cctvState.camera.rotation.set(cctvState.pitch, cam.baseYaw + cam.pivot.rotation.y + Math.PI + cctvState.yaw, 0);
+}
+
 function updateSecurityCamerasAndTowers(dt) {
     const nowSec = performance.now() * 0.001;
     let highestCamDet = 0;
@@ -515,6 +649,10 @@ function updateSecurityCamerasAndTowers(dt) {
         const cam = securityCameras[i];
         const sweep = Math.sin(nowSec * 1.15 + cam.phase) * 0.75;
         cam.pivot.rotation.y = sweep;
+        if (cam.floor !== gameState.subfloorIndex) {
+            cam.alertCharge = Math.max(0, cam.alertCharge - dt * 35);
+            continue;
+        }
 
         const worldCamYaw = cam.baseYaw + sweep;
         const camForward = new THREE.Vector3(Math.sin(worldCamYaw), 0, Math.cos(worldCamYaw)).normalize();
@@ -536,7 +674,6 @@ function updateSecurityCamerasAndTowers(dt) {
 
         if (canSee) {
             cam.alertCharge = Math.min(100, cam.alertCharge + dt * 95);
-            highestCamDet = Math.max(highestCamDet, cam.alertCharge);
             cam.lens.material.color.setHex(0xef4444);
             cam.cone.material.color.setHex(0xef4444);
             cam.cone.material.opacity = 0.24;
@@ -559,6 +696,7 @@ function updateSecurityCamerasAndTowers(dt) {
             cam.cone.material.color.setHex(cam.alertCharge > 20 ? 0xf59e0b : 0x22d3ee);
             cam.cone.material.opacity = cam.alertCharge > 20 ? 0.2 : 0.14;
         }
+        highestCamDet = Math.max(highestCamDet, cam.alertCharge);
     }
 
     for (let i = 0; i < watchtowers.length; i++) {
@@ -586,7 +724,6 @@ function updateSecurityCamerasAndTowers(dt) {
 
         if (seenByTower) {
             wt.alertCharge = Math.min(100, wt.alertCharge + dt * 105);
-            highestCamDet = Math.max(highestCamDet, wt.alertCharge);
             wt.lens.material.color.setHex(0xf87171);
             wt.searchBeam.material.color.setHex(0xef4444);
             wt.searchBeam.material.opacity = 0.24;
@@ -609,6 +746,7 @@ function updateSecurityCamerasAndTowers(dt) {
             wt.searchBeam.material.color.setHex(wt.alertCharge > 20 ? 0xfbbf24 : 0xfef08a);
             wt.searchBeam.material.opacity = wt.alertCharge > 20 ? 0.19 : 0.14;
         }
+        highestCamDet = Math.max(highestCamDet, wt.alertCharge);
     }
 
     if (highestCamDet > gameState.maxDetection) {
@@ -619,20 +757,49 @@ function updateSecurityCamerasAndTowers(dt) {
 const GUARD_WEAPON_CONFIGS = {
     PISTOL: { interval: 0.85, jitter: 0.18, damage: 22, accuracy: 0.72, distancePenalty: 0.032, tracerEvery: 1, soundEvery: 0 },
     ASSAULT_RIFLE: { interval: 0.3, jitter: 0.06, damage: 15, accuracy: 0.74, distancePenalty: 0.025, tracerEvery: 1, soundEvery: 0.12 },
-    MINIGUN: { interval: 0.055, jitter: 0.008, damage: 1, accuracy: 0.82, distancePenalty: 0.014, tracerEvery: 4, soundEvery: 0.22 }
+    MINIGUN: { interval: 0.055, jitter: 0.008, damage: 1, accuracy: 0.82, distancePenalty: 0.014, tracerEvery: 4, soundEvery: 0.22 },
+    RESPONSE_RIFLE: { interval: 0.5, jitter: 0.09, damage: 20, accuracy: 0.91, distancePenalty: 0.012, tracerEvery: 1, soundEvery: 0.28 }
 };
 
+function responseUnitBreachNearbyDoors(guard) {
+    const position = guard.mesh.group.position;
+    for (const door of doors) {
+        if (door.isOpen || (door.floor || 0) !== guard.floor) continue;
+        const doorPos = door.worldPos || door.gatePosition;
+        if (!doorPos || Math.hypot(doorPos.x - position.x, doorPos.z - position.z) > 2.25) continue;
+        door.isOpen = true;
+        sound.playDoorServo(true);
+    }
+}
+
 function updateGuards(dt) {
+    updateGuardRadioSignals(dt);
     const cfg = GAMEMODE_CONFIGS[selectedGamemode] || GAMEMODE_CONFIGS.STANDARD;
+    const fogDetectionMultiplier = isRunModifierActive('DENSE_FOG') ? 0.68 : 1;
+    const detectionMultiplier = (cfg.detectionMultiplier || 1) * fogDetectionMultiplier;
     let highestDetection = 0;
-    let anyGuardCombat = false;
+    let anyGuardHasLineOfSight = false;
     let yieldCandidate = null;
 
-    const playerExposed = !gameState.inVent && gameState.activeLocker === null && gameState.cloakTimer <= 0;
+    const standardPlayerExposed = !gameState.inVent && gameState.activeLocker === null && gameState.cloakTimer <= 0;
 
     for (let i = 0; i < guards.length; i++) {
         const g = guards[i];
         const gPos = g.mesh.group.position;
+        const playerExposed = g.isReinforcement
+            ? !gameState.inVent && gameState.activeLocker === null
+            : standardPlayerExposed;
+        g.radioIconTimer = Math.max(0, (g.radioIconTimer || 0) - dt);
+        g.mesh.radioIcon.visible = g.radioIconTimer > 0;
+        const stairTraversal = getStairTraversalAt(gPos.x, gPos.z);
+        if (stairTraversal) {
+            g.floor = stairTraversal.floor;
+            gPos.y = stairTraversal.elevation;
+        } else {
+            gPos.y = g.floor * FACILITY_FLOOR_HEIGHT;
+        }
+        g.floorElevation = gPos.y;
+        if (g.isReinforcement) responseUnitBreachNearbyDoors(g);
         g.muzzleFlashTimer = Math.max(0, g.muzzleFlashTimer - dt);
         if (g.muzzleFlashTimer <= 0) g.mesh.muzzleFlash.visible = false;
 
@@ -650,7 +817,7 @@ function updateGuards(dt) {
             g.mesh.alertSprite.material.color.setHex(0x38bdf8);
             g.mesh.alertSprite.rotation.y += 4 * dt;
             if (g.stunTimer <= 0) {
-                g.state = gameState.raidActive ? 'COMBAT' : 'PATROL';
+                g.state = g.isReinforcement || gameState.raidActive ? 'COMBAT' : 'PATROL';
                 setGuardThought(g, g.state);
             }
             animateArticulatedGuard(g, dt, 0);
@@ -659,22 +826,37 @@ function updateGuards(dt) {
 
         const toPlayer = new THREE.Vector3(camera.position.x - gPos.x, 0, camera.position.z - gPos.z);
         const distToPlayer = toPlayer.length();
+        const sameFloor = g.floor === gameState.subfloorIndex;
 
         const guardEye = gPos.clone().add(new THREE.Vector3(0, 1.55, 0));
         const playerEye = camera.position.clone();
         const forward = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), g.mesh.group.rotation.y);
         const angleToPlayer = distToPlayer > 0.01 ? forward.angleTo(toPlayer.clone().normalize()) : 0;
 
-        const sightRange = gameState.flashlightOn ? 16.5 : 13.0;
-        const canSeePlayer = playerExposed &&
+        const sightRange = g.isReinforcement
+            ? 26.0
+            : (gameState.flashlightOn ? 16.5 : 13.0) * detectionMultiplier;
+        const lineOfSightRange = g.isReinforcement
+            ? 32.0
+            : gameState.raidActive ? 22.0 * detectionMultiplier : sightRange;
+        const hasLineOfSightToPlayer = sameFloor &&
+                                       playerExposed &&
+                                       distToPlayer < lineOfSightRange &&
+                                       hasLineOfSight(guardEye, playerEye);
+        const canSeePlayer = sameFloor &&
+                             playerExposed &&
                              distToPlayer < sightRange &&
-                             angleToPlayer < 0.88 &&
-                             hasLineOfSight(guardEye, playerEye);
+                             (g.isReinforcement || angleToPlayer < 0.88) &&
+                             hasLineOfSightToPlayer;
+        const canTrackPlayerDuringRaid = gameState.raidActive && hasLineOfSightToPlayer;
+        if (canSeePlayer || canTrackPlayerDuringRaid) {
+            anyGuardHasLineOfSight = true;
+        }
 
-        const hearingRange = gameState.noiseLevel * 1.35;
-        const canHearPlayer = playerExposed && !gameState.surrendered && distToPlayer < hearingRange && gameState.noiseLevel > 2.2;
+        const hearingRange = gameState.noiseLevel * 1.35 * detectionMultiplier;
+        const canHearPlayer = sameFloor && playerExposed && !gameState.surrendered && distToPlayer < hearingRange && gameState.noiseLevel > 2.2;
 
-        if (gameState.surrendered && distToPlayer < 12.0 && hasLineOfSight(guardEye, playerEye)) {
+        if (!g.isReinforcement && sameFloor && gameState.surrendered && distToPlayer < 12.0 && hasLineOfSight(guardEye, playerEye)) {
             g.state = 'DETAINING';
             g.mesh.group.rotation.y = Math.atan2(toPlayer.x, toPlayer.z);
             g.mesh.visor.material.color.setHex(0xfbbf24);
@@ -684,7 +866,11 @@ function updateGuards(dt) {
             continue;
         }
 
-        if (canSeePlayer) {
+        if (g.isReinforcement) {
+            g.state = 'COMBAT';
+            g.suspicion = 100;
+            g.lastKnownPlayerPos = camera.position.clone();
+        } else if (canSeePlayer) {
             const distFactor = Math.max(0.35, 1 - distToPlayer / (sightRange + 2));
             const visFactor = gameState.isCrouching ? 0.65 : 1.0;
             const prevSusp = g.suspicion;
@@ -722,7 +908,7 @@ function updateGuards(dt) {
             }
         }
 
-        if (gameState.raidActive && playerExposed && distToPlayer < 22.0 && hasLineOfSight(guardEye, playerEye)) {
+        if (canTrackPlayerDuringRaid) {
             g.state = 'COMBAT';
             g.lastKnownPlayerPos = camera.position.clone();
         }
@@ -732,21 +918,34 @@ function updateGuards(dt) {
         let moveTarget = null;
         let moveSpeed = 3.2;
 
+        if (!g.isReinforcement && !gameState.raidActive && g.state === 'COMBAT') {
+            g.state = 'SUSPICIOUS';
+            g.investigateTarget = g.lastKnownPlayerPos
+                ? g.lastKnownPlayerPos.clone()
+                : gPos.clone();
+            g.patrolWaitTimer = 0;
+            setGuardThought(g, 'SUSPICIOUS');
+        }
+
         if (g.state === 'COMBAT') {
-            anyGuardCombat = true;
-            moveSpeed = cfg.permRaid ? 5.8 : 5.1;
-            moveTarget = canSeePlayer ? camera.position.clone() : (g.lastKnownPlayerPos || camera.position.clone());
+            moveSpeed = g.isReinforcement ? 6.0 : cfg.permRaid ? 5.8 : 5.1;
+            moveTarget = canSeePlayer || gameState.raidActive
+                ? camera.position.clone()
+                : (g.lastKnownPlayerPos || camera.position.clone());
 
             if (distToPlayer < 1.65 && canSeePlayer && !gameState.surrendered) {
                 yieldCandidate = g;
             }
 
-            if (canSeePlayer && distToPlayer < 14.5 && !gameState.surrendered) {
+            const firingRange = g.isReinforcement ? 24.0 : 14.5;
+            if (canSeePlayer && distToPlayer < firingRange && !gameState.surrendered) {
                 g.mesh.group.rotation.y = Math.atan2(toPlayer.x, toPlayer.z);
                 g.fireCooldown -= dt;
                 if (g.fireCooldown <= 0) {
-                    const weapon = GUARD_WEAPON_CONFIGS[gameState.enemyWeapon] || GUARD_WEAPON_CONFIGS.PISTOL;
-        g.fireCooldown = (weapon.interval + Math.random() * weapon.jitter) * (cfg.permRaid ? 0.78 : 1);
+                    const weapon = g.isReinforcement
+                        ? GUARD_WEAPON_CONFIGS.RESPONSE_RIFLE
+                        : GUARD_WEAPON_CONFIGS[gameState.enemyWeapon] || GUARD_WEAPON_CONFIGS.PISTOL;
+                    g.fireCooldown = (weapon.interval + Math.random() * weapon.jitter) * (cfg.permRaid && !g.isReinforcement ? 0.78 : 1);
                     g.shotsFired++;
                     const now = performance.now() / 1000;
                     if (now - g.lastShotSoundAt >= weapon.soundEvery) {
@@ -759,14 +958,19 @@ function updateGuards(dt) {
                     g.muzzleFlashTimer = gameState.enemyWeapon === 'MINIGUN' ? 0.1 : 0.12;
 
                     const muzzlePos = gPos.clone().add(new THREE.Vector3(0, 1.45, 0));
-                    const hitPt = camera.position.clone().add(new THREE.Vector3(
-                        (Math.random() - 0.5) * 0.45,
-                        (Math.random() - 0.5) * 0.35,
-                        (Math.random() - 0.5) * 0.45
-                    ));
+                    const hitPt = g.isReinforcement
+                        ? camera.position.clone()
+                        : camera.position.clone().add(new THREE.Vector3(
+                            (Math.random() - 0.5) * 0.45,
+                            (Math.random() - 0.5) * 0.35,
+                            (Math.random() - 0.5) * 0.45
+                        ));
                     if (g.shotsFired % weapon.tracerEvery === 0) spawnTracer(muzzlePos, hitPt, 0xfef08a);
 
-                    const hitChance = Math.max(0.2, weapon.accuracy - distToPlayer * weapon.distancePenalty) * (gameState.isCrouching ? 0.65 : 1.0);
+                    const hitChance = g.isReinforcement
+                        ? 1
+                        : Math.max(0.2, weapon.accuracy - distToPlayer * weapon.distancePenalty) *
+                            (gameState.isCrouching ? 0.65 : 1.0);
                     if (Math.random() < hitChance) {
                         applyPlayerDamage(cfg.oneHit ? 1 : weapon.damage, `Shot by ${g.callsign}`, g);
                     }
@@ -787,7 +991,7 @@ function updateGuards(dt) {
         } else {
             moveSpeed = 3.0;
             const wp = g.route[g.routeIndex];
-            moveTarget = gridToWorld(wp.gx, wp.gz);
+            moveTarget = gridToWorld(wp.gx, wp.gz, wp.floor || 0);
             if (Math.hypot(moveTarget.x - gPos.x, moveTarget.z - gPos.z) < 0.65) {
                 g.patrolWaitTimer += dt;
                 if (g.patrolWaitTimer > 0.8) {
@@ -799,6 +1003,52 @@ function updateGuards(dt) {
 
         let actualSpeed = 0;
         if (moveTarget) {
+            const goal = moveTarget;
+            const targetFloor = Math.max(0, Math.min(1, Math.round((goal.y - (gameState.cameraHeight || 1.72)) / FACILITY_FLOOR_HEIGHT)));
+            const targetMoved = !g.floorPathTarget ||
+                Math.hypot(g.floorPathTarget.x - goal.x, g.floorPathTarget.z - goal.z) > 2 ||
+                g.floorPathTarget.floor !== targetFloor;
+            const followingFloorPath = g.floorPath.length > 0 && !targetMoved;
+            if (g.isReinforcement || targetFloor !== g.floor || followingFloorPath) {
+                g.floorPathTimer -= dt;
+                if (targetMoved || g.floorPathTimer <= 0) {
+                    const isOnStair = Boolean(getStairTraversalAt(gPos.x, gPos.z));
+                    g.floorPath = findFacilityPath(
+                        gPos.x,
+                        gPos.z,
+                        g.floor,
+                        moveTarget.x,
+                        moveTarget.z,
+                        targetFloor,
+                        g.isReinforcement
+                    );
+                    g.floorPathIndex = g.floorPath.length > 1 && !isOnStair ? 1 : 0;
+                    g.floorPathTarget = { x: goal.x, z: goal.z, floor: targetFloor };
+                    g.floorPathTimer = 0.65;
+                }
+                if (g.floorPath.length > 0) {
+                    let waypoint = g.floorPath[Math.min(g.floorPathIndex, g.floorPath.length - 1)];
+                    let waypointDistance = Math.hypot(waypoint.x - gPos.x, waypoint.z - gPos.z);
+                    if (waypointDistance < 0.55 && g.floorPathIndex < g.floorPath.length - 1) {
+                        g.floorPathIndex++;
+                        waypoint = g.floorPath[g.floorPathIndex];
+                        waypointDistance = Math.hypot(waypoint.x - gPos.x, waypoint.z - gPos.z);
+                    }
+                    if (g.floorPathIndex >= g.floorPath.length - 1 && waypointDistance < 0.55 && targetFloor === g.floor) {
+                        g.floorPath.length = 0;
+                        g.floorPathTarget = null;
+                        moveTarget = goal;
+                    } else {
+                        const nextWaypoint = g.floorPath[Math.min(g.floorPathIndex, g.floorPath.length - 1)];
+                        moveTarget = new THREE.Vector3(nextWaypoint.x, nextWaypoint.y, nextWaypoint.z);
+                    }
+                } else if (targetFloor !== g.floor) {
+                    moveTarget = gPos;
+                }
+            } else {
+                g.floorPath.length = 0;
+                g.floorPathTarget = null;
+            }
             const dx = moveTarget.x - gPos.x;
             const dz = moveTarget.z - gPos.z;
             const d = Math.hypot(dx, dz);
@@ -808,7 +1058,15 @@ function updateGuards(dt) {
                 const stepZ = (dz / d) * moveSpeed * dt;
                 const prevX = gPos.x;
                 const prevZ = gPos.z;
-                resolveMovementCollision(gPos, stepX, stepZ, 0.45);
+                resolveMovementCollision(gPos, stepX, stepZ, 0.45, g.floor);
+                const currentStair = getStairTraversalAt(gPos.x, gPos.z);
+                if (currentStair) {
+                    g.floor = currentStair.floor;
+                    gPos.y = currentStair.elevation;
+                } else {
+                    gPos.y = g.floor * FACILITY_FLOOR_HEIGHT;
+                }
+                g.floorElevation = gPos.y;
                 actualSpeed = Math.hypot(gPos.x - prevX, gPos.z - prevZ) / Math.max(0.0001, dt);
                 const desiredYaw = Math.atan2(dx, dz);
                 g.mesh.group.rotation.y = lerpAngle(g.mesh.group.rotation.y, desiredYaw, dt * 8);
@@ -849,7 +1107,7 @@ function updateGuards(dt) {
     }
     gameState.maxDetection = highestDetection;
 
-    if (gameState.raidActive && !cfg.permRaid && !anyGuardCombat) {
+    if (gameState.raidActive && !cfg.permRaid && !anyGuardHasLineOfSight) {
         gameState.raidTimer -= dt;
         if (gameState.raidTimer <= 0) {
             gameState.raidActive = false;
@@ -861,6 +1119,14 @@ function updateGuards(dt) {
 
 function updateBoss173(dt) {
     if (!bossEntity || gameState.phase !== 'PLAYING' || gameState.beingTakenDown || gameState.liftAnimating) return;
+    const stairTraversal = getStairTraversalAt(bossEntity.pos.x, bossEntity.pos.z);
+    if (stairTraversal) {
+        bossEntity.floor = stairTraversal.floor;
+        bossEntity.floorElevation = stairTraversal.elevation;
+    } else {
+        bossEntity.floorElevation = bossEntity.floor * FACILITY_FLOOR_HEIGHT;
+    }
+    bossEntity.pos.y = bossEntity.floorElevation;
 
     const toPlayer = new THREE.Vector3(
         camera.position.x - bossEntity.pos.x,
@@ -868,6 +1134,7 @@ function updateBoss173(dt) {
         camera.position.z - bossEntity.pos.z
     );
     const dist = toPlayer.length();
+    const sameFloor = bossEntity.floor === gameState.subfloorIndex;
 
     const camForward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
     camForward.y = 0;
@@ -878,7 +1145,8 @@ function updateBoss173(dt) {
     const bossEye = bossEntity.pos.clone().add(new THREE.Vector3(0, 1.8, 0));
     const playerEye = camera.position.clone();
 
-    const observed = !gameState.inVent &&
+    const observed = sameFloor &&
+                     !gameState.inVent &&
                      gameState.activeLocker === null &&
                      angle < 0.72 &&
                      dist < 22.0 &&
@@ -888,13 +1156,77 @@ function updateBoss173(dt) {
 
     if (!observed && !gameState.inVent && gameState.activeLocker === null && !gameState.surrendered) {
         bossEntity.moveCooldown -= dt;
-        if (bossEntity.moveCooldown <= 0 && dist > 1.2) {
+        if (bossEntity.moveCooldown <= 0 && (dist > 1.2 || !sameFloor)) {
             bossEntity.moveCooldown = 0.14;
-            const stepLen = Math.min(dist - 1.1, 1.55);
-            const stepX = dirToBoss.x * stepLen;
-            const stepZ = dirToBoss.z * stepLen;
-            resolveMovementCollision(bossEntity.pos, stepX, stepZ, 0.55);
-            bossEntity.group.rotation.y = Math.atan2(dirToBoss.x, dirToBoss.z);
+            let target = camera.position;
+            const targetMoved = !bossEntity.floorPathTarget ||
+                Math.hypot(bossEntity.floorPathTarget.x - camera.position.x, bossEntity.floorPathTarget.z - camera.position.z) > 2 ||
+                bossEntity.floorPathTarget.floor !== gameState.subfloorIndex;
+            const followingFloorPath = bossEntity.floorPath.length > 0 && !targetMoved;
+            if (!sameFloor || followingFloorPath) {
+                bossEntity.floorPathTimer -= 0.14;
+                if (targetMoved || bossEntity.floorPathTimer <= 0) {
+                    const isOnStair = Boolean(getStairTraversalAt(bossEntity.pos.x, bossEntity.pos.z));
+                    bossEntity.floorPath = findFacilityPath(
+                        bossEntity.pos.x,
+                        bossEntity.pos.z,
+                        bossEntity.floor,
+                        camera.position.x,
+                        camera.position.z,
+                        gameState.subfloorIndex
+                    );
+                    bossEntity.floorPathIndex = bossEntity.floorPath.length > 1 && !isOnStair ? 1 : 0;
+                    bossEntity.floorPathTarget = {
+                        x: camera.position.x,
+                        z: camera.position.z,
+                        floor: gameState.subfloorIndex
+                    };
+                    bossEntity.floorPathTimer = 0.65;
+                }
+                if (bossEntity.floorPath.length > 0) {
+                    let waypoint = bossEntity.floorPath[Math.min(bossEntity.floorPathIndex, bossEntity.floorPath.length - 1)];
+                    let waypointDistance = Math.hypot(waypoint.x - bossEntity.pos.x, waypoint.z - bossEntity.pos.z);
+                    if (waypointDistance < 0.55 && bossEntity.floorPathIndex < bossEntity.floorPath.length - 1) {
+                        bossEntity.floorPathIndex++;
+                        waypoint = bossEntity.floorPath[bossEntity.floorPathIndex];
+                        waypointDistance = Math.hypot(waypoint.x - bossEntity.pos.x, waypoint.z - bossEntity.pos.z);
+                    }
+                    if (bossEntity.floorPathIndex >= bossEntity.floorPath.length - 1 &&
+                        waypointDistance < 0.55 && sameFloor) {
+                        bossEntity.floorPath.length = 0;
+                        bossEntity.floorPathTarget = null;
+                    } else {
+                        target = waypoint;
+                    }
+                } else if (!sameFloor) {
+                    target = bossEntity.pos;
+                }
+            } else {
+                bossEntity.floorPath.length = 0;
+                bossEntity.floorPathTarget = null;
+            }
+            const dx = target.x - bossEntity.pos.x;
+            const dz = target.z - bossEntity.pos.z;
+            const targetDistance = Math.hypot(dx, dz);
+            if (targetDistance > 0.1) {
+                const stepLen = Math.min(targetDistance, 1.55);
+                resolveMovementCollision(
+                    bossEntity.pos,
+                    (dx / targetDistance) * stepLen,
+                    (dz / targetDistance) * stepLen,
+                    0.55,
+                    bossEntity.floor
+                );
+                const currentStair = getStairTraversalAt(bossEntity.pos.x, bossEntity.pos.z);
+                if (currentStair) {
+                    bossEntity.floor = currentStair.floor;
+                    bossEntity.floorElevation = currentStair.elevation;
+                } else {
+                    bossEntity.floorElevation = bossEntity.floor * FACILITY_FLOOR_HEIGHT;
+                }
+                bossEntity.pos.y = bossEntity.floorElevation;
+            }
+            bossEntity.group.rotation.y = Math.atan2(dx, dz);
             sound.playFootstep('sprint', isOutdoorLevel, false);
         }
     } else {
@@ -903,7 +1235,7 @@ function updateBoss173(dt) {
         }
     }
 
-    if (!observed && !gameState.inVent && gameState.activeLocker === null && !gameState.surrendered && dist < 1.85) {
+    if (sameFloor && !observed && !gameState.inVent && gameState.activeLocker === null && !gameState.surrendered && dist < 1.85) {
         bossEntity.attackCooldown -= dt;
         if (bossEntity.attackCooldown <= 0) {
             bossEntity.attackCooldown = 0.6;
@@ -925,6 +1257,7 @@ function triggerRaidState(sourceGuard) {
     }
     if (sourceGuard) {
         sourceGuard.lastKnownPlayerPos = camera.position.clone();
+        requestGuardReinforcements(sourceGuard);
     }
 }
 
@@ -945,6 +1278,7 @@ function applyPlayerDamage(amount, reasonText, attackerGuard = null) {
     }
 
     gameState.hp = Math.max(0, gameState.hp - amount);
+    gameState.damageTaken += amount;
     gameState.shakeIntensity = 0.35;
     sound.playPlayerHit();
 
@@ -961,6 +1295,7 @@ function applyPlayerDamage(amount, reasonText, attackerGuard = null) {
 
 function triggerPlayerDeath(reasonText) {
     if (gameState.phase === 'DEAD') return;
+    closeCCTVView();
     if (isCoopRoomActive()) {
         gameState.phase = 'COOP_DOWNED';
         gameState.hp = 0;
@@ -984,6 +1319,7 @@ function triggerPlayerDeath(reasonText) {
         return;
     }
     gameState.phase = 'DEAD';
+    failAchievementCampaignRun();
     gameState.beingTakenDown = false;
     gameState.takedownYieldWindow = false;
     gameState.surrendered = false;
@@ -1116,6 +1452,7 @@ function showEscapeCutscene(onComplete) {
 
 function triggerPlayerVictory() {
     if (gameState.phase === 'WON') return;
+    closeCCTVView();
     gameState.phase = 'WON';
     holoMapActive = false;
     syncHoloMapBadge();
@@ -1144,6 +1481,8 @@ function triggerPlayerVictory() {
         saveStoryProgress(storyProgress);
         refreshStoryUI();
     }
+
+    recordAchievementEvent('level-clear');
 
     const showWinOverlay = () => {
         document.getElementById('hud').classList.add('hidden');

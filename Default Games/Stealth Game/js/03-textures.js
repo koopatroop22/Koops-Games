@@ -23,6 +23,131 @@ function makePosterTileTextures(texture) {
     });
 }
 
+function createFacilityThemeTextures() {
+    const palettes = {
+        HOSPITAL: {
+            floor: ['#132232', '#172a3e', '#122131', '#08101a'],
+            wall: ['#cbd5e1', '#1e293b', '#0d9488', '#22d3ee']
+        },
+        SERVER: {
+            floor: ['#070d1a', '#0c162b', '#091122', '#020617'],
+            wall: ['#0f172a', '#020617', '#0284c7', '#38bdf8']
+        },
+        CRYO: {
+            floor: ['#0c1f30', '#122b42', '#0e2438', '#06121e'],
+            wall: ['#bae6fd', '#0c4a6e', '#0ea5e9', '#e0f2fe']
+        },
+        REACTOR: {
+            floor: ['#1c1917', '#292524', '#201d1b', '#0c0a09'],
+            wall: ['#44403c', '#1c1917', '#d97706', '#fbbf24']
+        }
+    };
+    const textures = {};
+
+    Object.keys(palettes).forEach((key) => {
+        const palette = palettes[key];
+        const floorCanvas = document.createElement('canvas');
+        floorCanvas.width = 512;
+        floorCanvas.height = 512;
+        const floorCtx = floorCanvas.getContext('2d');
+        floorCtx.fillStyle = palette.floor[0];
+        floorCtx.fillRect(0, 0, 512, 512);
+
+        const tileSize = 128;
+        for (let y = 0; y < 512; y += tileSize) {
+            for (let x = 0; x < 512; x += tileSize) {
+                floorCtx.fillStyle = ((x + y) / tileSize) % 2 === 0 ? palette.floor[1] : palette.floor[2];
+                floorCtx.fillRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
+                if (key === 'SERVER') {
+                    floorCtx.strokeStyle = 'rgba(34, 211, 238, 0.24)';
+                    floorCtx.lineWidth = 3;
+                    floorCtx.strokeRect(x + 18, y + 18, tileSize - 36, tileSize - 36);
+                } else if (key === 'REACTOR') {
+                    floorCtx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+                    for (let gy = 20; gy < tileSize - 16; gy += 18) {
+                        floorCtx.fillRect(x + 22, y + gy, tileSize - 44, 5);
+                    }
+                } else if (key === 'CRYO') {
+                    floorCtx.fillStyle = 'rgba(125, 211, 252, 0.16)';
+                    floorCtx.beginPath();
+                    floorCtx.moveTo(x + 20, y + 30);
+                    floorCtx.lineTo(x + 88, y + 22);
+                    floorCtx.lineTo(x + 64, y + 96);
+                    floorCtx.closePath();
+                    floorCtx.fill();
+                } else {
+                    floorCtx.fillStyle = 'rgba(148, 163, 184, 0.045)';
+                    floorCtx.fillRect(x + 14, y + 14, tileSize - 28, tileSize - 28);
+                }
+            }
+        }
+        floorCtx.strokeStyle = palette.floor[3];
+        floorCtx.lineWidth = 3;
+        for (let i = 0; i <= 512; i += tileSize) {
+            floorCtx.beginPath();
+            floorCtx.moveTo(i, 0);
+            floorCtx.lineTo(i, 512);
+            floorCtx.moveTo(0, i);
+            floorCtx.lineTo(512, i);
+            floorCtx.stroke();
+        }
+
+        const wallCanvas = document.createElement('canvas');
+        wallCanvas.width = 512;
+        wallCanvas.height = 512;
+        const wallCtx = wallCanvas.getContext('2d');
+        wallCtx.fillStyle = palette.wall[0];
+        wallCtx.fillRect(0, 0, 512, 305);
+        wallCtx.fillStyle = palette.wall[1];
+        wallCtx.fillRect(0, 305, 512, 207);
+        wallCtx.fillStyle = palette.wall[2];
+        wallCtx.fillRect(0, 290, 512, 22);
+        wallCtx.fillStyle = palette.wall[3];
+        wallCtx.fillRect(0, 290, 512, 4);
+
+        if (key === 'SERVER') {
+            wallCtx.fillStyle = 'rgba(34, 211, 238, 0.35)';
+            for (let x = 56; x < 512; x += 128) {
+                wallCtx.fillRect(x, 24, 6, 245);
+                wallCtx.fillRect(x + 14, 24, 2, 245);
+            }
+        } else if (key === 'REACTOR') {
+            wallCtx.fillStyle = '#0f172a';
+            for (let x = -32; x < 540; x += 48) {
+                wallCtx.beginPath();
+                wallCtx.moveTo(x, 290);
+                wallCtx.lineTo(x + 22, 290);
+                wallCtx.lineTo(x + 10, 312);
+                wallCtx.lineTo(x - 12, 312);
+                wallCtx.closePath();
+                wallCtx.fill();
+            }
+        } else if (key === 'CRYO') {
+            wallCtx.fillStyle = 'rgba(240, 249, 255, 0.45)';
+            wallCtx.fillRect(0, 0, 512, 22);
+        } else {
+            wallCtx.strokeStyle = 'rgba(15, 23, 42, 0.32)';
+            wallCtx.lineWidth = 3;
+            for (let x = 0; x <= 512; x += 128) {
+                wallCtx.beginPath();
+                wallCtx.moveTo(x, 0);
+                wallCtx.lineTo(x, 512);
+                wallCtx.stroke();
+            }
+        }
+
+        const floorTex = new THREE.CanvasTexture(floorCanvas);
+        const wallTex = new THREE.CanvasTexture(wallCanvas);
+        [floorTex, wallTex].forEach((texture) => {
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.RepeatWrapping;
+        });
+        textures[key] = { floorTex, wallTex };
+    });
+
+    return textures;
+}
+
 function createFacilityTextures() {
     const maxAniso = renderer ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 4;
 
@@ -389,7 +514,12 @@ function createFacilityTextures() {
         console.error('Failed to load Shadow Protocol poster sheet:', err);
     }
 
-    return { wallTex, wallBumpTex, floorTex, outdoorGroundTex, outdoorWallTex, crateTex, crateBumpTex, sewerWallTex, sewerWallBumpTex, sewerFloorTex, bossFallbackTex };
+    return {
+        wallTex, wallBumpTex, floorTex, outdoorGroundTex, outdoorWallTex,
+        crateTex, crateBumpTex, sewerWallTex, sewerWallBumpTex, sewerFloorTex,
+        facilityThemeTextures: createFacilityThemeTextures(),
+        bossFallbackTex
+    };
 }
 
 function disposeLevelGroup(group) {

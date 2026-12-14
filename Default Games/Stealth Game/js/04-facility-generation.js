@@ -28,6 +28,16 @@ const GAMEMODE_CONFIGS = {
         flashlightDefault: false,
         isStory: false
     },
+    REALISTIC: {
+        label: 'REALISTIC',
+        desc: 'Minimal HUD: stealth indicator only, no maps, objective waypoints stay visible',
+        lightsOut: false,
+        oneHit: false,
+        permRaid: false,
+        flashlightDefault: false,
+        realisticMode: true,
+        isStory: false
+    },
     SEWERS: {
         label: 'SEWERS',
         desc: 'Infiltrate the subterranean sewer sector: evade patrols, complete objectives, and reach extraction',
@@ -36,7 +46,7 @@ const GAMEMODE_CONFIGS = {
         permRaid: false,
         flashlightDefault: true,
         isStory: false,
-        isSewers: false,
+        isSewers: true,
         sewerTheme: true
     },
     TIME_TRIAL: {
@@ -47,6 +57,27 @@ const GAMEMODE_CONFIGS = {
         permRaid: false,
         flashlightDefault: false,
         timeLimit: 180,
+        isStory: false
+    },
+    EXTRACTION_RUSH: {
+        label: 'EXTRACTION RUSH',
+        desc: 'Reach extraction in 02:30 — guards detect movement and noise from farther away',
+        lightsOut: false,
+        oneHit: false,
+        permRaid: false,
+        flashlightDefault: false,
+        timeLimit: 150,
+        detectionMultiplier: 1.35,
+        isStory: false
+    },
+    GHOST_RUN: {
+        label: 'GHOST RUN',
+        desc: 'Pacifist infiltration — no stun shots or takedowns; use cover, vents and decoys',
+        lightsOut: false,
+        oneHit: false,
+        permRaid: false,
+        flashlightDefault: false,
+        noCombat: true,
         isStory: false
     },
     LIGHTS_OUT: {
@@ -95,6 +126,97 @@ const GAMEMODE_CONFIGS = {
         flashlightDefault: false,
         boss173: true,
         isStory: false
+    },
+    CONTAINMENT_BREACH: {
+        label: 'CONTAINMENT BREACH',
+        desc: 'Blackout + permanent guard lockdown + SCP-173 — survive the combined breach',
+        lightsOut: true,
+        oneHit: false,
+        permRaid: true,
+        flashlightDefault: true,
+        boss173: true,
+        isStory: false
+    }
+};
+
+const RUN_MODIFIER_CONFIGS = {
+    TOTAL_BLACKOUT: {
+        label: 'TOTAL BLACKOUT',
+        desc: 'Facility lights are out. Your flashlight starts on, but can still be toggled.'
+    },
+    RISING_FLOOD: {
+        label: 'RISING FLOOD',
+        desc: 'Water rises over the ground floor. Swim for the surface or reach upper-floor air.'
+    },
+    DENSE_FOG: {
+        label: 'DENSE FOG',
+        desc: 'Heavy fog cuts visibility and shortens guard sight range.'
+    },
+    SIGNAL_JAM: {
+        label: 'SIGNAL JAM',
+        desc: 'The minimap and holographic map are unavailable for the run.'
+    },
+    NO_STAIRS: {
+        label: 'NO STAIRS',
+        desc: 'The facility has one floor and no staircases.'
+    }
+};
+
+const FACILITY_THEME_CONFIGS = {
+    FACILITY: {
+        label: 'FACILITY',
+        roomTypes: ['CAFETERIA', 'CAFETERIA', 'OFFICE', 'CAFETERIA'],
+        wallTint: 0xffffff,
+        floorTint: 0xffffff,
+        accentHex: 0x38bdf8,
+        ambientHex: 0x38bdf8,
+        backgroundHex: 0x06090e,
+        fogHex: 0x06090e,
+        fogDensity: 0.036
+    },
+    HOSPITAL: {
+        label: 'HOSPITAL WING',
+        roomTypes: ['HOSPITAL_WARD', 'HOSPITAL_QUARANTINE', 'HOSPITAL_PHARMACY', 'HOSPITAL_TRIAGE'],
+        wallTint: 0xcbd5e1,
+        floorTint: 0xdbeafe,
+        accentHex: 0x14b8a6,
+        ambientHex: 0x99f6e4,
+        backgroundHex: 0x07141b,
+        fogHex: 0x0b2429,
+        fogDensity: 0.031
+    },
+    SERVER: {
+        label: 'SERVER CORE',
+        roomTypes: ['SERVER_BANK', 'SERVER_FIREWALL', 'SERVER_COOLING', 'SERVER_TERMINAL'],
+        wallTint: 0x64748b,
+        floorTint: 0x93c5fd,
+        accentHex: 0x22d3ee,
+        ambientHex: 0x67e8f9,
+        backgroundHex: 0x030714,
+        fogHex: 0x06102a,
+        fogDensity: 0.032
+    },
+    CRYO: {
+        label: 'CRYO VAULT',
+        roomTypes: ['CRYO_PODS', 'CRYO_VALVE', 'CRYO_SPECIMENS', 'CRYO_DIFFUSER'],
+        wallTint: 0xbae6fd,
+        floorTint: 0x7dd3fc,
+        accentHex: 0x38bdf8,
+        ambientHex: 0xbae6fd,
+        backgroundHex: 0x04121d,
+        fogHex: 0x08283b,
+        fogDensity: 0.036
+    },
+    REACTOR: {
+        label: 'REACTOR PLANT',
+        roomTypes: ['REACTOR_TURBINE', 'REACTOR_BREAKER', 'REACTOR_COOLANT', 'REACTOR_TRANSFORMER'],
+        wallTint: 0xa8a29e,
+        floorTint: 0xfde68a,
+        accentHex: 0xf59e0b,
+        ambientHex: 0xfcd34d,
+        backgroundHex: 0x120a04,
+        fogHex: 0x261506,
+        fogDensity: 0.032
     }
 };
 
@@ -127,15 +249,22 @@ let MAIN_OBJECTIVE_NODES = [];
 let isOutdoorLevel = false;
 let isSewersLevel = false;
 let SEWER_DATA = null;
+let sewerWaterMesh = null;
+let sewerWaterNormalUpdateTimer = 0;
 let sewerOxygen = 24;
 const SEWER_OXYGEN_MAX = 24;
 let sewerAirDamageTimer = 0;
 let currentFloorLevel = 1;
+let currentFacilityTheme = 'FACILITY';
 let bossEntity = null;
+const FACILITY_FLOOR_HEIGHT = 5;
+let FACILITY_STAIRCASES = [];
+let hasUpperFacilityFloor = false;
 
 let selectedMazeSize = 17;
 let currentSeedString = 'SP-4821';
 let selectedGamemode = 'STORY_10';
+let selectedRunModifiers = [];
 let selectedEnemyWeapon = 'PISTOL';
 let coopRoomSnapshot = null;
 let coopCurrentUid = null;
@@ -149,6 +278,18 @@ const COOP_DOWNED_DURATION = 30;
 const COOP_REVIVE_RADIUS = 3.5;
 const COOP_SYNC_INTERVAL = 0.1;
 const COOP_REMOTE_SMOOTHING = 16;
+
+function isRunModifierActive(modifierId) {
+    return selectedRunModifiers.includes(modifierId);
+}
+
+function isPlayerInSwimmableWater() {
+    const cfg = GAMEMODE_CONFIGS[selectedGamemode] || GAMEMODE_CONFIGS.STANDARD;
+    if (!sewerWaterMesh || gameState.inVent || gameState.activeLocker !== null) return false;
+    if (cfg.sewerTheme) return true;
+    return isRunModifierActive('RISING_FLOOD') && camera &&
+        sewerWaterMesh.position.y >= camera.position.y - 0.12;
+}
 
 function createSeededRandom(seedStr) {
     let h = 2166136261 >>> 0;
@@ -242,6 +383,7 @@ function buildSubLevelVentNetworkData(rng, mStart, mEnd, hallEntryX, hallEntryZ,
     ducts.push({
         id: 'subduct-1-2',
         pairId: 0,
+        airflow: { direction: rng() < 0.5 ? -1 : 1, strength: 0.22 + rng() * 0.18, phase: rng() * Math.PI * 2 },
         points: [
             new THREE.Vector3(g1Pos.x, SUB_VENT_FLOOR_Y, g1Pos.z),
             elbow12,
@@ -304,6 +446,7 @@ function buildSubLevelVentNetworkData(rng, mStart, mEnd, hallEntryX, hallEntryZ,
         ducts.push({
             id: 'subduct-3-4',
             pairId: 1,
+            airflow: { direction: rng() < 0.5 ? -1 : 1, strength: 0.22 + rng() * 0.18, phase: rng() * Math.PI * 2 },
             points: [
                 new THREE.Vector3(g3Pos.x, SUB_VENT_FLOOR_Y, g3Pos.z),
                 elbow34,
@@ -439,6 +582,7 @@ function generateSewersFacilityData(grid, totalRows, totalCols, mStart, mEnd, se
     MAIN_OBJECTIVE_NODES = objectiveCells.map((cell, index) => ({
         id: `sewer-drain-valve-${index + 1}`,
         index,
+        floor: 0,
         code: `DRAIN-${String(index + 1).padStart(2, '0')}`,
         type: 'COOLANT_VALVE',
         verb: 'Turn',
@@ -452,6 +596,8 @@ function generateSewersFacilityData(grid, totalRows, totalCols, mStart, mEnd, se
         ringMesh: null
     }));
     isOutdoorLevel = false;
+    hasUpperFacilityFloor = false;
+    FACILITY_STAIRCASES = [];
     SEWER_DATA = {
         startCell: { ...start },
         startYaw,
@@ -473,30 +619,62 @@ function generateSewersFacilityData(grid, totalRows, totalCols, mStart, mEnd, se
 function generateProceduralFacility(size, seedStr) {
     if (CUSTOM_LEVEL_OVERRIDE) {
         const c = CUSTOM_LEVEL_OVERRIDE;
+        currentFacilityTheme = 'FACILITY';
         MAP_COLS = c.size;
         MAP_ROWS = c.size;
-        WALL_HEIGHT = 3.6;
-        CELL_SIZE = 4.0;
-        FACILITY_GRID = c.grid.map(row => row.slice());
-        GUARD_PATROLS = (c.guards || []).map(g => {
-            const nx = (c.grid[g.gz]?.[g.gx + 1] === 0) ? g.gx + 1 : (c.grid[g.gz]?.[g.gx - 1] === 0 ? g.gx - 1 : g.gx);
-            const nz = (nx === g.gx && c.grid[g.gz + 1]?.[g.gx] === 0) ? g.gz + 1 : g.gz;
-            return [{ gx: g.gx, gz: g.gz }, { gx: nx, gz: nz }];
+        FACILITY_MAP = c.grid.map(row => row.slice());
+        PLAYER_START = { gx: 1, gz: 1 };
+        FACILITY_MAP.forEach((row, gz) => {
+            const gx = row.indexOf(4);
+            if (gx !== -1) PLAYER_START = { gx, gz };
         });
-        CAMERA_MOUNTS = (c.cameras || []).map(cam => ({ gx: cam.gx, gz: cam.gz, dirX: 0, dirZ: 1 }));
-        LOCKER_SPOTS = [];
+        GUARD_PATROLS = (c.guards || []).map(g => {
+            const neighbors = [
+                { gx: g.gx + 1, gz: g.gz },
+                { gx: g.gx - 1, gz: g.gz },
+                { gx: g.gx, gz: g.gz + 1 },
+                { gx: g.gx, gz: g.gz - 1 }
+            ];
+            const next = neighbors.find(p => FACILITY_MAP[p.gz]?.[p.gx] === 0) || { gx: g.gx, gz: g.gz };
+            return [{ gx: g.gx, gz: g.gz }, next];
+        });
+        CAMERA_PLACEMENTS = (c.cameras || []).map(cam => ({ gx: cam.gx, gz: cam.gz, dirX: 0, dirZ: 1 }));
+        LOCKER_PLACEMENTS = [];
+        PAINTING_PLACEMENTS = [];
+        SIDE_ROOMS = [];
         MAIN_OBJECTIVE_NODES = [];
         SEWER_DATA = null;
+        isOutdoorLevel = false;
+        isSewersLevel = false;
         PRISON_CELL_DATA = null;
+        SOLITARY_CELL_DATA = null;
         FACILITY_SIDE_ROOMS = [];
-        return FACILITY_GRID;
+        VENT_NETWORK = { grates: [], ducts: [], ventCams: [] };
+        WATCHTOWER_PLACEMENTS = [];
+        OUTDOOR_DECOR_PLACEMENTS = [];
+        hasUpperFacilityFloor = false;
+        FACILITY_STAIRCASES = [];
+        MAZE_OFFSET_X = 0;
+        MAZE_OFFSET_Z = 0;
+        return FACILITY_MAP;
     }
     const meta = getStoryLevelMeta(currentFloorLevel);
     isSewersLevel = Boolean((GAMEMODE_CONFIGS[selectedGamemode] || {}).isSewers);
     if (!isSewersLevel) SEWER_DATA = null;
     isOutdoorLevel = Boolean(meta.outdoor) || currentFloorLevel === 10;
+    if (CUSTOM_LEVEL_OVERRIDE || isSewersLevel || isOutdoorLevel || currentFloorLevel === 1) {
+        currentFacilityTheme = 'FACILITY';
+    } else {
+        const themeKeys = Object.keys(FACILITY_THEME_CONFIGS).filter(key => key !== 'FACILITY');
+        const themeRng = createSeededRandom(`${seedStr}:FLOOR_THEME:${currentFloorLevel}`);
+        currentFacilityTheme = themeKeys[Math.floor(themeRng() * themeKeys.length)];
+    }
 
     const effectiveSize = isOutdoorLevel ? Math.max(21, size) : size;
+    hasUpperFacilityFloor = !isSewersLevel &&
+        selectedGamemode !== 'SEWERS' &&
+        !isRunModifierActive('NO_STAIRS');
+    FACILITY_STAIRCASES = [];
     const rng = createSeededRandom(`${effectiveSize}:${seedStr}:F${currentFloorLevel}:OUT=${isOutdoorLevel ? 1 : 0}`);
     const pad = 6;
     const oddSize = effectiveSize % 2 === 0 ? effectiveSize + 1 : effectiveSize;
@@ -683,7 +861,9 @@ function generateProceduralFacility(size, seedStr) {
 
     // Varied side rooms (3x3, 5x3, 3x5, 5x5)
     const rooms = [];
-    const roomThemes = ['OFFICE', 'CAFETERIA', 'LAB', 'SECURITY', 'MEDBAY', 'ARMORY', 'COMMS', 'ARCHIVE'];
+    const roomThemes = currentFacilityTheme === 'FACILITY'
+        ? ['OFFICE', 'CAFETERIA', 'LAB', 'SECURITY', 'MEDBAY', 'ARMORY', 'COMMS', 'ARCHIVE']
+        : FACILITY_THEME_CONFIGS[currentFacilityTheme].roomTypes;
     const itemPool = ['MEDKIT', 'DECOY_PACK', 'STEALTH_CLOAK', 'RADAR_CHIP'];
     const sizeProfiles = [
         { halfW: 1, halfD: 1, label: '3x3' },
@@ -735,7 +915,7 @@ function generateProceduralFacility(size, seedStr) {
         }
         grid[doorGz][doorGx] = 5;
 
-        const theme = rng() < 0.06
+        const theme = currentFacilityTheme === 'FACILITY' && rng() < 0.06
             ? 'DIRECTOR_SUITE'
             : roomThemes[Math.floor(rng() * roomThemes.length)];
         const itemType = itemPool[(themeIdx + Math.floor(rng() * itemPool.length)) % itemPool.length];
@@ -845,7 +1025,9 @@ function generateProceduralFacility(size, seedStr) {
     FACILITY_SIDE_ROOMS = [];
     const activeCfg = GAMEMODE_CONFIGS[selectedGamemode] || GAMEMODE_CONFIGS.STANDARD;
     const isPrisonLevel1 = Boolean(activeCfg.isStory) && currentFloorLevel === 1;
-    const roomTypes = isPrisonLevel1 ? ['CAFETERIA', 'CAFETERIA', 'OFFICE', 'CAFETERIA'] : ['CAFETERIA', 'LAB', 'OFFICE'];
+    const roomTypes = isPrisonLevel1
+        ? FACILITY_THEME_CONFIGS.FACILITY.roomTypes
+        : FACILITY_THEME_CONFIGS[currentFacilityTheme].roomTypes;
     const targetRooms = isPrisonLevel1 ? 4 : Math.min(3, Math.max(2, Math.floor(totalCols / 8)));
     for (let gz = mStart + 3; gz <= mEnd - 3 && FACILITY_SIDE_ROOMS.length < targetRooms; gz += 2) {
         for (let gx = mStart + 3; gx <= mEnd - 3 && FACILITY_SIDE_ROOMS.length < targetRooms; gx += 2) {
@@ -965,6 +1147,7 @@ function generateProceduralFacility(size, seedStr) {
             gx: chosen.gx,
             gz: chosen.gz,
             worldPos: wPos.clone(),
+            floor: 0,
             completed: false,
             groupMesh: null,
             beaconMesh: null,
@@ -1229,8 +1412,348 @@ function generateProceduralFacility(size, seedStr) {
     }
 
     GUARD_PATROLS = patrols;
+    configureFacilitySubfloors(grid, oddSize, rng);
 }
 
-function gridToWorld(gx, gz) {
-    return new THREE.Vector3(gx * CELL_SIZE, 0, gz * CELL_SIZE);
+function configureFacilitySubfloors(grid, size, rng) {
+    if (!hasUpperFacilityFloor) return;
+
+    const directions = [{ dx: 1, dz: 0 }, { dx: 0, dz: 1 }];
+    const candidates = [];
+    for (let gz = 1; gz < grid.length - 1; gz++) {
+        for (let gx = 1; gx < grid[gz].length - 1; gx++) {
+            for (const dir of directions) {
+                const cells = Array.from({ length: 3 }, (_, index) => ({
+                    gx: gx + dir.dx * index,
+                    gz: gz + dir.dz * index
+                }));
+                if (!cells.every(cell => grid[cell.gz]?.[cell.gx] === 0)) continue;
+                if (Math.hypot(gx - PLAYER_START.gx, gz - PLAYER_START.gz) < 4) continue;
+                if (MAIN_OBJECTIVE_NODES.some(node => cells.some(cell => Math.hypot(node.gx - cell.gx, node.gz - cell.gz) < 2.5))) continue;
+                if (SIDE_ROOMS.some(room => cells.some(cell => Math.hypot(room.cx - cell.gx, room.cz - cell.gz) < Math.max(room.halfW, room.halfD) + 2))) continue;
+                if (LOCKER_PLACEMENTS.some(locker => cells.some(cell => Math.hypot(locker.gx - cell.gx, locker.gz - cell.gz) < 1.5))) continue;
+                if (FACILITY_STAIRCASES.some(stair => cells.some(cell => stair.cells.some(other => Math.hypot(cell.gx - other.gx, cell.gz - other.gz) < 5)))) continue;
+                candidates.push({ cells, dx: dir.dx, dz: dir.dz });
+            }
+        }
+    }
+
+    for (let i = candidates.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+    }
+
+    const desiredCount = Math.min(3, Math.max(1, Math.floor((size - 7) / 10) + 1));
+    for (const candidate of candidates) {
+        if (FACILITY_STAIRCASES.length >= desiredCount) break;
+        if (FACILITY_STAIRCASES.some(stair => candidate.cells.some(cell =>
+            stair.cells.some(other => Math.hypot(cell.gx - other.gx, cell.gz - other.gz) < 5)
+        ))) continue;
+        FACILITY_STAIRCASES.push({
+            id: `stair-${FACILITY_STAIRCASES.length + 1}`,
+            cells: candidate.cells,
+            dx: candidate.dx,
+            dz: candidate.dz
+        });
+    }
+
+    if (FACILITY_STAIRCASES.length === 0) {
+        hasUpperFacilityFloor = false;
+        return;
+    }
+
+    SIDE_ROOMS.forEach((room, index) => { room.floor = index % 2; });
+    LOCKER_PLACEMENTS.forEach((locker, index) => { locker.floor = index % 2; });
+    PAINTING_PLACEMENTS.forEach((painting, index) => { painting.floor = index % 2; });
+    CAMERA_PLACEMENTS.forEach((camera, index) => { camera.floor = index % 2; });
+    GUARD_PATROLS.forEach((route, index) => {
+        const floor = index % 2;
+        route.forEach(point => { point.floor = floor; });
+    });
+
+    const keyOf = (floor, gx, gz) => `${floor}:${gx}:${gz}`;
+    const getReachableCells = () => {
+        const start = { floor: 0, gx: PLAYER_START.gx, gz: PLAYER_START.gz };
+        const queue = [start];
+        const reachable = new Set([keyOf(start.floor, start.gx, start.gz)]);
+        const walkable = new Set([0, 4, 5, 6, 7, 9]);
+        const cardinalDirections = [
+            { dx: 1, dz: 0 },
+            { dx: -1, dz: 0 },
+            { dx: 0, dz: 1 },
+            { dx: 0, dz: -1 }
+        ];
+
+        for (let index = 0; index < queue.length; index++) {
+            const current = queue[index];
+            for (const direction of cardinalDirections) {
+                const next = {
+                    floor: current.floor,
+                    gx: current.gx + direction.dx,
+                    gz: current.gz + direction.dz
+                };
+                const cellValue = grid[next.gz]?.[next.gx];
+                if (!walkable.has(cellValue)) continue;
+                if (cellValue === 6 && LOCKER_PLACEMENTS.some(locker =>
+                    locker.gx === next.gx && locker.gz === next.gz && locker.floor === next.floor
+                )) continue;
+                const stairCell = FACILITY_STAIRCASES.some(stair => stair.cells.some((cell, stairIndex) =>
+                    cell.gx === next.gx && cell.gz === next.gz &&
+                    ((next.floor === 0 && stairIndex > 0) ||
+                    (next.floor === 1 && stairIndex < stair.cells.length - 1))
+                ));
+                if (stairCell) continue;
+
+                const key = keyOf(next.floor, next.gx, next.gz);
+                if (reachable.has(key)) continue;
+                reachable.add(key);
+                queue.push(next);
+            }
+
+            for (const stair of FACILITY_STAIRCASES) {
+                const lower = stair.cells[0];
+                const upper = stair.cells[stair.cells.length - 1];
+                const atLower = current.floor === 0 && current.gx === lower.gx && current.gz === lower.gz;
+                const atUpper = current.floor === 1 && current.gx === upper.gx && current.gz === upper.gz;
+                if (!atLower && !atUpper) continue;
+                const next = atLower
+                    ? { floor: 1, gx: upper.gx, gz: upper.gz }
+                    : { floor: 0, gx: lower.gx, gz: lower.gz };
+                const key = keyOf(next.floor, next.gx, next.gz);
+                if (reachable.has(key)) continue;
+                reachable.add(key);
+                queue.push(next);
+            }
+        }
+
+        return reachable;
+    };
+    const countReachableObjectives = reachable => MAIN_OBJECTIVE_NODES.filter(node =>
+        reachable.has(keyOf(0, node.gx, node.gz)) ||
+        reachable.has(keyOf(1, node.gx, node.gz))
+    ).length;
+
+    let reachable = getReachableCells();
+    let reachableObjectiveCount = countReachableObjectives(reachable);
+    while (reachableObjectiveCount < MAIN_OBJECTIVE_NODES.length) {
+        let bestCandidate = null;
+        let bestReachableObjectiveCount = reachableObjectiveCount;
+        for (const candidate of candidates) {
+            if (FACILITY_STAIRCASES.some(stair => candidate.cells.some(cell =>
+                stair.cells.some(other => Math.hypot(cell.gx - other.gx, cell.gz - other.gz) < 5)
+            ))) continue;
+
+            FACILITY_STAIRCASES.push({
+                id: `stair-${FACILITY_STAIRCASES.length + 1}`,
+                cells: candidate.cells,
+                dx: candidate.dx,
+                dz: candidate.dz
+            });
+            const candidateReachable = getReachableCells();
+            const candidateObjectiveCount = countReachableObjectives(candidateReachable);
+            FACILITY_STAIRCASES.pop();
+
+            if (candidateObjectiveCount > bestReachableObjectiveCount) {
+                bestReachableObjectiveCount = candidateObjectiveCount;
+                bestCandidate = candidate;
+            }
+        }
+
+        if (!bestCandidate) break;
+        FACILITY_STAIRCASES.push({
+            id: `stair-${FACILITY_STAIRCASES.length + 1}`,
+            cells: bestCandidate.cells,
+            dx: bestCandidate.dx,
+            dz: bestCandidate.dz
+        });
+        reachable = getReachableCells();
+        reachableObjectiveCount = countReachableObjectives(reachable);
+    }
+
+    const reachableLocations = Array.from(reachable, key => {
+        const [floor, gx, gz] = key.split(':').map(Number);
+        return { floor, gx, gz };
+    }).filter(location =>
+        grid[location.gz]?.[location.gx] === 0 &&
+        !FACILITY_STAIRCASES.some(stair => stair.cells.some(cell =>
+            cell.gx === location.gx && cell.gz === location.gz
+        ))
+    );
+
+    MAIN_OBJECTIVE_NODES.forEach((node, index) => {
+        const preferredFloor = index % 2;
+        let floor = reachable.has(keyOf(preferredFloor, node.gx, node.gz))
+            ? preferredFloor
+            : 1 - preferredFloor;
+        if (!reachable.has(keyOf(floor, node.gx, node.gz))) {
+            const availableLocations = reachableLocations
+                .filter(location => !MAIN_OBJECTIVE_NODES.some(other =>
+                    other !== node &&
+                    other.gx === location.gx &&
+                    other.gz === location.gz
+                ))
+                .sort((a, b) => {
+                    const aFloorPenalty = a.floor === preferredFloor ? 0 : 1;
+                    const bFloorPenalty = b.floor === preferredFloor ? 0 : 1;
+                    return aFloorPenalty - bFloorPenalty ||
+                        Math.hypot(a.gx - node.gx, a.gz - node.gz) -
+                        Math.hypot(b.gx - node.gx, b.gz - node.gz);
+                });
+            const replacement = availableLocations[0] || reachableLocations[0];
+            if (!replacement) throw new Error('No reachable facility tile is available for a required objective.');
+            node.gx = replacement.gx;
+            node.gz = replacement.gz;
+            floor = replacement.floor;
+        }
+        node.floor = floor;
+        node.worldPos = gridToWorld(node.gx, node.gz, floor);
+    });
+}
+
+function gridToWorld(gx, gz, floor = 0) {
+    return new THREE.Vector3(gx * CELL_SIZE, floor * FACILITY_FLOOR_HEIGHT, gz * CELL_SIZE);
+}
+
+function getStairTraversalAt(x, z) {
+    for (const stair of FACILITY_STAIRCASES) {
+        const start = stair.cells[0];
+        const end = stair.cells[stair.cells.length - 1];
+        const startX = start.gx * CELL_SIZE;
+        const startZ = start.gz * CELL_SIZE;
+        const endX = end.gx * CELL_SIZE;
+        const endZ = end.gz * CELL_SIZE;
+        const dx = endX - startX;
+        const dz = endZ - startZ;
+        const lengthSq = dx * dx + dz * dz;
+        const t = THREE.MathUtils.clamp(((x - startX) * dx + (z - startZ) * dz) / lengthSq, 0, 1);
+        const closestX = startX + dx * t;
+        const closestZ = startZ + dz * t;
+        if (Math.hypot(x - closestX, z - closestZ) <= CELL_SIZE * 0.39) {
+            return {
+                stair,
+                t,
+                elevation: t * FACILITY_FLOOR_HEIGHT,
+                floor: t >= 0.5 ? 1 : 0
+            };
+        }
+    }
+    return null;
+}
+
+function findFacilityPath(startX, startZ, startFloor, targetX, targetZ, targetFloor, allowClosedDoors = false) {
+    let start = { gx: Math.round(startX / CELL_SIZE), gz: Math.round(startZ / CELL_SIZE), floor: startFloor };
+    const target = { gx: Math.round(targetX / CELL_SIZE), gz: Math.round(targetZ / CELL_SIZE), floor: targetFloor };
+    const stairPrefix = [];
+    const currentStair = getStairTraversalAt(startX, startZ);
+    if (currentStair) {
+        const ascending = targetFloor === 1;
+        const orderedCells = ascending ? currentStair.stair.cells : currentStair.stair.cells.slice().reverse();
+        const progress = ascending ? currentStair.t : 1 - currentStair.t;
+        const firstStep = Math.floor(progress * (orderedCells.length - 1)) + 1;
+        for (let step = firstStep; step < orderedCells.length - 1; step++) {
+            const stepProgress = step / (orderedCells.length - 1);
+            const elevationT = ascending ? stepProgress : 1 - stepProgress;
+            stairPrefix.push({
+                x: orderedCells[step].gx * CELL_SIZE,
+                y: elevationT * FACILITY_FLOOR_HEIGHT,
+                z: orderedCells[step].gz * CELL_SIZE,
+                floor: elevationT >= 0.5 ? 1 : 0
+            });
+        }
+        const endpoint = orderedCells[orderedCells.length - 1];
+        start = { gx: endpoint.gx, gz: endpoint.gz, floor: targetFloor };
+    }
+    const keyOf = node => `${node.floor}:${node.gx}:${node.gz}`;
+    const walkable = new Set([0, 4, 5, 6, 7, 9]);
+    const isWalkableCell = (gx, gz, floor) => {
+        const value = FACILITY_MAP[gz]?.[gx];
+        if (value === 6) {
+            return !LOCKER_PLACEMENTS.some(item => item.gx === gx && item.gz === gz && (item.floor || 0) === floor);
+        }
+        if (value === 5 || value === 7) {
+            const door = doors.find(item => item.gx === gx && item.gz === gz && (item.floor || 0) === floor);
+            return allowClosedDoors || (floor === 1 && !door) || Boolean(door?.isOpen);
+        }
+        return walkable.has(value);
+    };
+    const queue = [start];
+    const previous = new Map([[keyOf(start), null]]);
+    const stairEdges = new Map();
+    const directions = [{ dx: 1, dz: 0 }, { dx: -1, dz: 0 }, { dx: 0, dz: 1 }, { dx: 0, dz: -1 }];
+
+    for (let i = 0; i < queue.length; i++) {
+        const current = queue[i];
+        const currentKey = keyOf(current);
+        if (currentKey === keyOf(target)) break;
+        for (const dir of directions) {
+            const next = { gx: current.gx + dir.dx, gz: current.gz + dir.dz, floor: current.floor };
+            if (!isWalkableCell(next.gx, next.gz, next.floor)) continue;
+            const blockedStairCell = FACILITY_STAIRCASES.some(stair => stair.cells.some((cell, index) =>
+                cell.gx === next.gx && cell.gz === next.gz &&
+                ((next.floor === 0 && index > 0) || (next.floor === 1 && index < stair.cells.length - 1))
+            ));
+            if (blockedStairCell) continue;
+            const nextKey = keyOf(next);
+            if (previous.has(nextKey)) continue;
+            previous.set(nextKey, currentKey);
+            queue.push(next);
+        }
+        if (current.floor === 0 || current.floor === 1) {
+            for (const stair of FACILITY_STAIRCASES) {
+                const lower = stair.cells[0];
+                const upper = stair.cells[stair.cells.length - 1];
+                const isLower = current.floor === 0 && current.gx === lower.gx && current.gz === lower.gz;
+                const isUpper = current.floor === 1 && current.gx === upper.gx && current.gz === upper.gz;
+                if (!isLower && !isUpper) continue;
+                const next = isLower
+                    ? { gx: upper.gx, gz: upper.gz, floor: 1 }
+                    : { gx: lower.gx, gz: lower.gz, floor: 0 };
+                const nextKey = keyOf(next);
+                if (previous.has(nextKey)) continue;
+                previous.set(nextKey, currentKey);
+                stairEdges.set(nextKey, { stair, ascending: isLower });
+                queue.push(next);
+            }
+        }
+    }
+
+    const targetKey = keyOf(target);
+    if (!previous.has(targetKey)) return [];
+    const route = [];
+    let cursor = targetKey;
+    while (cursor) {
+        const [floor, gx, gz] = cursor.split(':').map(Number);
+        route.push({ gx, gz, floor });
+        cursor = previous.get(cursor);
+    }
+    route.reverse();
+
+    const expanded = stairPrefix.slice();
+    for (let i = 0; i < route.length; i++) {
+        const point = route[i];
+        if (i > 0 && point.floor !== route[i - 1].floor) {
+            const edge = stairEdges.get(keyOf(point));
+            if (edge) {
+                const cells = edge.stair.cells;
+                const orderedCells = edge.ascending ? cells : cells.slice().reverse();
+                for (let step = 1; step < orderedCells.length - 1; step++) {
+                    const progress = step / (orderedCells.length - 1);
+                    const t = edge.ascending ? progress : 1 - progress;
+                    expanded.push({
+                        x: orderedCells[step].gx * CELL_SIZE,
+                        y: t * FACILITY_FLOOR_HEIGHT,
+                        z: orderedCells[step].gz * CELL_SIZE,
+                        floor: t >= 0.5 ? 1 : 0
+                    });
+                }
+            }
+        }
+        expanded.push({
+            x: point.gx * CELL_SIZE,
+            y: point.floor * FACILITY_FLOOR_HEIGHT,
+            z: point.gz * CELL_SIZE,
+            floor: point.floor
+        });
+    }
+    return expanded;
 }

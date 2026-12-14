@@ -49,6 +49,117 @@
             box-shadow: inset 0 0 110px rgba(14, 165, 233, 0.28);
         }
 
+        #sewer-underwater-overlay {
+            overflow: hidden;
+            background:
+                radial-gradient(ellipse at 50% 38%, rgba(45, 212, 191, 0.17) 0%, rgba(13, 148, 136, 0.32) 40%, rgba(4, 47, 46, 0.72) 100%),
+                linear-gradient(180deg, rgba(8, 145, 178, 0.18), rgba(2, 20, 35, 0.68));
+            box-shadow: inset 0 0 120px rgba(8, 145, 178, 0.62);
+            transition: opacity 0.42s ease;
+        }
+
+        .underwater-caustics,
+        .underwater-bubbles,
+        .underwater-silt {
+            position: absolute;
+            inset: 0;
+        }
+
+        .underwater-caustics {
+            opacity: var(--underwater-caustic-opacity, 0.55);
+            background:
+                repeating-linear-gradient(128deg, transparent 0 42px, rgba(153, 246, 228, 0.11) 44px, transparent 47px 86px),
+                repeating-linear-gradient(38deg, transparent 0 58px, rgba(103, 232, 249, 0.08) 60px, transparent 63px 112px);
+            animation: underwaterCausticsDrift 9s ease-in-out infinite alternate;
+        }
+
+        .underwater-bubbles {
+            opacity: 0.42;
+            background-image:
+                radial-gradient(circle, rgba(207, 250, 254, 0.72) 0 1.5px, rgba(103, 232, 249, 0.26) 2px, transparent 4px),
+                radial-gradient(circle, rgba(207, 250, 254, 0.62) 0 1px, transparent 3.5px),
+                radial-gradient(circle, rgba(153, 246, 228, 0.48) 0 2px, transparent 4px);
+            background-size: 115px 190px, 170px 245px, 245px 310px;
+            background-position: 12px 180px, 78px 35px, 155px 255px;
+            animation: underwaterBubblesRise 11s ease-in-out infinite alternate;
+        }
+
+        .underwater-silt {
+            opacity: var(--underwater-silt-opacity, 0.22);
+            background-image:
+                radial-gradient(circle, rgba(226, 232, 240, 0.38) 0 1px, transparent 1.8px),
+                radial-gradient(circle, rgba(153, 246, 228, 0.3) 0 1px, transparent 2px);
+            background-size: 52px 67px, 91px 113px;
+            animation: underwaterSiltDrift 17s linear infinite alternate;
+        }
+
+        #water-entry-splash {
+            position: fixed;
+            inset: 0;
+            z-index: 31;
+            overflow: hidden;
+            opacity: 0;
+            pointer-events: none;
+            background: radial-gradient(ellipse at 50% 48%, rgba(207, 250, 254, 0.4), rgba(45, 212, 191, 0.16) 27%, transparent 68%);
+        }
+
+        #water-entry-splash::before,
+        #water-entry-splash::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 48%;
+            width: min(24vw, 190px);
+            aspect-ratio: 1;
+            border: 2px solid rgba(207, 250, 254, 0.76);
+            border-radius: 50%;
+            box-shadow: 0 0 18px rgba(103, 232, 249, 0.62), inset 0 0 14px rgba(103, 232, 249, 0.32);
+            transform: translate(-50%, -50%) scale(0.12, 0.5);
+            opacity: 0;
+        }
+
+        #water-entry-splash::after {
+            border-color: rgba(153, 246, 228, 0.52);
+        }
+
+        #water-entry-splash.play {
+            animation: waterEntryFlash 0.68s ease-out both;
+        }
+
+        #water-entry-splash.play::before {
+            animation: waterEntryRipple 0.72s cubic-bezier(0.12, 0.56, 0.28, 1) both;
+        }
+
+        #water-entry-splash.play::after {
+            animation: waterEntryRipple 0.88s 0.08s cubic-bezier(0.12, 0.56, 0.28, 1) both;
+        }
+
+        @keyframes underwaterCausticsDrift {
+            0% { transform: translate3d(-1.5%, -1%, 0) rotate(-2deg); }
+            100% { transform: translate3d(1.5%, 1%, 0) rotate(2deg); }
+        }
+
+        @keyframes underwaterBubblesRise {
+            from { transform: translate3d(0, 4%, 0); }
+            to { transform: translate3d(0, -4%, 0); }
+        }
+
+        @keyframes underwaterSiltDrift {
+            from { transform: translate3d(-1.5%, 1%, 0); }
+            to { transform: translate3d(1.5%, -2%, 0); }
+        }
+
+        @keyframes waterEntryFlash {
+            0% { opacity: 0; }
+            14% { opacity: 0.92; }
+            100% { opacity: 0; }
+        }
+
+        @keyframes waterEntryRipple {
+            0% { opacity: 0.9; transform: translate(-50%, -50%) scale(0.12, 0.5); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(4.2, 1.5); }
+        }
+
         .font-mono-tech {
             font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
             font-variant-numeric: tabular-nums;
@@ -239,6 +350,65 @@
             inset: 0;
             z-index: 20;
             pointer-events: none;
+        }
+
+        #hud.realistic-mode #hud-top-bar,
+        #hud.realistic-mode #hud-bottom-bar,
+        #hud.realistic-mode #crosshair-dot,
+        #hud.realistic-mode #interact-prompt {
+            display: none !important;
+        }
+
+        #realistic-waypoints {
+            z-index: 24;
+        }
+
+        .realistic-waypoint {
+            position: absolute;
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            max-width: min(14rem, 40vw);
+            transform: translate(-50%, -50%);
+            color: #fecdd3;
+            font: 700 10px 'JetBrains Mono', ui-monospace, monospace;
+            letter-spacing: 0.08em;
+            text-shadow: 0 1px 5px #020617, 0 0 9px rgba(244, 63, 94, 0.6);
+            white-space: nowrap;
+        }
+
+        .realistic-waypoint.is-extraction {
+            color: #a7f3d0;
+            text-shadow: 0 1px 5px #020617, 0 0 9px rgba(16, 185, 129, 0.65);
+        }
+
+        .realistic-waypoint-arrow {
+            display: inline-block;
+            font-size: 20px;
+            line-height: 1;
+        }
+
+        .realistic-waypoint-label {
+            overflow: hidden;
+            padding: 0.2rem 0.35rem;
+            border: 1px solid rgba(251, 113, 133, 0.42);
+            border-radius: 0.2rem;
+            background: rgba(2, 6, 23, 0.68);
+            text-overflow: ellipsis;
+        }
+
+        .realistic-waypoint.is-extraction .realistic-waypoint-label {
+            border-color: rgba(52, 211, 153, 0.42);
+        }
+
+        body.realistic-mode #pickup-toast,
+        body.realistic-mode #achievement-toast,
+        body.realistic-mode #guard-thought-3d,
+        body.realistic-mode #radio-subtitle,
+        body.realistic-mode #coop-alert,
+        body.realistic-mode #takedown-banner,
+        body.realistic-mode #cctv-view-overlay {
+            display: none !important;
         }
 
         #hud button,

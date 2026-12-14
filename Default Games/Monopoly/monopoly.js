@@ -3,8 +3,6 @@
      * Main game controller. Board data, layout and gameplay systems are kept in
      * named sections so they can be edited without searching through the HTML.
      */
-    import { MonopolyOnline } from './monopoly-online.js';
-
     (function () {
       "use strict";
 
@@ -94,11 +92,15 @@
       const COLOR_SETS = {
         brown:    { name: "Christchurch Old Town", hex: "#7c4a2d", threeHex: 0x7c4a2d, houseCost: 50 },
         lightblue:{ name: "Stanpit & Quomps",      hex: "#38bdf8", threeHex: 0x38bdf8, houseCost: 50 },
+        teal:     { name: "Avon Valley & Mill",    hex: "#14b8a6", threeHex: 0x14b8a6, houseCost: 75 },
         pink:     { name: "Mudeford & Highcliffe", hex: "#ec4899", threeHex: 0xec4899, houseCost: 100 },
         orange:   { name: "Southbourne & Tuckton", hex: "#f97316", threeHex: 0xf97316, houseCost: 100 },
+        purple:   { name: "Hengistbury Ridge",     hex: "#a855f7", threeHex: 0xa855f7, houseCost: 125 },
         red:      { name: "Boscombe & Pokesdown",  hex: "#ef4444", threeHex: 0xef4444, houseCost: 150 },
         yellow:   { name: "Bournemouth & Charminster", hex: "#eab308", threeHex: 0xeab308, houseCost: 150 },
+        coral:    { name: "Chines & Canford",      hex: "#fb7185", threeHex: 0xfb7185, houseCost: 175 },
         green:    { name: "Poole & Sandbanks",     hex: "#16a34a", threeHex: 0x16a34a, houseCost: 200 },
+        gold:     { name: "St Catherine's & Moors",hex: "#f59e0b", threeHex: 0xf59e0b, houseCost: 200 },
         darkblue: { name: "Twynham & Sopers Lane", hex: "#1e3a8a", threeHex: 0x1e3a8a, houseCost: 200 }
       };
 
@@ -1126,7 +1128,75 @@
         };
       }
 
-      const BOARD_TILES = [
+      let activeGameMode = "standard";
+
+      function makeExtendedTiles() {
+        const t = (id, name, area, group, price, rent, desc, terrain = "flat", elevation = 0.16) => ({
+          ...propTile(id, name, area, group, price, rent, desc),
+          terrain,
+          elevation
+        });
+        return [
+          { id: 0,  name: "Christchurch Quay & Priory GO", area: "Christchurch", type: "go", terrain: "flat", elevation: 0.16, desc: "Collect £200 each time you pass or land by Christchurch Priory & River Avon." },
+          t(1,  "Purewell High Street", "Christchurch", "brown", 60, [2, 10, 30, 90, 160, 250], "Bustling local shops and bakeries along Purewell."),
+          { id: 2,  name: "BCP Community Chest", area: "BCP Council", type: "chest", terrain: "flat", elevation: 0.16, desc: "Draw a BCP Community Chest card." },
+          t(3,  "Bargates", "Christchurch", "brown", 60, [4, 20, 60, 180, 320, 450], "Historic gateway route into central Christchurch."),
+          { id: 4,  name: "BCP Council Tax", area: "BCP Council", type: "tax", amount: 200, terrain: "flat", elevation: 0.16, desc: "Pay £200 towards local BCP civic services." },
+          { ...stationTile(5, "Christchurch Station", "Christchurch", "South Western Railway link serving Christchurch."), terrain: "flat", elevation: 0.16 },
+          t(6,  "Stanpit Marsh", "Christchurch", "lightblue", 100, [6, 30, 90, 270, 400, 550], "Scenic coastal nature reserve bordering Christchurch Harbour.", "river", 0.08),
+          { id: 7,  name: "BCP Chance", area: "BCP Area", type: "chance", terrain: "flat", elevation: 0.16, desc: "Draw a BCP Chance card." },
+          t(8,  "The Quomps", "Christchurch", "lightblue", 100, [6, 30, 90, 270, 400, 550], "Riverside lawns beside the Avon and Christchurch Priory.", "river", 0.08),
+          t(9,  "Christchurch Castle Ruins", "Christchurch", "lightblue", 120, [8, 40, 100, 300, 450, 600], "Norman keep ruins overlooking the Mill Stream.", "hill", 0.85),
+          t(10, "Avon Causeway", "Christchurch", "teal", 130, [9, 45, 120, 340, 500, 660], "Elevated causeway spanning the River Avon floodplain.", "bridge", 1.05),
+          t(11, "Winkton Meadows", "Avon Valley", "teal", 130, [9, 45, 120, 340, 500, 660], "Lush riverside meadows along the Avon Valley.", "river", 0.08),
+          t(12, "Sopley Mill", "Avon Valley", "teal", 140, [10, 50, 140, 380, 540, 700], "Historic watermill beside a gentle river crossing.", "bridge", 1.0),
+          { id: 13, name: "BCP Community Chest", area: "BCP Council", type: "chest", terrain: "flat", elevation: 0.16, desc: "Draw a BCP Community Chest card." },
+          { id: 14, name: "BCP Civic Detention", area: "BCP Civic", type: "jail", terrain: "flat", elevation: 0.16, desc: "Just visiting or serving time in BCP Civic Detention." },
+          t(15, "Tuckton Bridge", "Tuckton", "pink", 140, [10, 50, 150, 450, 625, 750], "River Stour crossing between Christchurch and Southbourne.", "bridge", 1.1),
+          { ...utilityTile(16, "Wessex Waterworks", "BCP Utility", "Coastal & river water supply across the BCP conurbation."), terrain: "river", elevation: 0.08 },
+          t(17, "Tuckton Riverfront", "Tuckton", "pink", 140, [10, 50, 150, 450, 625, 750], "Kayaks, tea gardens and riverside moorings.", "river", 0.08),
+          t(18, "Iford Bridge", "Iford", "pink", 160, [12, 60, 180, 500, 700, 900], "Key river crossing linking Christchurch and Bournemouth.", "bridge", 1.1),
+          { ...stationTile(19, "Bournemouth Pier Approach", "Bournemouth", "Coastal transit hub near Bournemouth Pier & Gardens."), terrain: "flat", elevation: 0.16 },
+          t(20, "Southbourne Grove", "Southbourne", "orange", 180, [14, 70, 200, 550, 750, 950], "Independent cafes, delis and lively Southbourne high street."),
+          { id: 21, name: "BCP Chance", area: "BCP Area", type: "chance", terrain: "flat", elevation: 0.16, desc: "Draw a BCP Chance card." },
+          t(22, "Southbourne Clifftop", "Southbourne", "orange", 180, [14, 70, 200, 550, 750, 950], "Sweeping views across Poole Bay and the Isle of Wight.", "hill", 1.05),
+          t(23, "Christchurch Harbour Spit", "Christchurch", "orange", 200, [16, 80, 220, 600, 800, 1000], "Windy coastal path looking toward Hengistbury Head.", "river", 0.08),
+          t(24, "Hengistbury Ridge", "Hengistbury Head", "purple", 210, [17, 85, 240, 640, 840, 1025], "Dramatic sandstone ridge rising above the sea.", "hill", 1.25),
+          t(25, "Warren Hill", "Hengistbury Head", "purple", 210, [17, 85, 240, 640, 840, 1025], "Ancient Iron Age headland overlooking Mudeford Spit.", "hill", 1.35),
+          t(26, "Solent Viewpoint", "Hengistbury Head", "purple", 220, [18, 90, 250, 680, 880, 1075], "Panoramic clifftop lookout toward the Needles.", "hill", 1.2),
+          { id: 27, name: "BCP Community Chest", area: "BCP Council", type: "chest", terrain: "flat", elevation: 0.16, desc: "Draw a BCP Community Chest card." },
+          { id: 28, name: "Hengistbury Head Car Park", area: "Hengistbury Head", type: "parking", terrain: "flat", elevation: 0.16, desc: "Collect the Hengistbury Head bonus pot accumulated from taxes & fines!" },
+          t(29, "Boscombe Pier", "Boscombe", "red", 220, [18, 90, 250, 700, 875, 1050], "Iconic seaside pier and golden Boscombe sands.", "bridge", 0.95),
+          { id: 30, name: "BCP Chance", area: "BCP Area", type: "chance", terrain: "flat", elevation: 0.16, desc: "Draw a BCP Chance card." },
+          t(31, "Pokesdown High Street", "Pokesdown", "red", 220, [18, 90, 250, 700, 875, 1050], "Vintage shops, eateries and vibrant Pokesdown."),
+          t(32, "Boscombe Chine Gardens", "Boscombe", "red", 240, [20, 100, 300, 750, 925, 1100], "Lush wooded chine walking trail down to the beach.", "hill", 0.85),
+          { ...stationTile(33, "Poole Quay Ferry", "Poole", "Harbour ferry & transit link across Poole Harbour."), terrain: "river", elevation: 0.08 },
+          t(34, "Bournemouth Square", "Bournemouth", "yellow", 260, [22, 110, 330, 800, 975, 1150], "Central plaza surrounded by Lower Gardens and town life."),
+          t(35, "Charminster Road", "Charminster", "yellow", 260, [22, 110, 330, 800, 975, 1150], "Bustling street famous for global food and student life."),
+          { ...utilityTile(36, "Southern Electric Grid", "BCP Utility", "Power distribution serving Christchurch, Bournemouth & Poole."), terrain: "flat", elevation: 0.16 },
+          t(37, "Westbourne Arcade", "Westbourne", "yellow", 280, [24, 120, 360, 850, 1025, 1200], "Boutiques, coffee houses and leafy Westbourne."),
+          t(38, "Branksome Chine", "Poole", "coral", 280, [24, 120, 360, 860, 1040, 1220], "Wooded coastal valley winding down to Branksome beach.", "hill", 0.9),
+          t(39, "Alum Chine Bridge", "Bournemouth", "coral", 290, [25, 125, 375, 880, 1060, 1240], "Suspension footbridge high above Alum Chine stream.", "bridge", 1.15),
+          t(40, "Canford Cliffs", "Poole", "coral", 300, [26, 130, 390, 900, 1100, 1275], "Pine-topped cliffs overlooking Poole Bay.", "hill", 1.2),
+          { id: 41, name: "BCP Chance", area: "BCP Area", type: "chance", terrain: "flat", elevation: 0.16, desc: "Draw a BCP Chance card." },
+          { id: 42, name: "Sent to BCP Detention!", area: "BCP Civic", type: "gotojail", terrain: "flat", elevation: 0.16, desc: "Move directly to BCP Civic Detention. Do not collect £200." },
+          t(43, "Mudeford Quay", "Mudeford", "green", 300, [26, 130, 390, 900, 1100, 1275], "Crabbing boats, harbour views and ferry to the Sandspit.", "river", 0.08),
+          t(44, "Highcliffe Castle", "Highcliffe", "green", 300, [26, 130, 390, 900, 1100, 1275], "Historic clifftop castle set in coastal grounds.", "hill", 1.1),
+          { id: 45, name: "BCP Community Chest", area: "BCP Council", type: "chest", terrain: "flat", elevation: 0.16, desc: "Draw a BCP Community Chest card." },
+          t(46, "Sandbanks Peninsula", "Poole / Sandbanks", "green", 320, [28, 150, 450, 1000, 1200, 1400], "Prestigious coastal peninsula at the harbour entrance."),
+          { ...stationTile(47, "Hurn Airport Terminal", "Bournemouth / Hurn", "Bournemouth Airport regional transit hub."), terrain: "flat", elevation: 0.16 },
+          t(48, "St Catherine's Hill", "Christchurch", "gold", 330, [30, 160, 470, 1040, 1240, 1440], "Heathland summit with sweeping views over the Avon & Stour.", "hill", 1.4),
+          t(49, "Town Common", "Christchurch", "gold", 330, [30, 160, 470, 1040, 1240, 1440], "Rolling heather-clad hills and pinewoods.", "hill", 1.15),
+          t(50, "Heron's Reach", "Christchurch", "gold", 340, [32, 165, 485, 1070, 1270, 1475], "Scenic river bend where herons wade at dusk.", "river", 0.08),
+          { ...utilityTile(51, "BCP Solar Farm", "BCP Utility", "Clean renewable solar array powering Christchurch & Poole."), terrain: "hill", elevation: 0.85 },
+          { id: 52, name: "BCP Chance", area: "BCP Area", type: "chance", terrain: "flat", elevation: 0.16, desc: "Draw a BCP Chance card." },
+          t(53, "Priory Church Close", "Christchurch", "darkblue", 350, [35, 175, 500, 1100, 1300, 1500], "Historic stone close beside Christchurch Priory."),
+          { id: 54, name: "Harbour & Beach Levy", area: "BCP Coastal", type: "tax", amount: 100, terrain: "flat", elevation: 0.16, desc: "Pay £100 coastal maintenance levy." },
+          t(55, "Twynham School", "Christchurch", "darkblue", 400, [50, 200, 600, 1400, 1700, 2000], "Dark Blue flagship Christchurch school landmark! Prestige rent & development.", "hill", 0.95)
+        ];
+      }
+
+      const STANDARD_BOARD_TILES = [
         { id: 0,  name: "Christchurch Quay & Priory GO", area: "Christchurch", type: "go", desc: "Collect £200 each time you pass or land by Christchurch Priory & River Avon." },
         propTile(1, "Purewell High Street", "Christchurch", "brown", 60, [2, 10, 30, 90, 160, 250], "Bustling local shops and bakeries along Purewell."),
         { id: 2,  name: "BCP Community Chest", area: "BCP Council", type: "chest", desc: "Draw a BCP Community Chest card." },
@@ -1168,10 +1238,20 @@
         { id: 38, name: "Harbour & Beach Levy", area: "BCP Coastal", type: "tax", amount: 100, desc: "Pay £100 coastal maintenance levy." },
         propTile(39, "Twynham School", "Christchurch", "darkblue", 400, [50, 200, 600, 1400, 1700, 2000], "Dark Blue flagship Christchurch school landmark! Prestige rent & development.")
       ];
+      const EXTENDED_BOARD_TILES = makeExtendedTiles();
+      let BOARD_TILES = STANDARD_BOARD_TILES;
+
+      function getTileId(typeOrName) {
+        const tile = BOARD_TILES.find((item) => item.type === typeOrName || item.name === typeOrName);
+        return tile ? tile.id : 0;
+      }
+      const getJailTileId = () => getTileId("jail");
+      const getParkingTileId = () => getTileId("parking");
+      const getTwynhamTileId = () => getTileId("Twynham School");
 
       const CHANCE_CARDS = [
-        { title: "Hengistbury Express", text: "Advance to Hengistbury Head Car Park and collect any bonus pot!", action: { type: "moveTo", tileId: 20 } },
-        { title: "School Run Rush", text: "Advance straight to Twynham School (Dark Blue)! Collect £200 if passing GO.", action: { type: "moveTo", tileId: 39 } },
+        { title: "Hengistbury Express", text: "Advance to Hengistbury Head Car Park and collect any bonus pot!", action: { type: "moveTo", tile: "parking" } },
+        { title: "School Run Rush", text: "Advance straight to Twynham School (Dark Blue)! Collect £200 if passing GO.", action: { type: "moveTo", tile: "Twynham School" } },
         { title: "Priory Morning", text: "Advance to Christchurch Quay & Priory GO and collect £200.", action: { type: "moveTo", tileId: 0 } },
         { title: "Mudeford Crabbing Win", text: "You win the Mudeford Quay crabbing contest! Collect £120.", action: { type: "money", amount: 120 } },
         { title: "Coastal Gale Repair", text: "Seafront storm repairs: pay £25 per house and £100 per hotel.", action: { type: "repairs", perHouse: 25, perHotel: 100 } },
@@ -1359,23 +1439,27 @@
       fountainWater.position.set(0, 0.63, 0);
       boardGroup.add(fountainWater);
 
-      // Compute 3D world position for tile index 0..39 around perimeter
+      // Compute 3D world position for tile index 0..(BOARD_TILES.length-1) around perimeter
       function getTileWorldPos(index) {
+        const total = BOARD_TILES.length;
+        const sideSteps = total / 4;
+        const tile = BOARD_TILES[index];
+        const y = tile && typeof tile.elevation === "number" ? tile.elevation : 0.16;
         const half = BOARD_SIZE * 0.5 - TILE_SIZE * 0.5;
-        if (index >= 0 && index <= 10) {
-          const t = index / 10;
-          return new THREE.Vector3(half - t * (BOARD_SIZE - TILE_SIZE), 0.16, half);
+        if (index >= 0 && index <= sideSteps) {
+          const t = index / sideSteps;
+          return new THREE.Vector3(half - t * (BOARD_SIZE - TILE_SIZE), y, half);
         }
-        if (index > 10 && index <= 20) {
-          const t = (index - 10) / 10;
-          return new THREE.Vector3(-half, 0.16, half - t * (BOARD_SIZE - TILE_SIZE));
+        if (index > sideSteps && index <= sideSteps * 2) {
+          const t = (index - sideSteps) / sideSteps;
+          return new THREE.Vector3(-half, y, half - t * (BOARD_SIZE - TILE_SIZE));
         }
-        if (index > 20 && index <= 30) {
-          const t = (index - 20) / 10;
-          return new THREE.Vector3(-half + t * (BOARD_SIZE - TILE_SIZE), 0.16, -half);
+        if (index > sideSteps * 2 && index <= sideSteps * 3) {
+          const t = (index - sideSteps * 2) / sideSteps;
+          return new THREE.Vector3(-half + t * (BOARD_SIZE - TILE_SIZE), y, -half);
         }
-        const t = (index - 30) / 10;
-        return new THREE.Vector3(half, 0.16, -half + t * (BOARD_SIZE - TILE_SIZE));
+        const t = (index - sideSteps * 3) / sideSteps;
+        return new THREE.Vector3(half, y, -half + t * (BOARD_SIZE - TILE_SIZE));
       }
 
       // Create crisp high-DPI canvas texture for each tile face
@@ -1385,7 +1469,7 @@
         c.height = 512;
         const ctx = c.getContext("2d");
 
-        const isTwynham = tile.id === 39;
+        const isTwynham = tile.name === "Twynham School";
         const bgGrad = ctx.createLinearGradient(0, 0, 512, 512);
         if (isTwynham) {
           bgGrad.addColorStop(0, "#eff6ff");
@@ -1747,60 +1831,164 @@
       const tileMeshes = [];
       const tileOwnerRings = [];
       const tileBuildingGroups = [];
+      const terrainGroup = new THREE.Group();
+      boardGroup.add(terrainGroup);
       let twynhamCrestMesh = null;
 
-      BOARD_TILES.forEach((tile) => {
-        const pos = getTileWorldPos(tile.id);
-        const isCorner = tile.id % 10 === 0;
-        const w = isCorner ? TILE_SIZE * 1.18 : TILE_SIZE * 0.94;
-        const d = isCorner ? TILE_SIZE * 1.18 : TILE_SIZE * 0.94;
+      function getTileSizeForMode() {
+        return activeGameMode === "extended" ? 2.15 : TILE_SIZE;
+      }
 
-        const topMat = new THREE.MeshStandardMaterial({
-          map: makeTileTexture(tile),
-          bumpMap: PBRTextures.cardstock.bumpMap,
-          bumpScale: 0.015,
-          roughnessMap: PBRTextures.cardstock.roughnessMap,
-          roughness: 0.52,
-          metalness: 0.04
-        });
-        const sideMat = new THREE.MeshStandardMaterial({
-          color: tile.id === 39 ? 0x1e3a8a : 0xdbe3ec,
-          map: PBRTextures.slab.map,
-          bumpMap: PBRTextures.slab.bumpMap,
-          bumpScale: 0.02,
-          roughness: 0.58
-        });
+      function rebuildBoardTiles() {
+        while (tileMeshes.length) {
+          const m = tileMeshes.pop();
+          boardGroup.remove(m);
+        }
+        while (tileOwnerRings.length) {
+          const r = tileOwnerRings.pop();
+          boardGroup.remove(r);
+        }
+        while (tileBuildingGroups.length) {
+          const g = tileBuildingGroups.pop();
+          boardGroup.remove(g);
+        }
+        while (terrainGroup.children.length) {
+          terrainGroup.remove(terrainGroup.children[0]);
+        }
+        twynhamCrestMesh = null;
 
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.24, d), [
-          sideMat, sideMat, topMat, sideMat, sideMat, sideMat
-        ]);
-        mesh.position.copy(pos);
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        mesh.userData = { tileId: tile.id };
-        boardGroup.add(mesh);
-        tileMeshes.push(mesh);
+        const sideSteps = BOARD_TILES.length / 4;
+        const tSize = getTileSizeForMode();
 
-        // Owner ring indicator on tile
-        const ring = new THREE.Mesh(
-          new THREE.RingGeometry(0.68, 0.86, 24),
-          new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, visible: false })
-        );
-        ring.rotation.x = -Math.PI / 2;
-        ring.position.set(pos.x, pos.y + 0.13, pos.z);
-        boardGroup.add(ring);
-        tileOwnerRings.push(ring);
+        // Add scenic river channel cutting across the board in Extended mode
+        if (activeGameMode === "extended") {
+          const riverMat = new THREE.MeshStandardMaterial({
+            color: 0x0ea5e9,
+            emissive: 0x0369a1,
+            emissiveIntensity: 0.22,
+            roughness: 0.15,
+            metalness: 0.25,
+            transparent: true,
+            opacity: 0.86
+          });
+          const riverMain = new THREE.Mesh(
+            new THREE.BoxGeometry(BOARD_SIZE + 1.5, 0.08, 3.2),
+            riverMat
+          );
+          riverMain.position.set(0, 0.05, 4.5);
+          riverMain.rotation.y = 0.28;
+          terrainGroup.add(riverMain);
 
-        // Houses/Hotel container
-        const bGroup = new THREE.Group();
-        bGroup.position.set(pos.x, pos.y + 0.12, pos.z);
-        boardGroup.add(bGroup);
-        tileBuildingGroups.push(bGroup);
+          const riverBranch = new THREE.Mesh(
+            new THREE.BoxGeometry(2.6, 0.08, BOARD_SIZE + 1.2),
+            riverMat
+          );
+          riverBranch.position.set(-5.5, 0.05, 0);
+          riverBranch.rotation.y = -0.18;
+          terrainGroup.add(riverBranch);
+        }
 
-        // Special 3D visual-only landmark for Twynham School (Dark Blue #39)
-        if (tile.id === 39) {
-          const schoolBuilding = new THREE.Group();
-          schoolBuilding.position.set(pos.x - 1.5, pos.y + 0.12, pos.z);
+        BOARD_TILES.forEach((tile) => {
+          const pos = getTileWorldPos(tile.id);
+          const isCorner = tile.id % sideSteps === 0;
+          const isTwynham = tile.id === BOARD_TILES.length - 1;
+          const w = isCorner ? tSize * 1.18 : tSize * 0.94;
+          const d = isCorner ? tSize * 1.18 : tSize * 0.94;
+
+          const topMat = new THREE.MeshStandardMaterial({
+            map: makeTileTexture(tile),
+            bumpMap: PBRTextures.cardstock.bumpMap,
+            bumpScale: 0.015,
+            roughnessMap: PBRTextures.cardstock.roughnessMap,
+            roughness: 0.52,
+            metalness: 0.04
+          });
+          const sideMat = new THREE.MeshStandardMaterial({
+            color: isTwynham ? 0x1e3a8a : 0xdbe3ec,
+            map: PBRTextures.slab.map,
+            bumpMap: PBRTextures.slab.bumpMap,
+            bumpScale: 0.02,
+            roughness: 0.58
+          });
+
+          const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.24, d), [
+            sideMat, sideMat, topMat, sideMat, sideMat, sideMat
+          ]);
+          mesh.position.copy(pos);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          mesh.userData = { tileId: tile.id };
+          boardGroup.add(mesh);
+          tileMeshes.push(mesh);
+
+          // 3D Terrain features for Extended mode (hills, bridges, river crossings)
+          if (tile.terrain === "hill" && pos.y > 0.2) {
+            const hillHeight = pos.y - 0.1;
+            const hillGeo = new THREE.CylinderGeometry(w * 0.52, w * 0.72, hillHeight, 8);
+            const hillMat = new THREE.MeshStandardMaterial({
+              color: 0x2d6a4f,
+              roughness: 0.85,
+              metalness: 0.04
+            });
+            const hillMesh = new THREE.Mesh(hillGeo, hillMat);
+            hillMesh.position.set(pos.x, hillHeight * 0.5, pos.z);
+            hillMesh.receiveShadow = true;
+            hillMesh.castShadow = true;
+            terrainGroup.add(hillMesh);
+          } else if (tile.terrain === "bridge" && pos.y > 0.2) {
+            const pierMat = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.75 });
+            const railMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.45, metalness: 0.3 });
+            const pierH = pos.y - 0.1;
+            const pierOffsets = [
+              [-w * 0.36, -d * 0.36],
+              [w * 0.36, -d * 0.36],
+              [-w * 0.36, d * 0.36],
+              [w * 0.36, d * 0.36]
+            ];
+            pierOffsets.forEach(([ox, oz]) => {
+              const pier = new THREE.Mesh(new THREE.BoxGeometry(0.22, pierH, 0.22), pierMat);
+              pier.position.set(pos.x + ox, pierH * 0.5, pos.z + oz);
+              pier.castShadow = true;
+              terrainGroup.add(pier);
+            });
+            const rail1 = new THREE.Mesh(new THREE.BoxGeometry(w * 0.96, 0.16, 0.08), railMat);
+            rail1.position.set(pos.x, pos.y + 0.18, pos.z + d * 0.46);
+            const rail2 = rail1.clone();
+            rail2.position.set(pos.x, pos.y + 0.18, pos.z - d * 0.46);
+            terrainGroup.add(rail1, rail2);
+          } else if (tile.terrain === "river") {
+            const fordMat = new THREE.MeshStandardMaterial({
+              color: 0x38bdf8,
+              roughness: 0.18,
+              metalness: 0.2,
+              transparent: true,
+              opacity: 0.75
+            });
+            const ford = new THREE.Mesh(new THREE.BoxGeometry(w * 1.15, 0.06, d * 1.15), fordMat);
+            ford.position.set(pos.x, 0.04, pos.z);
+            terrainGroup.add(ford);
+          }
+
+          // Owner ring indicator on tile
+          const ring = new THREE.Mesh(
+            new THREE.RingGeometry(0.55, 0.72, 24),
+            new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, visible: false })
+          );
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.set(pos.x, pos.y + 0.13, pos.z);
+          boardGroup.add(ring);
+          tileOwnerRings.push(ring);
+
+          // Houses/Hotel container
+          const bGroup = new THREE.Group();
+          bGroup.position.set(pos.x, pos.y + 0.12, pos.z);
+          boardGroup.add(bGroup);
+          tileBuildingGroups.push(bGroup);
+
+          // Special 3D visual-only landmark for Twynham School (Dark Blue)
+          if (isTwynham) {
+            const schoolBuilding = new THREE.Group();
+            schoolBuilding.position.set(pos.x - 1.5, pos.y + 0.12, pos.z);
 
           const schoolFacade = PBRTextures.createFacadeTexture("#1e3a8a", "#93c5fd", "school");
           const mainHall = new THREE.Mesh(
@@ -1871,9 +2059,11 @@
           twynhamCrestMesh.castShadow = true;
           schoolBuilding.add(twynhamCrestMesh);
 
-          boardGroup.add(schoolBuilding);
+          terrainGroup.add(schoolBuilding);
         }
       });
+      }
+      rebuildBoardTiles();
 
       // The center scenery changes with the selected local map; tile rules stay the same.
       let townSceneryGroup = null;
@@ -2348,10 +2538,31 @@
         onlineAuctionCallbacks: new Map()
       };
 
-      const monopolyOnline = new MonopolyOnline({
-        onRoom: receiveOnlineRoom,
-        onError: (message) => setOnlineStatus(message, true)
-      });
+      // Keep the local game independent from Firebase/CDN availability. The
+      // online module imports Firebase, so load it only after an online action.
+      let onlineClientPromise = null;
+      let onlineClient = null;
+      async function getOnlineClient() {
+        if (onlineClient) return onlineClient;
+        if (!onlineClientPromise) {
+          onlineClientPromise = import("./monopoly-online.js").then(({ MonopolyOnline }) => (onlineClient = new MonopolyOnline({
+            onRoom: receiveOnlineRoom,
+            onError: (message) => setOnlineStatus(message, true)
+          }))).catch((error) => {
+            onlineClientPromise = null;
+            throw error;
+          });
+        }
+        return onlineClientPromise;
+      }
+      const monopolyOnline = {
+        get code() { return onlineClient?.code || null; },
+        get isHost() { return onlineClient?.isHost || false; },
+        get user() { return onlineClient?.user || null; }
+      };
+      for (const method of ["create", "join", "start", "publishState", "createTradeRequest", "respondToTrade", "createAuctionPrompt", "respondToAuction", "leave"]) {
+        monopolyOnline[method] = (...args) => getOnlineClient().then((client) => client[method](...args));
+      }
 
       function setOnlineStatus(message, isError = false) {
         const el = document.getElementById("online-room-status");
@@ -2366,7 +2577,7 @@
       }
 
       function getOnlineSettings() {
-        return { mapId: game.mapId, houseRules: { ...game.houseRules } };
+        return { mapId: game.mapId, gameMode: activeGameMode, houseRules: { ...game.houseRules } };
       }
 
       function backupLocalSetup() {
@@ -2375,6 +2586,7 @@
           playerCount: game.playerCount,
           setupConfigs: game.setupConfigs.map((player) => ({ ...player })),
           mapId: game.mapId,
+          gameMode: activeGameMode,
           houseRules: { ...game.houseRules }
         };
       }
@@ -2386,6 +2598,7 @@
         game.setupConfigs = backup.setupConfigs;
         game.mapId = backup.mapId;
         game.houseRules = backup.houseRules;
+        setGameMode(backup.gameMode || "standard");
         game.onlineLocalSetupBackup = null;
         renderSetupRows();
         document.querySelectorAll(".map-choice").forEach((choice) => {
@@ -2422,7 +2635,7 @@
         if (leaveBtn) leaveBtn.classList.toggle("hidden", !code);
         if (hostBtn) hostBtn.disabled = Boolean(code);
         if (joinBtn) joinBtn.disabled = Boolean(code);
-        document.querySelectorAll(".map-choice, #house-rules-preset, #rule-free-parking, #rule-auctions, #rule-double-go, #rule-start-cash").forEach((input) => { input.disabled = Boolean(code); });
+        document.querySelectorAll(".map-choice, .gamemode-choice, #house-rules-preset, #rule-free-parking, #rule-auctions, #rule-double-go, #rule-start-cash").forEach((input) => { input.disabled = Boolean(code); });
         if (members) {
           const seats = getOnlineSeats(room);
           members.innerHTML = [1, 2, 3, 4].map((seat) => {
@@ -2433,6 +2646,9 @@
         if (startBtn) {
           startBtn.classList.toggle("hidden", !monopolyOnline.isHost || room.status !== "waiting");
           startBtn.disabled = getOnlineSeats(room).length < 2;
+        }
+        if (room.settings?.gameMode && room.settings.gameMode !== activeGameMode) {
+          setGameMode(room.settings.gameMode);
         }
         if (room.status === "waiting") setOnlineStatus(`${getOnlineSeats(room).length}/4 players joined. The host can start with at least 2.`);
         else if (room.status === "playing") setOnlineStatus(`Room ${code} is in progress. Rejoin with this code if you refresh.`);
@@ -2449,6 +2665,7 @@
           consecutiveDoubles: game.consecutiveDoubles,
           extraTurn: game.extraTurn,
           mapId: game.mapId,
+          gameMode: activeGameMode,
           houseRules: { ...game.houseRules },
           logs: game.logs.slice(0, 25),
           winnerUid: game.winnerUid || null,
@@ -2499,6 +2716,7 @@
         const logEl = document.getElementById("event-log");
         logEl.innerHTML = game.logs.map((entry) => `<div class="${safeLogClass(entry.colorClass)} leading-snug">• ${escapeHtml(entry.msg)}</div>`).join("");
         game.winnerUid = state.winnerUid || null;
+        if (state.gameMode && state.gameMode !== activeGameMode) setGameMode(state.gameMode);
         applyMapTheme(game.mapId);
 
         const currentByUid = new Map(game.players.map((player) => [player.uid, player]));
@@ -2762,6 +2980,29 @@
         applyMapTheme(game.mapId);
       }));
 
+      function setGameMode(mode) {
+        activeGameMode = mode === "extended" ? "extended" : "standard";
+        BOARD_TILES = activeGameMode === "extended" ? EXTENDED_BOARD_TILES : STANDARD_BOARD_TILES;
+        game.gameMode = activeGameMode;
+        document.querySelectorAll(".gamemode-choice").forEach((choice) => {
+          const active = choice.dataset.gamemode === activeGameMode;
+          choice.classList.toggle("bg-sky-500/20", active);
+          choice.classList.toggle("border-sky-400/60", active);
+          choice.classList.toggle("text-white", active);
+          choice.classList.toggle("bg-white/5", !active);
+          choice.classList.toggle("border-white/15", !active);
+          choice.classList.toggle("text-slate-200", !active);
+          choice.setAttribute("aria-pressed", String(active));
+        });
+        const label = document.getElementById("selected-gamemode-label");
+        if (label) label.textContent = activeGameMode === "extended" ? "Extended (56 Tiles)" : "Standard (40 Tiles)";
+        rebuildBoardTiles();
+      }
+
+      document.querySelectorAll(".gamemode-choice").forEach((button) => button.addEventListener("click", () => {
+        setGameMode(button.dataset.gamemode);
+      }));
+
       function clearPlayersFromScene() {
         for (const p of game.players) {
           if (p.mesh) scene.remove(p.mesh);
@@ -2772,7 +3013,7 @@
           t.houses = 0;
           t.mortgaged = false;
         }
-        for (let i = 0; i < 40; i++) {
+        for (let i = 0; i < BOARD_TILES.length; i++) {
           tileOwnerRings[i].material.visible = false;
           while (tileBuildingGroups[i].children.length > 0) {
             tileBuildingGroups[i].remove(tileBuildingGroups[i].children[0]);
@@ -2821,7 +3062,7 @@
       };
 
       function refreshBoardVisuals() {
-        for (let i = 0; i < 40; i++) {
+        for (let i = 0; i < BOARD_TILES.length; i++) {
           const tile = BOARD_TILES[i];
           const topMat = tileMeshes[i]?.material?.[2];
           if (topMat) {
@@ -3094,7 +3335,7 @@
           }
         }
         openModal(
-          tile.id === 39 ? "Dark Blue Landmark" : "Tile Inspector",
+          tile.name === "Twynham School" ? "Dark Blue Landmark" : "Tile Inspector",
           tile.name,
           `${tile.area} • Tile #${tile.id}`,
           details,
@@ -3288,7 +3529,7 @@
         }
 
         if (tile.type === "gotojail") {
-          player.pos = 10;
+          player.pos = getJailTileId();
           player.inJail = true;
           player.jailTurns = 0;
           updateTokenPositions();
@@ -3313,18 +3554,19 @@
               player.cash -= act.amount;
               if (game.houseRules.freeParking) game.parkingPot += act.amount;
             } else if (act.type === "moveTo") {
-              if (act.tileId < player.pos && act.tileId !== 20) {
+              const destination = Number.isInteger(act.tileId) ? act.tileId : getTileId(act.tile);
+              if (destination < player.pos && destination !== getParkingTileId()) {
                 const goMoney = game.houseRules.doubleGo ? 400 : 200;
                 player.cash += goMoney;
                 addLog(`${player.name} passed GO and collected £${goMoney}!`, "text-emerald-300");
               }
-              player.pos = act.tileId;
+              player.pos = destination;
               updateTokenPositions();
             } else if (act.type === "moveRel") {
-              player.pos = (player.pos + act.steps + 40) % 40;
+              player.pos = (player.pos + act.steps + BOARD_TILES.length) % BOARD_TILES.length;
               updateTokenPositions();
             } else if (act.type === "gotoJail") {
-              player.pos = 10;
+              player.pos = getJailTileId();
               player.inJail = true;
               player.jailTurns = 0;
               updateTokenPositions();
@@ -3435,7 +3677,7 @@
           }
 
           const prevPos = player.pos;
-          player.pos = (player.pos + 1) % 40;
+          player.pos = (player.pos + 1) % BOARD_TILES.length;
           if (prevPos > player.pos) {
             const goMoney = game.houseRules.doubleGo ? 400 : 200;
             player.cash += goMoney;
@@ -3552,10 +3794,10 @@
             if (d1 === d2) {
               game.consecutiveDoubles += 1;
               if (game.consecutiveDoubles >= 3) {
-                player.pos = 10; player.inJail = true; player.jailTurns = 0;
+                player.pos = getJailTileId(); player.inJail = true; player.jailTurns = 0;
                 game.consecutiveDoubles = 0;
                 updateTokenPositions(); updateHUD();
-                showLandingEvent(player, BOARD_TILES[10], "Three doubles in one turn sends you directly to detention.", () => continueAfterRoll(player));
+                showLandingEvent(player, BOARD_TILES[getJailTileId()], "Three doubles in one turn sends you directly to detention.", () => continueAfterRoll(player));
                 return;
               }
               game.extraTurn = true;
@@ -3944,6 +4186,13 @@
           game.playerCount = remoteConfigs.length;
         }
 
+        game.players = [];
+        for (const tile of BOARD_TILES) {
+          tile.ownerId = null;
+          tile.houses = 0;
+          tile.mortgaged = false;
+        }
+
         game.started = true;
         game.winnerUid = null;
         game.onlineWinnerShown = false;
@@ -3993,7 +4242,7 @@
         document.getElementById("game-hud").classList.remove("hidden");
         document.getElementById("bottom-hud").classList.remove("hidden");
 
-        addLog("Welcome to BCP Monopoly 3D! Twynham School is Dark Blue (#39).", "text-sky-300");
+        addLog(`Welcome to BCP Monopoly 3D! Twynham School is Dark Blue (#${getTwynhamTileId()}).`, "text-sky-300");
 
         const first = getCurrentPlayer();
         if (first && first.isBot) startBotTurn(first);
@@ -4069,6 +4318,7 @@
         game.onlineLastRevision = 0;
         game.onlineWinnerShown = false;
         game.mapId = room.settings?.mapId || game.mapId;
+        setGameMode(room.settings?.gameMode || "standard");
         game.houseRules = { ...game.houseRules, ...(room.settings?.houseRules || {}) };
         game.setupConfigs = seats.map((player, index) => ({
           uid: player.uid, name: player.name, isBot: false,
@@ -4138,7 +4388,7 @@
         document.getElementById("online-start-btn").classList.add("hidden");
         document.getElementById("online-host-btn").disabled = false;
         document.getElementById("online-join-btn").disabled = false;
-        document.querySelectorAll(".map-choice, #house-rules-preset, #rule-free-parking, #rule-auctions, #rule-double-go, #rule-start-cash").forEach((input) => { input.disabled = false; });
+        document.querySelectorAll(".map-choice, .gamemode-choice, #house-rules-preset, #rule-free-parking, #rule-auctions, #rule-double-go, #rule-start-cash").forEach((input) => { input.disabled = false; });
         setOnlineStatus(wasWaiting ? wasHost ? "Room closed. Its waiting players have been disconnected." : "You left the waiting room and freed your seat." : "Disconnected from the active match. Your seat is reserved so you can reconnect with the same room code.");
       });
 
@@ -4300,7 +4550,7 @@
         // Camera preset transitions
         const cur = getCurrentPlayer();
         if (game.cameraMode === "twynham") {
-          const twPos = getTileWorldPos(39);
+          const twPos = getTileWorldPos(getTwynhamTileId());
           game.camLookAt.lerp(twPos, Math.min(1, dt * 5));
           game.camDesiredPos.set(twPos.x + 8, 8.5, twPos.z + 8);
         } else if (game.cameraMode === "zoom" && cur) {

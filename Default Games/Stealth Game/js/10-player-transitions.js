@@ -52,8 +52,12 @@ function resetPlayerState() {
     const startHp = cfg.oneHit ? 1 : 100;
     sewerOxygen = SEWER_OXYGEN_MAX;
     sewerAirDamageTimer = 0;
+    sewerWasSubmerged = false;
+    sewerEntryAnimationTimer = 0;
     const useLiftArrival = Boolean(pendingLiftArrivalTransition);
     pendingLiftArrivalTransition = false;
+    gameState.subfloorIndex = 0;
+    gameState.floorElevation = 0;
 
     const startWorld = gridToWorld(PLAYER_START.gx, PLAYER_START.gz);
     const liftSpawn = useLiftArrival ? computeLiftArrivalSpawn() : null;
@@ -90,10 +94,13 @@ function resetPlayerState() {
     gameState.staminaExhausted = false;
     gameState.isCrouching = false;
     gameState.isSprinting = false;
-    gameState.flashlightOn = cfg.flashlightDefault;
+    gameState.touchSwimUp = false;
+    gameState.touchSwimDown = false;
+    gameState.flashlightOn = cfg.flashlightDefault || isRunModifierActive('TOTAL_BLACKOUT');
     gameState.cameraHeight = 1.72;
     gameState.noiseLevel = 0;
     gameState.maxDetection = 0;
+    gameState.damageTaken = 0;
     gameState.raidActive = cfg.permRaid;
     gameState.raidTimer = cfg.permRaid ? 999 : 0;
     gameState.decoysAvailable = 3;
@@ -120,6 +127,8 @@ function resetPlayerState() {
     gameState.activeVentGrateId = null;
     gameState.activeVentDuctId = null;
     gameState.ventDuctT = 0;
+    gameState.ventCondition = 'STILL AIR';
+    gameState.ventMovingFast = false;
     gameState.ventTransitionMode = null;
     gameState.nearestVentGrate = null;
     gameState.activeVentCamAlert = null;
@@ -209,15 +218,18 @@ function resetPlayerState() {
 }
 
 function enterLocker(locker) {
-    if (!locker || gameState.activeLocker !== null || gameState.inVent || gameState.beingTakenDown || gameState.surrendered || lockpickState.active) return;
+    if (!locker || locker.occupied || gameState.activeLocker !== null || gameState.inVent || gameState.beingTakenDown || gameState.surrendered || lockpickState.active) return;
     locker.occupied = true;
+    if (locker.type === 'TABLE') {
+        locker.entryPos = camera.position.clone();
+    }
     gameState.activeLocker = locker;
     gameState.lockerTransitionMode = 'ENTERING';
     gameState.lockerTransitionTimer = gameState.lockerTransitionDuration;
     gameState.lockerAnimProgress = 0;
     gameState.isCrouching = true;
     gameState.isSprinting = false;
-    sound.playLockerLatch(true);
+    if (locker.type !== 'TABLE') sound.playLockerLatch(true);
     updateHUD();
 }
 
@@ -226,12 +238,25 @@ function exitLocker() {
     if (!locker) return;
     gameState.lockerTransitionMode = 'EXITING';
     gameState.lockerTransitionTimer = gameState.lockerTransitionDuration;
-    sound.playLockerLatch(false);
+    if (locker.type !== 'TABLE') sound.playLockerLatch(false);
 }
 
 function exitLockerImmediate() {
     const locker = gameState.activeLocker;
     if (!locker) return;
+    if (locker.type === 'TABLE') {
+        locker.occupied = false;
+        if (locker.entryPos) camera.position.copy(locker.entryPos);
+        locker.entryPos = null;
+        gameState.activeLocker = null;
+        gameState.lockerTransitionMode = null;
+        gameState.lockerTransitionTimer = 0;
+        gameState.lockerAnimProgress = 0;
+        gameState.isCrouching = false;
+        gameState.cameraHeight = 1.72;
+        return;
+    }
+
     locker.occupied = false;
     locker.doorOpenAmount = 0;
     locker.doorPivot.rotation.y = 0;
@@ -245,9 +270,88 @@ function exitLockerImmediate() {
     if (slit) slit.style.opacity = '0';
 }
 
+function updateTableHideTransition(dt, hideSpot) {
+    const floorY = hideSpot.floor * FACILITY_FLOOR_HEIGHT;
+    const hiddenPos = hideSpot.worldPos.clone();
+    hiddenPos.y = floorY + 0.48;
+    const entryPos = hideSpot.entryPos || camera.position.clone();
+    const exitPos = entryPos.clone();
+    exitPos.y = floorY + 1.72;
+
+    if (gameState.lockerTransitionMode === 'ENTERING') {
+        gameState.lockerTransitionTimer = Math.max(0, gameState.lockerTransitionTimer - dt);
+        const p = 1 - gameState.lockerTransitionTimer / gameState.lockerTransitionDuration;
+        gameState.lockerAnimProgress = p;
+        if (p < 0.4) {
+            const lowerT = p / 0.4;
+            const easedLowerT = lowerT * lowerT * (3 - 2 * lowerT);
+            camera.position.set(entryPos.x, THREE.MathUtils.lerp(entryPos.y, hiddenPos.y, easedLowerT), entryPos.z);
+        } else {
+            const slideT = (p - 0.4) / 0.6;
+            const easedSlideT = slideT * slideT * (3 - 2 * slideT);
+            camera.position.set(
+                THREE.MathUtils.lerp(entryPos.x, hiddenPos.x, easedSlideT),
+                hiddenPos.y,
+                THREE.MathUtils.lerp(entryPos.z, hiddenPos.z, easedSlideT)
+            );
+        }
+        gameState.cameraHeight = camera.position.y - floorY;
+
+        if (gameState.lockerTransitionTimer <= 0) {
+            gameState.lockerTransitionMode = null;
+            gameState.lockerAnimProgress = 1;
+            camera.position.copy(hiddenPos);
+            gameState.cameraHeight = 0.48;
+        }
+    } else if (gameState.lockerTransitionMode === 'EXITING') {
+        gameState.lockerTransitionTimer = Math.max(0, gameState.lockerTransitionTimer - dt);
+        const p = 1 - gameState.lockerTransitionTimer / gameState.lockerTransitionDuration;
+        gameState.lockerAnimProgress = 1 - p;
+        if (p < 0.6) {
+            const slideT = p / 0.6;
+            const easedSlideT = slideT * slideT * (3 - 2 * slideT);
+            camera.position.set(
+                THREE.MathUtils.lerp(hiddenPos.x, exitPos.x, easedSlideT),
+                hiddenPos.y,
+                THREE.MathUtils.lerp(hiddenPos.z, exitPos.z, easedSlideT)
+            );
+        } else {
+            const riseT = (p - 0.6) / 0.4;
+            const easedRiseT = riseT * riseT * (3 - 2 * riseT);
+            camera.position.set(exitPos.x, THREE.MathUtils.lerp(hiddenPos.y, exitPos.y, easedRiseT), exitPos.z);
+        }
+        gameState.cameraHeight = camera.position.y - floorY;
+
+        if (gameState.lockerTransitionTimer <= 0) {
+            hideSpot.occupied = false;
+            hideSpot.entryPos = null;
+            gameState.activeLocker = null;
+            gameState.lockerTransitionMode = null;
+            gameState.lockerAnimProgress = 0;
+            gameState.isCrouching = false;
+            gameState.cameraHeight = 1.72;
+            camera.position.copy(exitPos);
+        }
+    } else {
+        camera.position.copy(hiddenPos);
+        gameState.cameraHeight = 0.48;
+        let lookDelta = 0;
+        if (keys['KeyA'] || keys['ArrowLeft']) lookDelta += 1.0 * dt;
+        if (keys['KeyD'] || keys['ArrowRight']) lookDelta -= 1.0 * dt;
+        if (lookDelta !== 0) gameState.yaw += lookDelta;
+    }
+
+    camera.rotation.order = 'YXZ';
+    camera.rotation.set(gameState.pitch, gameState.yaw, 0);
+}
+
 function updateLockerTransition(dt) {
     const locker = gameState.activeLocker;
     if (!locker) return;
+    if (locker.type === 'TABLE') {
+        updateTableHideTransition(dt, locker);
+        return;
+    }
 
     const insidePos = locker.worldPos.clone().add(new THREE.Vector3(-locker.openDir.dx * 0.14, 1.56, -locker.openDir.dz * 0.14));
     const frontPos = locker.worldPos.clone().add(new THREE.Vector3(locker.openDir.dx * 1.15, 1.72, locker.openDir.dz * 1.15));

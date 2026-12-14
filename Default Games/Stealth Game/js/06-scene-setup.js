@@ -24,8 +24,8 @@ function registerColliderInBuckets(col) {
     }
 }
 
-function addStaticCollider(minX, maxX, minZ, maxZ, height) {
-    const col = { minX, maxX, minZ, maxZ, height, dynamic: false };
+function addStaticCollider(minX, maxX, minZ, maxZ, height, floor = 0) {
+    const col = { minX, maxX, minZ, maxZ, height, floor, dynamic: false };
     coverColliders.push(col);
     registerColliderInBuckets(col);
 }
@@ -33,8 +33,8 @@ function addStaticCollider(minX, maxX, minZ, maxZ, height) {
 function addDynamicDoorCollider(door, halfWidth = 2.15, halfDepth = 0.14) {
     const horizontal = Math.abs(door.dx || 0) > 0;
     const c = horizontal
-        ? { minX: door.gatePosition.x - halfDepth, maxX: door.gatePosition.x + halfDepth, minZ: door.gatePosition.z - halfWidth, maxZ: door.gatePosition.z + halfWidth, height: 2.9, dynamic: true, active: true }
-        : { minX: door.gatePosition.x - halfWidth, maxX: door.gatePosition.x + halfWidth, minZ: door.gatePosition.z - halfDepth, maxZ: door.gatePosition.z + halfDepth, height: 2.9, dynamic: true, active: true };
+        ? { minX: door.gatePosition.x - halfDepth, maxX: door.gatePosition.x + halfDepth, minZ: door.gatePosition.z - halfWidth, maxZ: door.gatePosition.z + halfWidth, height: 2.9, floor: door.floor || 0, dynamic: true, active: true }
+        : { minX: door.gatePosition.x - halfWidth, maxX: door.gatePosition.x + halfWidth, minZ: door.gatePosition.z - halfDepth, maxZ: door.gatePosition.z + halfDepth, height: 2.9, floor: door.floor || 0, dynamic: true, active: true };
     door.doorCollider = c;
     coverColliders.push(c);
     registerColliderInBuckets(c);
@@ -56,9 +56,11 @@ function applyGraphicsSettings() {
 
 function applyGamemodeEnvironment() {
     const cfg = GAMEMODE_CONFIGS[selectedGamemode] || GAMEMODE_CONFIGS.STANDARD;
+    const blackout = cfg.lightsOut || isRunModifierActive('TOTAL_BLACKOUT');
+    const denseFog = isRunModifierActive('DENSE_FOG');
     const meta = getStoryLevelMeta(currentFloorLevel);
-    const outdoorNow = Boolean(meta.outdoor) || currentFloorLevel === 10;
-    isSewersLevel = Boolean(cfg.isSewers);
+    const outdoorNow = !CUSTOM_LEVEL_OVERRIDE && (Boolean(meta.outdoor) || currentFloorLevel === 10);
+    isSewersLevel = !CUSTOM_LEVEL_OVERRIDE && Boolean(cfg.isSewers);
 
     const badge = document.getElementById('hud-mode-badge');
     if (badge) {
@@ -82,15 +84,25 @@ function applyGamemodeEnvironment() {
     }
 
     if (!scene) return;
-    if (cfg.isSewers || cfg.sewerTheme) {
+    if (gameState.phase === 'EDITOR_3D') {
+        scene.background = new THREE.Color(0x06090e);
+        scene.fog = new THREE.FogExp2(0x06090e, 0.003);
+    } else if (blackout) {
+        scene.background = new THREE.Color(0x020306);
+        scene.fog = new THREE.FogExp2(0x020306, 0.062);
+    } else if (denseFog) {
+        scene.background = new THREE.Color(0x475569);
+        scene.fog = new THREE.FogExp2(0x475569, 0.095);
+    } else if (cfg.isSewers || cfg.sewerTheme) {
         scene.background = new THREE.Color(0x051f24);
         scene.fog = new THREE.FogExp2(0x062d34, 0.044);
     } else if (outdoorNow) {
         scene.background = new THREE.Color(0x090f1d);
         scene.fog = new THREE.FogExp2(0x0b1324, 0.026);
-    } else if (cfg.lightsOut) {
-        scene.background = new THREE.Color(0x020306);
-        scene.fog = new THREE.FogExp2(0x020306, 0.062);
+    } else if (currentFacilityTheme !== 'FACILITY') {
+        const theme = FACILITY_THEME_CONFIGS[currentFacilityTheme];
+        scene.background = new THREE.Color(theme.backgroundHex);
+        scene.fog = new THREE.FogExp2(theme.fogHex, theme.fogDensity);
     } else {
         scene.background = new THREE.Color(0x06090e);
         scene.fog = new THREE.FogExp2(0x06090e, 0.036);
@@ -315,6 +327,15 @@ function rebuildHoloMapGeometry() {
 function syncHoloMapBadge() {
     const btn = document.getElementById('hud-3dmap-btn');
     if (!btn) return;
+    if (isRunModifierActive('SIGNAL_JAM')) {
+        holoMapActive = false;
+        if (holoMapGroup) holoMapGroup.visible = false;
+        btn.disabled = true;
+        btn.textContent = '[M] SIGNAL JAMMED';
+        btn.className = 'w-full mt-1 px-1.5 py-0.5 rounded bg-slate-950/90 border border-fuchsia-500/35 text-[8px] font-mono-tech font-bold text-fuchsia-300 text-center uppercase tracking-wider cursor-not-allowed transition';
+        return;
+    }
+    btn.disabled = false;
     btn.textContent = holoMapActive ? '[M] 3D HOLO MAP: ACTIVE' : '[M] 3D HOLO MAP: OFF';
     btn.className = holoMapActive
         ? 'w-full mt-1 px-1.5 py-0.5 rounded bg-emerald-950/90 hover:bg-emerald-900/90 border border-emerald-400/60 text-[8px] font-mono-tech font-bold text-emerald-300 text-center uppercase tracking-wider cursor-pointer transition'
@@ -323,7 +344,8 @@ function syncHoloMapBadge() {
 
 function updateHoloMap3D(dt) {
     if (!holoMapGroup) return;
-    holoMapGroup.visible = holoMapActive && gameState.phase === 'PLAYING' && !gameState.beingTakenDown && !gameState.liftAnimating && !lockpickState.active;
+    const cfg = GAMEMODE_CONFIGS[selectedGamemode] || GAMEMODE_CONFIGS.STANDARD;
+    holoMapGroup.visible = holoMapActive && !cfg.realisticMode && gameState.phase === 'PLAYING' && !gameState.beingTakenDown && !gameState.liftAnimating && !lockpickState.active;
     if (!holoMapGroup.visible) return;
 
     const container = holoMapGroup.getObjectByName('holo-dynamic-layout');
@@ -380,6 +402,11 @@ function updateHoloMap3D(dt) {
 
 function toggleHoloMap3D() {
     if (gameState.phase !== 'PLAYING' || lockpickState.active || gameState.beingTakenDown || gameState.liftAnimating) return;
+    if ((GAMEMODE_CONFIGS[selectedGamemode] || {}).realisticMode) return;
+    if (isRunModifierActive('SIGNAL_JAM')) {
+        showPickupToast('SIGNAL JAMMED', 'Tactical maps are unavailable for this run');
+        return;
+    }
     holoMapActive = !holoMapActive;
     sound.playHoloToggle(holoMapActive);
     syncHoloMapBadge();

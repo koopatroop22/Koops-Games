@@ -13,10 +13,14 @@ let exitPosition = new THREE.Vector3();
 
 let doors = [];
 let lockers = [];
+let tableHideSpots = [];
 let pickups = [];
 let guards = [];
 let droppedWeapons = [];
 let securityCameras = [];
+let CCTV_TERMINALS = [];
+let cctvAccessUnlocked = false;
+const cctvState = { active: false, camera: null, selectedIndex: 0, yaw: 0, pitch: 0 };
 let watchtowers = [];
 let decoys = [];
 let drinkPickups = [];
@@ -68,7 +72,8 @@ const levelObjectivesState = {
     perks: {
         shadowStride: false,
         ductOverclock: false,
-        tacticalEdge: false
+        tacticalEdge: false,
+        cctvAccess: false
     },
     shieldCharges: 0,
     sideRoomsSwept: 0,
@@ -78,6 +83,8 @@ const levelObjectivesState = {
 
 const gameState = {
     phase: 'START',
+    subfloorIndex: 0,
+    floorElevation: 0,
     enemyWeapon: 'PISTOL',
     heldDrinkCan: null,
     drinkAnimation: null,
@@ -100,6 +107,7 @@ const gameState = {
     pitch: 0,
     noiseLevel: 0,
     maxDetection: 0,
+    damageTaken: 0,
     raidActive: false,
     raidTimer: 0,
     raidMaxTime: 10.0,
@@ -138,6 +146,8 @@ const gameState = {
     activeVentDuctId: null,
     ventDuctT: 0,
     ventTravelDir: 1,
+    ventCondition: 'STILL AIR',
+    ventMovingFast: false,
     ventTransitionTimer: 0,
     ventTransitionDuration: 0.52,
     ventTransitionMode: null,
@@ -151,6 +161,7 @@ const gameState = {
     nearestDoor: null,
     nearestLocker: null,
     nearestMainObjective: null,
+    nearestCctvTerminal: null,
     nearestTakedownGuard: null,
     nearestDroppedWeapon: null,
     activeLocker: null,
@@ -181,6 +192,8 @@ const gameState = {
     lastPointerX: 0,
     lastPointerY: 0,
     touchMoveForward: false,
+    touchSwimUp: false,
+    touchSwimDown: false,
     pointerLockSupported: true,
 
     activeThoughtGuardId: null,
@@ -210,6 +223,22 @@ function setCoopMessage(message, isError = false) {
     el.className = `mt-1 text-[9px] font-mono-tech ${isError ? 'text-rose-300' : 'text-emerald-300'}`;
 }
 
+function updateRunModifierUI() {
+    document.querySelectorAll('.run-modifier-btn').forEach((button) => {
+        const selected = isRunModifierActive(button.dataset.modifier);
+        button.classList.toggle('is-selected', selected);
+        button.setAttribute('aria-pressed', String(selected));
+        button.style.borderColor = selected ? '#38bdf8' : '';
+        button.style.backgroundColor = selected ? 'rgba(8, 47, 73, 0.6)' : '';
+    });
+
+    const summary = document.getElementById('run-modifier-summary');
+    if (summary) {
+        const labels = selectedRunModifiers.map((id) => RUN_MODIFIER_CONFIGS[id]?.label).filter(Boolean);
+        summary.textContent = labels.length ? labels.join(' + ') : 'NONE SELECTED';
+    }
+}
+
 function readCoopConfig() {
     const seedInput = document.getElementById('seed-input');
     const seed = (seedInput?.value || currentSeedString).trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 12) || 'SP-4821';
@@ -217,7 +246,8 @@ function readCoopConfig() {
         size: selectedMazeSize,
         seed,
         mode: selectedGamemode,
-        weapon: selectedEnemyWeapon
+        weapon: selectedEnemyWeapon,
+        modifiers: selectedRunModifiers.slice()
     };
 }
 
@@ -227,6 +257,9 @@ function applyCoopConfig(config) {
     selectedMazeSize = [11, 17, 23, 29].includes(Number(config.size)) ? Number(config.size) : 17;
     selectedGamemode = GAMEMODE_CONFIGS[config.mode] ? config.mode : 'STANDARD';
     selectedEnemyWeapon = ['PISTOL', 'ASSAULT_RIFLE', 'MINIGUN'].includes(config.weapon) ? config.weapon : 'PISTOL';
+    selectedRunModifiers = Array.isArray(config.modifiers)
+        ? Array.from(new Set(config.modifiers.filter(id => RUN_MODIFIER_CONFIGS[id])))
+        : [];
     currentSeedString = String(config.seed || 'SP-4821').slice(0, 12);
 
     document.querySelectorAll('.size-opt-btn').forEach((btn) => {
@@ -238,6 +271,7 @@ function applyCoopConfig(config) {
     document.querySelectorAll('.weapon-opt-btn').forEach((btn) => {
         btn.classList.toggle('is-selected', btn.dataset.weapon === selectedEnemyWeapon);
     });
+    updateRunModifierUI();
 
     const seedInput = document.getElementById('seed-input');
     if (seedInput) seedInput.value = currentSeedString;
@@ -336,7 +370,9 @@ function updateCoopRemoteActor(dt = 1 / 60) {
         coopRemoteActor.add(body, head);
         levelGroup.add(coopRemoteActor);
     }
-    const targetY = coopRemotePlayer.state === 'downed' ? 0.35 : 0;
+    const remoteEyeY = Number(coopRemotePlayer.y);
+    const targetY = Math.max(0, (Number.isFinite(remoteEyeY) ? remoteEyeY : 1.72) - 1.72) +
+        (coopRemotePlayer.state === 'downed' ? 0.35 : 0);
     const targetYaw = Number(coopRemotePlayer.yaw) || 0;
     const targetRotationX = coopRemotePlayer.state === 'downed' ? -Math.PI / 2 : 0;
     if (isNewActor) {
@@ -356,7 +392,11 @@ function updateCoopRemoteActor(dt = 1 / 60) {
     const mateDown = coopRemotePlayer.state === 'downed' && gameState.phase === 'PLAYING';
     alert?.classList.toggle('hidden', !mateDown);
     if (mateDown && alertText) {
-        const distance = Math.hypot(camera.position.x - coopRemotePlayer.x, camera.position.z - coopRemotePlayer.z);
+        const distance = camera.position.distanceTo(new THREE.Vector3(
+            coopRemotePlayer.x,
+            Number.isFinite(remoteEyeY) ? remoteEyeY : 1.72,
+            coopRemotePlayer.z
+        ));
         alertText.textContent = distance <= COOP_REVIVE_RADIUS ? '[E] REVIVE YOUR TEAMMATE' : 'TEAMMATE DOWN // MOVE CLOSER';
     }
 }
@@ -396,7 +436,7 @@ function applyCoopRoomSnapshot(event) {
     const teammateRequest = mateUid ? coopRoomSnapshot.requests?.[mateUid] : null;
     if (isCoopRoomActive() && gameState.phase === 'COOP_DOWNED' && teammateRequest?.targetUid === coopCurrentUid && mateUid) {
         const mate = coopRoomSnapshot.players?.[mateUid];
-        if (mate && Math.hypot(camera.position.x - mate.x, camera.position.z - mate.z) <= COOP_REVIVE_RADIUS) {
+        if (mate && camera.position.distanceTo(new THREE.Vector3(mate.x, Number(mate.y) || 1.72, mate.z)) <= COOP_REVIVE_RADIUS) {
             completeCoopRevive();
         }
     } else if (ownRequest && coopRoomSnapshot.players?.[ownRequest.targetUid]?.state === 'active') {
@@ -430,6 +470,8 @@ function failCoopMission(reason) {
     gameState.phase = 'COOP_FAILED';
     gameState.isSprinting = false;
     gameState.touchMoveForward = false;
+    gameState.touchSwimUp = false;
+    gameState.touchSwimDown = false;
     safeExitPointerLock();
     document.getElementById('hud').classList.add('hidden');
     const screen = document.getElementById('death-screen');
@@ -463,7 +505,7 @@ function completeCoopRevive() {
         sewerOxygen = Math.max(sewerOxygen, SEWER_OXYGEN_MAX * 0.5);
         sewerAirDamageTimer = 0;
     }
-    camera.position.y = gameState.cameraHeight;
+    camera.position.y = gameState.floorElevation + gameState.cameraHeight;
     camera.rotation.set(gameState.pitch, gameState.yaw, 0);
     document.getElementById('death-screen').style.opacity = '0';
     document.getElementById('death-screen').style.pointerEvents = 'none';
@@ -479,7 +521,11 @@ function completeCoopRevive() {
 
 function tryReviveCoopMate() {
     if (!isCoopRoomActive() || coopRemotePlayer?.state !== 'downed') return false;
-    const distance = Math.hypot(camera.position.x - coopRemotePlayer.x, camera.position.z - coopRemotePlayer.z);
+    const distance = camera.position.distanceTo(new THREE.Vector3(
+        coopRemotePlayer.x,
+        Number(coopRemotePlayer.y) || 1.72,
+        coopRemotePlayer.z
+    ));
     if (distance > COOP_REVIVE_RADIUS) {
         showPickupToast('REVIVE OUT OF RANGE', 'Move closer to your downed teammate');
         return true;
@@ -492,7 +538,8 @@ function tryReviveCoopMate() {
 
 function isCoopMateAtExtraction() {
     if (!isCoopRoomActive() || !coopRemotePlayer || coopRemotePlayer.state === 'downed' || coopRemotePlayer.connected === false) return false;
-    return Math.hypot(coopRemotePlayer.x - exitPosition.x, coopRemotePlayer.z - exitPosition.z) < 3.5;
+    const mateFloorY = (Number(coopRemotePlayer.y) || 1.72) - 1.72;
+    return Math.hypot(coopRemotePlayer.x - exitPosition.x, coopRemotePlayer.z - exitPosition.z, mateFloorY - exitPosition.y) < 3.5;
 }
 
 function publishCoopPlayerState(dt) {
@@ -540,7 +587,8 @@ function initLevelObjectives() {
     levelObjectivesState.perks = {
         shadowStride: false,
         ductOverclock: false,
-        tacticalEdge: false
+        tacticalEdge: false,
+        cctvAccess: Boolean(cctvAccessUnlocked)
     };
 
     levelObjectivesState.objectives = [
@@ -573,8 +621,22 @@ function initLevelObjectives() {
             current: 0,
             target: 1,
             completed: false
+        },
+        {
+            id: 'cctv_access',
+            title: 'SECURITY UPLINK',
+            desc: cctvAccessUnlocked ? 'CCTV feeds are already linked for this run' : 'Activate the marked relay terminal in a side room',
+            perkName: 'PERK // CCTV ACCESS',
+            perkEffect: 'Unlocks live security feeds [K]; cycle cameras with [A]/[D]',
+            current: cctvAccessUnlocked ? 1 : 0,
+            target: 1,
+            completed: Boolean(cctvAccessUnlocked)
         }
     ];
+
+    if (!CCTV_TERMINALS.length && !cctvAccessUnlocked) {
+        levelObjectivesState.objectives.pop();
+    }
 
     if (isSewersLevel) {
         levelObjectivesState.objectives = [{
@@ -613,6 +675,7 @@ function activateMainObjectiveNode(node, syncOnline = true) {
         window.ShadowProtocolOnline?.completeObjective(MAIN_OBJECTIVE_NODES.indexOf(node)).catch((error) => setCoopMessage(error.message, true));
     }
     levelObjectivesState.mainCompleted = MAIN_OBJECTIVE_NODES.filter(n => n.completed).length;
+    recordAchievementEvent('objective');
 
     if (node.ledMesh) {
         node.ledMesh.material.color.setHex(0x10b981);
@@ -656,6 +719,7 @@ function activateMainObjectiveNode(node, syncOnline = true) {
 function grantLevelPerk(perkKey) {
     if (levelObjectivesState.perks[perkKey]) return;
     levelObjectivesState.perks[perkKey] = true;
+    const cfg = GAMEMODE_CONFIGS[selectedGamemode] || GAMEMODE_CONFIGS.STANDARD;
 
     if (perkKey === 'shadowStride') {
         gameState.maxStamina += 25;
@@ -666,14 +730,16 @@ function grantLevelPerk(perkKey) {
             '+22% move/crouch speed, -25% footstep noise & +25 max stamina!'
         );
     } else if (perkKey === 'ductOverclock') {
-        gameState.stunAmmo = Math.min(gameState.maxStunAmmo, gameState.stunAmmo + 2);
+        if (!cfg.noCombat) gameState.stunAmmo = Math.min(gameState.maxStunAmmo, gameState.stunAmmo + 2);
         gameState.decoysAvailable = Math.min(gameState.maxDecoys, gameState.decoysAvailable + 1);
         syncStunPistolUI();
         updateDecoyUI();
         sound.playPerkUnlockedChord();
         showPickupToast(
             'PERK UNLOCKED // DUCT OVERCLOCK',
-            '+35% vent crawl speed, halved vent cam rate, +2 Stun & +1 Decoy!'
+            cfg.noCombat
+                ? '+35% vent crawl speed, halved vent cam rate & +1 Decoy!'
+                : '+35% vent crawl speed, halved vent cam rate, +2 Stun & +1 Decoy!'
         );
     } else if (perkKey === 'tacticalEdge') {
         gameState.maxHp += 25;
@@ -686,6 +752,12 @@ function grantLevelPerk(perkKey) {
         showPickupToast(
             'PERK UNLOCKED // TACTICAL EDGE',
             '+25 HP, 1-Hit Shield buffer & -30% decoy recharge cooldown!'
+        );
+    } else if (perkKey === 'cctvAccess') {
+        cctvAccessUnlocked = true;
+        showPickupToast(
+            'PERK UNLOCKED // CCTV ACCESS',
+            'Security feeds online. Press [K] to view cameras and [A]/[D] to switch feeds.'
         );
     }
 
@@ -706,8 +778,11 @@ function advanceOptionalObjective(objId, amount = 1) {
             grantLevelPerk('shadowStride');
         } else if (objId === 'sub_vent_recon') {
             grantLevelPerk('ductOverclock');
+            recordAchievementEvent('vent-route');
         } else if (objId === 'tactical_edge_op') {
             grantLevelPerk('tacticalEdge');
+        } else if (objId === 'cctv_access') {
+            grantLevelPerk('cctvAccess');
         }
     }
     renderObjectivesHUD();
@@ -781,6 +856,9 @@ function renderObjectivesHUD() {
         }
         if (levelObjectivesState.perks.tacticalEdge) {
             tags.push('<span class="px-1.5 py-0.5 rounded bg-amber-950/90 text-amber-200 border border-amber-400/40 font-bold">TACTICAL EDGE</span>');
+        }
+        if (levelObjectivesState.perks.cctvAccess) {
+            tags.push('<span class="px-1.5 py-0.5 rounded bg-cyan-950/90 text-cyan-200 border border-cyan-400/40 font-bold">CCTV ACCESS</span>');
         }
         if (tags.length === 0) {
             perksStrip.innerHTML = '<span class="italic text-slate-500">No optional perks active yet — complete optional tasks for level perks.</span>';
