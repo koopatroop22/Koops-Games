@@ -90,11 +90,16 @@ async function joinRoom(name, inputCode) {
     if (existingRoom.status !== 'waiting') throw new Error(`This room is ${existingRoom.status || 'unavailable'} and cannot be joined.`);
     if (existingRoom.hostUid === uid) throw new Error('You cannot join your own room from the same signed-in session.');
     if (existingRoom.guestUid) throw new Error('This room already has an opponent. Ask the host to create another room.');
+    let transactionAttempts = 0;
     const result = await runTransaction(roomRef(code), room => {
-      if (!room || room.status !== 'waiting' || room.hostUid === uid || room.guestUid) return;
-      room.guestUid = uid; room.guestName = guestName; room.status = 'playing';
-      room.currentTurnUid = room.hostUid; room.updatedAt = Date.now();
-      return room;
+      transactionAttempts++;
+      // get() does not always prime the SDK's transaction cache; seed only the
+      // first null callback from the prefetched room, then trust retries.
+      const currentRoom = room || (transactionAttempts === 1 ? existingRoom : null);
+      if (!currentRoom || currentRoom.status !== 'waiting' || currentRoom.hostUid === uid || currentRoom.guestUid) return;
+      currentRoom.guestUid = uid; currentRoom.guestName = guestName; currentRoom.status = 'playing';
+      currentRoom.currentTurnUid = currentRoom.hostUid; currentRoom.updatedAt = Date.now();
+      return currentRoom;
     }, { applyLocally: false });
     if (!result.committed) throw new Error('Room changed while joining. The host may have closed it or another player joined first.');
     lastSeenMoveCount = Number(result.snapshot.val()?.moveCount || 0);
