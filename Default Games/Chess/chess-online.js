@@ -1,4 +1,4 @@
-import { onValue, ref, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
+import { get, onValue, ref, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 import { onAuthStateChanged, signInAnonymously } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { auth, firebaseReady, realtimeDb } from '../../firebase.js';
 
@@ -84,13 +84,19 @@ async function joinRoom(name, inputCode) {
     const code = String(inputCode || '').toUpperCase().replace(/[^A-Z2-9]/g, '');
     if (!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/.test(code)) throw new Error('Enter a valid 8-character room code.');
     const guestName = normalizeName(name);
+    const existingSnapshot = await get(roomRef(code));
+    if (!existingSnapshot.exists()) throw new Error('Room not found. Check the 8-character code and try again.');
+    const existingRoom = existingSnapshot.val();
+    if (existingRoom.status !== 'waiting') throw new Error(`This room is ${existingRoom.status || 'unavailable'} and cannot be joined.`);
+    if (existingRoom.hostUid === uid) throw new Error('You cannot join your own room from the same signed-in session.');
+    if (existingRoom.guestUid) throw new Error('This room already has an opponent. Ask the host to create another room.');
     const result = await runTransaction(roomRef(code), room => {
       if (!room || room.status !== 'waiting' || room.hostUid === uid || room.guestUid) return;
       room.guestUid = uid; room.guestName = guestName; room.status = 'playing';
       room.currentTurnUid = room.hostUid; room.updatedAt = Date.now();
       return room;
     }, { applyLocally: false });
-    if (!result.committed) throw new Error('Room unavailable. Check the code or ask for a new room.');
+    if (!result.committed) throw new Error('Room changed while joining. The host may have closed it or another player joined first.');
     lastSeenMoveCount = Number(result.snapshot.val()?.moveCount || 0);
     currentTurnUid = result.snapshot.val()?.currentTurnUid || null;
     roomIsPlaying = true;
