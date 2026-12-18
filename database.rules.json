@@ -571,6 +571,33 @@
         "$other": { ".validate": false }
       }
     },
+    "chessRooms": {
+      "$roomCode": {
+        ".read": "auth !== null && (!data.exists() || data.child('status').val() === 'waiting' || auth.uid === data.child('hostUid').val() || auth.uid === data.child('guestUid').val())",
+        ".write": "auth !== null && $roomCode.matches(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/) && ((!data.exists() && newData.child('hostUid').val() === auth.uid && newData.child('status').val() === 'waiting' && newData.child('currentTurnUid').val() === auth.uid && newData.child('moveCount').val() === 0 && (newData.child('variant').val() === 'STANDARD' || newData.child('variant').val() === 'ATOMIC')) || (data.exists() && data.child('status').val() === 'waiting' && !data.child('guestUid').exists() && auth.uid !== data.child('hostUid').val() && newData.child('hostUid').val() === data.child('hostUid').val() && newData.child('variant').val() === data.child('variant').val() && newData.child('guestUid').val() === auth.uid && newData.child('status').val() === 'playing' && newData.child('currentTurnUid').val() === data.child('hostUid').val() && newData.child('moveCount').val() === data.child('moveCount').val()) || (data.exists() && data.child('status').val() === 'playing' && data.child('currentTurnUid').val() === auth.uid && newData.child('hostUid').val() === data.child('hostUid').val() && newData.child('guestUid').val() === data.child('guestUid').val() && newData.child('variant').val() === data.child('variant').val() && newData.child('moveCount').val() === data.child('moveCount').val() + 1 && newData.child('moves').child(data.child('moveCount').val() + '').child('uid').val() === auth.uid && ((auth.uid === data.child('hostUid').val() && newData.child('currentTurnUid').val() === data.child('guestUid').val()) || (auth.uid === data.child('guestUid').val() && newData.child('currentTurnUid').val() === data.child('hostUid').val()))))",
+        ".validate": "newData.hasChildren(['hostUid','hostName','variant','status','currentTurnUid','moveCount','createdAt','updatedAt']) && newData.child('hostUid').isString() && newData.child('hostName').isString() && newData.child('hostName').val().length > 0 && newData.child('hostName').val().length <= 20 && (newData.child('variant').val() === 'STANDARD' || newData.child('variant').val() === 'ATOMIC') && newData.child('status').isString() && (newData.child('status').val() === 'waiting' || newData.child('status').val() === 'playing') && newData.child('currentTurnUid').isString() && newData.child('moveCount').isNumber() && newData.child('moveCount').val() >= 0 && newData.child('moveCount').val() <= 500 && newData.child('createdAt').isNumber() && newData.child('updatedAt').isNumber() && ((newData.child('status').val() === 'waiting' && newData.child('moveCount').val() === 0 && !newData.child('guestUid').exists() && !newData.child('guestName').exists()) || (newData.child('status').val() === 'playing' && newData.child('guestUid').isString() && newData.child('guestName').isString() && newData.child('guestName').val().length > 0 && newData.child('guestName').val().length <= 20))",
+        "hostUid": { ".validate": "newData.isString()" },
+        "hostName": { ".validate": "newData.isString()" },
+        "variant": { ".validate": "newData.isString() && (newData.val() === 'STANDARD' || newData.val() === 'ATOMIC')" },
+        "guestUid": { ".validate": "newData.isString()" },
+        "guestName": { ".validate": "newData.isString()" },
+        "status": { ".validate": "newData.isString()" },
+        "currentTurnUid": { ".validate": "newData.isString()" },
+        "moveCount": { ".validate": "newData.isNumber()" },
+        "createdAt": { ".validate": "newData.isNumber()" },
+        "updatedAt": { ".validate": "newData.isNumber()" },
+        "moves": {
+          "$moveIndex": {
+            ".validate": "newData.hasChildren(['uid','uci','createdAt']) && newData.child('uid').isString() && newData.child('uci').isString() && newData.child('uci').val().matches(/^[a-h][1-8][a-h][1-8][qrbn]?$/) && newData.child('createdAt').isNumber()",
+            "uid": { ".validate": "newData.isString()" },
+            "uci": { ".validate": "newData.isString()" },
+            "createdAt": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    },
     "communityLobbies": {
       ".read": "auth !== null",
       "$lobbyId": {

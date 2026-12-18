@@ -1860,32 +1860,61 @@
         const sideSteps = BOARD_TILES.length / 4;
         const tSize = getTileSizeForMode();
 
-        // Add scenic river channel cutting across the board in Extended mode
+        // Add smooth rolling terrain & winding river in Extended mode
         if (activeGameMode === "extended") {
+          // Smooth, irregular rolling terrain base
+          const tGeo = new THREE.PlaneGeometry(BOARD_SIZE + 5, BOARD_SIZE + 5, 48, 48);
+          tGeo.rotateX(-Math.PI / 2);
+          const posAttr = tGeo.attributes.position;
+          for (let i = 0; i < posAttr.count; i++) {
+            const vx = posAttr.getX(i);
+            const vz = posAttr.getZ(i);
+            const distFromEdge = Math.min(
+              Math.abs(Math.abs(vx) - BOARD_SIZE * 0.5),
+              Math.abs(Math.abs(vz) - BOARD_SIZE * 0.5)
+            );
+            const edgeFade = Math.min(1, distFromEdge / 4.5);
+            const h =
+              (Math.sin(vx * 0.22 + 0.6) * Math.cos(vz * 0.19 - 0.4) * 0.45 +
+                Math.sin(vx * 0.41 - vz * 0.33) * 0.22 +
+                Math.cos(vx * 0.12 + vz * 0.15) * 0.3) *
+              edgeFade;
+            posAttr.setY(i, Math.max(-0.08, h));
+          }
+          tGeo.computeVertexNormals();
+          const terrainMesh = new THREE.Mesh(
+            tGeo,
+            new THREE.MeshStandardMaterial({
+              color: 0x265c42,
+              roughness: 0.88,
+              metalness: 0.03
+            })
+          );
+          terrainMesh.position.y = 0.02;
+          terrainMesh.receiveShadow = true;
+          terrainGroup.add(terrainMesh);
+
+          // Smooth winding river using CatmullRomCurve3
           const riverMat = new THREE.MeshStandardMaterial({
             color: 0x0ea5e9,
             emissive: 0x0369a1,
-            emissiveIntensity: 0.22,
-            roughness: 0.15,
+            emissiveIntensity: 0.24,
+            roughness: 0.14,
             metalness: 0.25,
             transparent: true,
             opacity: 0.86
           });
-          const riverMain = new THREE.Mesh(
-            new THREE.BoxGeometry(BOARD_SIZE + 1.5, 0.08, 3.2),
-            riverMat
-          );
-          riverMain.position.set(0, 0.05, 4.5);
-          riverMain.rotation.y = 0.28;
-          terrainGroup.add(riverMain);
-
-          const riverBranch = new THREE.Mesh(
-            new THREE.BoxGeometry(2.6, 0.08, BOARD_SIZE + 1.2),
-            riverMat
-          );
-          riverBranch.position.set(-5.5, 0.05, 0);
-          riverBranch.rotation.y = -0.18;
-          terrainGroup.add(riverBranch);
+          const riverCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-BOARD_SIZE * 0.55, 0.06, 6.5),
+            new THREE.Vector3(-8.5, 0.06, 3.2),
+            new THREE.Vector3(-1.5, 0.06, 5.4),
+            new THREE.Vector3(6.5, 0.06, 2.8),
+            new THREE.Vector3(BOARD_SIZE * 0.55, 0.06, 5.0)
+          ]);
+          const riverGeo = new THREE.TubeGeometry(riverCurve, 40, 1.35, 8, false);
+          riverGeo.scale(1, 0.06, 1);
+          const riverMesh = new THREE.Mesh(riverGeo, riverMat);
+          terrainGroup.add(riverMesh);
         }
 
         BOARD_TILES.forEach((tile) => {
@@ -1921,17 +1950,29 @@
           boardGroup.add(mesh);
           tileMeshes.push(mesh);
 
-          // 3D Terrain features for Extended mode (hills, bridges, river crossings)
+          // 3D Terrain features for Extended mode (smooth irregular hills, bridges, river crossings)
           if (tile.terrain === "hill" && pos.y > 0.2) {
-            const hillHeight = pos.y - 0.1;
-            const hillGeo = new THREE.CylinderGeometry(w * 0.52, w * 0.72, hillHeight, 8);
+            const hillHeight = pos.y - 0.08;
+            const hillGeo = new THREE.SphereGeometry(w * 0.85, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.5);
+            const hPos = hillGeo.attributes.position;
+            const seed = tile.id * 1.37;
+            for (let i = 0; i < hPos.count; i++) {
+              const hx = hPos.getX(i);
+              const hy = hPos.getY(i);
+              const hz = hPos.getZ(i);
+              const ripple = 1 + 0.16 * Math.sin(hx * 2.1 + seed) * Math.cos(hz * 1.9 - seed);
+              hPos.setX(i, hx * ripple);
+              hPos.setZ(i, hz * (1 + 0.14 * Math.cos(hx * 1.7 - seed)));
+              hPos.setY(i, (hy / (w * 0.85)) * hillHeight);
+            }
+            hillGeo.computeVertexNormals();
             const hillMat = new THREE.MeshStandardMaterial({
               color: 0x2d6a4f,
-              roughness: 0.85,
-              metalness: 0.04
+              roughness: 0.88,
+              metalness: 0.03
             });
             const hillMesh = new THREE.Mesh(hillGeo, hillMat);
-            hillMesh.position.set(pos.x, hillHeight * 0.5, pos.z);
+            hillMesh.position.set(pos.x, 0.04, pos.z);
             hillMesh.receiveShadow = true;
             hillMesh.castShadow = true;
             terrainGroup.add(hillMesh);

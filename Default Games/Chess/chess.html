@@ -281,6 +281,14 @@
                         <span id="captured-by-white" class="tracking-wider text-amber-100 min-h-[20px]">—</span>
                     </div>
                 </div>
+                <div id="crazyhouse-pocket" class="hidden mt-2.5 pt-2 border-t border-slate-800">
+                    <div class="text-[10px] font-semibold uppercase tracking-wider text-emerald-300/90 mb-1.5">Crazyhouse Pocket (Click to Drop)</div>
+                    <div id="crazyhouse-pocket-buttons" class="flex flex-wrap gap-1.5"></div>
+                </div>
+                <div id="three-check-counter" class="hidden mt-2.5 pt-2 border-t border-slate-800 flex items-center justify-between text-xs font-mono-chess">
+                    <span class="text-cyan-300">3-CHECK:</span>
+                    <span id="three-check-score" class="text-white">W 0/3 · B 0/3</span>
+                </div>
                 <div id="selection-hint" class="mt-2.5 pt-2 border-t border-slate-800 text-[11px] text-slate-400 font-mono-chess">
                     Click a piece to preview legal moves · Drag to orbit
                 </div>
@@ -318,6 +326,18 @@
             </p>
 
             <div class="mt-4">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/90 mb-2">Game Variant</label>
+                <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+                    <button id="opt-var-STANDARD" onclick="chooseSetupVariant('STANDARD')" class="chess-btn chess-btn-active rounded-lg py-2 px-1 text-[11px] font-semibold">CLASSIC</button>
+                    <button id="opt-var-ATOMIC" onclick="chooseSetupVariant('ATOMIC')" class="chess-btn rounded-lg py-2 px-1 text-[11px] font-semibold">ATOMIC</button>
+                    <button id="opt-var-CRAZYHOUSE" onclick="chooseSetupVariant('CRAZYHOUSE')" class="chess-btn rounded-lg py-2 px-1 text-[11px] font-semibold">CRAZY</button>
+                    <button id="opt-var-KOTH" onclick="chooseSetupVariant('KOTH')" class="chess-btn rounded-lg py-2 px-1 text-[11px] font-semibold">KOTH</button>
+                    <button id="opt-var-THREE_CHECK" onclick="chooseSetupVariant('THREE_CHECK')" class="chess-btn rounded-lg py-2 px-1 text-[11px] font-semibold">3-CHECK</button>
+                </div>
+                <div id="variant-desc" class="text-[11px] text-amber-200/80 mt-1.5">Standard FIDE chess rules</div>
+            </div>
+
+            <div class="mt-4">
                 <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/90 mb-2">Opponent Mode</label>
                 <div class="grid grid-cols-2 gap-2">
                     <button id="opt-mode-bot" onclick="chooseSetupMode('BOT')" class="chess-btn chess-btn-active rounded-xl p-3 text-left">
@@ -348,6 +368,12 @@
                         <button id="opt-side-b" onclick="choosePlayerSide('b')" class="chess-btn rounded-lg py-2 text-xs font-semibold">♚ BLACK</button>
                     </div>
                 </div>
+            </div>
+            <div class="mt-4 rounded-xl border border-cyan-400/30 bg-cyan-950/20 p-3 space-y-2">
+                <div class="text-xs font-semibold uppercase tracking-wider text-cyan-200">Online match</div>
+                <div class="flex gap-2"><input id="online-name" maxlength="20" placeholder="Your name" class="min-w-0 flex-1 rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" /><input id="online-code" maxlength="8" placeholder="ROOM CODE" class="w-28 rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs uppercase text-white" /></div>
+                <div class="flex gap-2"><button onclick="createChessRoom()" class="chess-btn flex-1 rounded-lg py-2 text-xs font-bold">CREATE ROOM</button><button onclick="joinChessRoom()" class="chess-btn flex-1 rounded-lg py-2 text-xs font-bold">JOIN ROOM</button></div>
+                <div id="online-status" class="text-[10px] text-cyan-100" aria-live="polite">Online rooms use your selected Classic or Atomic variant.</div>
             </div>
             <div id="engine-status" class="mt-3 text-[10px] font-mono-chess text-emerald-300">Loading Stockfish engine…</div>
 
@@ -460,7 +486,12 @@
                 castling: { wK: true, wQ: true, bK: true, bQ: true },
                 enPassant: null, // { r, c } target square for en passant capture
                 halfmoveClock: 0,
-                fullmoveNumber: 1
+                fullmoveNumber: 1,
+                pockets: {
+                    w: { p: 0, n: 0, b: 0, r: 0, q: 0 },
+                    b: { p: 0, n: 0, b: 0, r: 0, q: 0 }
+                },
+                checksGiven: { w: 0, b: 0 }
             };
         }
 
@@ -471,7 +502,12 @@
                 castling: { ...state.castling },
                 enPassant: state.enPassant ? { ...state.enPassant } : null,
                 halfmoveClock: state.halfmoveClock,
-                fullmoveNumber: state.fullmoveNumber
+                fullmoveNumber: state.fullmoveNumber,
+                pockets: state.pockets ? {
+                    w: { ...state.pockets.w },
+                    b: { ...state.pockets.b }
+                } : { w: { p: 0, n: 0, b: 0, r: 0, q: 0 }, b: { p: 0, n: 0, b: 0, r: 0, q: 0 } },
+                checksGiven: state.checksGiven ? { ...state.checksGiven } : { w: 0, b: 0 }
             };
         }
 
@@ -663,7 +699,7 @@
                                 const dest = board[nr][nc];
                                 if (!dest) {
                                     moves.push({ from: { r, c }, to: { r: nr, c: nc }, piece: 'k' });
-                                } else if (dest.color === enemy) {
+                                } else if (dest.color === enemy && app.variant !== 'ATOMIC') {
                                     moves.push({ from: { r, c }, to: { r: nr, c: nc }, piece: 'k', captured: dest });
                                 }
                             }
@@ -733,11 +769,50 @@
                 }
             }
 
+            // Crazyhouse pocket drops
+            if (app.variant === 'CRAZYHOUSE' && state.pockets && state.pockets[color]) {
+                const pocket = state.pockets[color];
+                for (const dropType of ['q', 'r', 'b', 'n', 'p']) {
+                    if (!pocket[dropType] || pocket[dropType] <= 0) continue;
+                    for (let r = 0; r < 8; r++) {
+                        if (dropType === 'p' && (r === 0 || r === 7)) continue;
+                        for (let c = 0; c < 8; c++) {
+                            if (!board[r][c]) {
+                                moves.push({
+                                    isDrop: true,
+                                    dropType,
+                                    piece: dropType,
+                                    from: null,
+                                    to: { r, c }
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+
             return moves;
         }
 
         function applyMoveToState(state, move) {
             const next = cloneGameState(state);
+
+            if (move.isDrop) {
+                const color = next.turn;
+                next.board[move.to.r][move.to.c] = { type: move.dropType, color };
+                if (next.pockets && next.pockets[color]) {
+                    next.pockets[color][move.dropType] = Math.max(0, (next.pockets[color][move.dropType] || 0) - 1);
+                }
+                next.enPassant = null;
+                next.halfmoveClock = move.dropType === 'p' ? 0 : next.halfmoveClock + 1;
+                if (color === 'b') next.fullmoveNumber++;
+                next.turn = color === 'w' ? 'b' : 'w';
+                if (app.variant === 'THREE_CHECK' && isKingInCheck(next.board, next.turn)) {
+                    next.checksGiven[color] = (next.checksGiven[color] || 0) + 1;
+                }
+                return next;
+            }
+
             const movingPiece = next.board[move.from.r][move.from.c];
             const color = movingPiece.color;
 
@@ -793,15 +868,54 @@
             }
 
             next.turn = color === 'w' ? 'b' : 'w';
+
+            // Crazyhouse: add captured piece to capturing player's pocket
+            if (app.variant === 'CRAZYHOUSE' && (move.captured || move.enPassantCapture)) {
+                const capType = move.enPassantCapture ? 'p' : move.captured.type;
+                if (capType && capType !== 'k') {
+                    next.pockets[color][capType] = (next.pockets[color][capType] || 0) + 1;
+                }
+            }
+
+            // Atomic: captures explode 3x3 around destination, destroying all non-pawns and the capturing piece
+            if (app.variant === 'ATOMIC' && (move.captured || move.enPassantCapture)) {
+                next.board[move.to.r][move.to.c] = null;
+                for (let dr = -1; dr <= 1; dr++) {
+                    for (let dc = -1; dc <= 1; dc++) {
+                        if (dr === 0 && dc === 0) continue;
+                        const er = move.to.r + dr;
+                        const ec = move.to.c + dc;
+                        if (!inBounds(er, ec)) continue;
+                        const neighbor = next.board[er][ec];
+                        if (neighbor && neighbor.type !== 'p') {
+                            next.board[er][ec] = null;
+                        }
+                    }
+                }
+            }
+
+            // Three-Check: count checks delivered
+            if (app.variant === 'THREE_CHECK' && isKingInCheck(next.board, next.turn)) {
+                next.checksGiven[color] = (next.checksGiven[color] || 0) + 1;
+            }
+
             return next;
         }
 
         function getLegalMoves(state, color = state.turn) {
             const pseudo = generatePseudoLegalMoves(state, color);
+            const enemy = color === 'w' ? 'b' : 'w';
             const legal = [];
             for (const m of pseudo) {
                 const candidate = applyMoveToState(state, m);
-                if (!isKingInCheck(candidate.board, color)) {
+                if (app.variant === 'ATOMIC') {
+                    const ownKing = findKing(candidate.board, color);
+                    if (!ownKing) continue;
+                    const enemyKing = findKing(candidate.board, enemy);
+                    if (!enemyKing || !isKingInCheck(candidate.board, color)) {
+                        legal.push(m);
+                    }
+                } else if (!isKingInCheck(candidate.board, color)) {
                     legal.push(m);
                 }
             }
@@ -809,6 +923,10 @@
         }
 
         function formatAlgebraic(stateBefore, move) {
+            if (move.isDrop) {
+                const destCoord = `${FILES[move.to.c]}${8 - move.to.r}`;
+                return `${move.dropType === 'p' ? '' : move.dropType.toUpperCase()}@${destCoord}`;
+            }
             if (move.castle === 'K') return 'O-O';
             if (move.castle === 'Q') return 'O-O-O';
 
@@ -1168,8 +1286,18 @@
         // =====================================================================
         // APPLICATION STATE & THREE.JS SCENE
         // =====================================================================
+        const VARIANTS = {
+            STANDARD: { id: 'STANDARD', name: 'CLASSIC', desc: 'Standard FIDE chess rules' },
+            ATOMIC: { id: 'ATOMIC', name: 'ATOMIC', desc: 'Captures explode 3×3! Kings cannot capture.' },
+            CRAZYHOUSE: { id: 'CRAZYHOUSE', name: 'CRAZYHOUSE', desc: 'Drop captured pieces back onto the board!' },
+            KOTH: { id: 'KOTH', name: 'KING OF THE HILL', desc: 'Reach the 4 center squares with your King to win!' },
+            THREE_CHECK: { id: 'THREE_CHECK', name: '3-CHECK', desc: 'Deliver 3 checks to win the match!' }
+        };
+
         const app = {
             setupMode: 'BOT',
+            setupVariant: 'STANDARD',
+            variant: 'STANDARD',
             botLevel: 2,
             playerSide: 'w',
             gameMode: 'BOT',
@@ -1179,6 +1307,7 @@
             gameState: createInitialBoard(),
             historyStack: [], // { state, san, move }
             selectedSquare: null, // { r, c }
+            selectedDropPiece: null, // 'p' | 'n' | 'b' | 'r' | 'q' for Crazyhouse
             legalForSelected: [],
             isAnimatingMove: false,
             isGameOver: false,
@@ -1204,6 +1333,68 @@
         let pieceMeshMap = new Map(); // key "r,c" -> THREE.Group
 
         let activePieceAnim = null; // { group, startPos, endPos, arcHeight, progress, duration, onComplete }
+        let activeFx = []; // 3D particle/shockwave animations
+        let fxShake = 0; // Camera shake intensity
+
+        function spawnShockwaveRing(r, c, colorHex, maxScale = 2.4, duration = 0.55) {
+            if (!scene) return;
+            const pos = squareToWorld(r, c, 0.06);
+            const geo = new THREE.RingGeometry(0.28, 0.44, 32);
+            const mat = new THREE.MeshBasicMaterial({
+                color: colorHex,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.92
+            });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.rotation.x = -Math.PI / 2;
+            mesh.position.copy(pos);
+            scene.add(mesh);
+            activeFx.push({
+                type: 'ring',
+                mesh,
+                age: 0,
+                duration,
+                maxScale
+            });
+        }
+
+        function spawnAtomicExplosion(r, c) {
+            if (!scene) return;
+            const center = squareToWorld(r, c, 0.35);
+            spawnShockwaveRing(r, c, 0xff6b1a, 3.6, 0.62);
+            spawnShockwaveRing(r, c, 0xfacc15, 2.5, 0.42);
+            fxShake = 0.22;
+
+            const colors = [0xff4500, 0xff8c00, 0xfacc15, 0xef4444, 0xffffff];
+            const pGeo = new THREE.SphereGeometry(0.11, 8, 8);
+            for (let i = 0; i < 28; i++) {
+                const mat = new THREE.MeshBasicMaterial({
+                    color: colors[i % colors.length],
+                    transparent: true,
+                    opacity: 1
+                });
+                const p = new THREE.Mesh(pGeo, mat);
+                p.position.copy(center);
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 1.6 + Math.random() * 3.4;
+                const vy = 2.2 + Math.random() * 3.6;
+                scene.add(p);
+                activeFx.push({
+                    type: 'particle',
+                    mesh: p,
+                    vx: Math.cos(angle) * speed,
+                    vy,
+                    vz: Math.sin(angle) * speed,
+                    age: 0,
+                    duration: 0.55 + Math.random() * 0.35
+                });
+            }
+        }
+
+        function spawnDropEffect(r, c, color) {
+            spawnShockwaveRing(r, c, color === 'w' ? 0x34d399 : 0x38bdf8, 1.9, 0.48);
+        }
         let camTween = null; // { startPos, endPos, startTarget, endTarget, progress, duration }
         let reviewCameraState = null;
         let reviewAutoplayTimer = null;
@@ -1820,6 +2011,7 @@
         function isHumanTurn() {
             if (app.isGameOver || app.isAnimatingMove || app.isReviewing || app.isReviewMode) return false;
             if (app.gameMode === 'LOCAL') return true;
+            if (app.gameMode === 'ONLINE') return Boolean(window.chessOnlineIsMyTurn && window.chessOnlineIsMyTurn());
             return app.gameState.turn !== app.botColor;
         }
 
@@ -1832,7 +2024,7 @@
 
             const stateBefore = cloneGameState(app.gameState);
             const san = formatAlgebraic(stateBefore, move);
-            const movingMesh = pieceMeshMap.get(`${move.from.r},${move.from.c}`);
+            const movingMesh = move.from ? pieceMeshMap.get(`${move.from.r},${move.from.c}`) : null;
             const targetWorld = squareToWorld(move.to.r, move.to.c, 0);
 
             const finishStateCommit = () => {
@@ -1843,9 +2035,23 @@
                 app.isAnimatingMove = false;
                 app.liveFeedbackPly = 0;
                 updateBoardFeedbackMarker();
+
+                // Variant 3D visual effects
+                if (app.variant === 'ATOMIC' && (move.captured || move.enPassantCapture)) {
+                    spawnAtomicExplosion(move.to.r, move.to.c);
+                } else if (move.isDrop) {
+                    spawnDropEffect(move.to.r, move.to.c, stateBefore.turn);
+                } else if (app.variant === 'KOTH' && move.piece === 'k' && (move.to.r === 3 || move.to.r === 4) && (move.to.c === 3 || move.to.c === 4)) {
+                    spawnShockwaveRing(move.to.r, move.to.c, 0xfbbf24, 3.0, 0.75);
+                } else if (app.variant === 'THREE_CHECK' && isKingInCheck(app.gameState.board, app.gameState.turn)) {
+                    const kp = findKing(app.gameState.board, app.gameState.turn);
+                    if (kp) spawnShockwaveRing(kp.r, kp.c, 0x22d3ee, 2.3, 0.6);
+                }
+
                 queueLiveMoveAnalysis(record, app.historyStack.length - 1);
                 updateHUD();
                 checkEndConditions();
+                if (app.gameMode === 'ONLINE' && window.chessOnlineSubmitMove) window.chessOnlineSubmitMove(record.uci);
                 maybeTriggerBotTurn();
             };
 
@@ -1925,6 +2131,45 @@
 
         function checkEndConditions() {
             const st = app.gameState;
+
+            // Atomic: check if a king was exploded
+            if (app.variant === 'ATOMIC') {
+                const wKing = findKing(st.board, 'w');
+                const bKing = findKing(st.board, 'b');
+                if (!wKing || !bKing) {
+                    app.isGameOver = true;
+                    const winner = !bKing ? 'WHITE WINS' : 'BLACK WINS';
+                    showToast('ATOMIC DETONATION', `${winner} by king explosion!`, 'text-orange-300', 3200);
+                    openGameOverModal('ATOMIC VICTORY', winner, `${winner} — the enemy King was vaporized in the blast!`);
+                    return;
+                }
+            }
+
+            // King of the Hill: check if a king reached the 4 center squares (d4, e4, d5, e5)
+            if (app.variant === 'KOTH') {
+                const isCenter = pos => pos && (pos.r === 3 || pos.r === 4) && (pos.c === 3 || pos.c === 4);
+                const wKing = findKing(st.board, 'w');
+                const bKing = findKing(st.board, 'b');
+                if (isCenter(wKing) || isCenter(bKing)) {
+                    app.isGameOver = true;
+                    const winner = isCenter(wKing) ? 'WHITE WINS' : 'BLACK WINS';
+                    showToast('KING OF THE HILL', `${winner} — King claimed the center!`, 'text-amber-300', 3200);
+                    openGameOverModal('KING OF THE HILL', winner, `${winner} — the King ascended the central hill!`);
+                    return;
+                }
+            }
+
+            // Three-Check: check if either side delivered 3 checks
+            if (app.variant === 'THREE_CHECK' && st.checksGiven) {
+                if (st.checksGiven.w >= 3 || st.checksGiven.b >= 3) {
+                    app.isGameOver = true;
+                    const winner = st.checksGiven.w >= 3 ? 'WHITE WINS' : 'BLACK WINS';
+                    showToast('3-CHECK VICTORY', `${winner} with 3 checks!`, 'text-cyan-300', 3200);
+                    openGameOverModal('THREE-CHECK VICTORY', winner, `${winner} — 3 checks delivered!`);
+                    return;
+                }
+            }
+
             const legal = getLegalMoves(st, st.turn);
             const inCheck = isKingInCheck(st.board, st.turn);
 
@@ -1962,11 +2207,66 @@
             }
         }
 
+        function chooseVariantBotMove(state, color, level) {
+            const legal = getLegalMoves(state, color);
+            if (!legal.length) return null;
+            if (level === 1 && Math.random() < 0.35) {
+                return legal[Math.floor(Math.random() * legal.length)];
+            }
+            const enemy = color === 'w' ? 'b' : 'w';
+            const val = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+            let bestMove = legal[0];
+            let bestScore = -Infinity;
+
+            for (const m of legal) {
+                const next = applyMoveToState(state, m);
+                let score = (Math.random() - 0.5) * (level === 1 ? 60 : level === 2 ? 18 : 4);
+
+                // Immediate win checks
+                if (app.variant === 'ATOMIC' && !findKing(next.board, enemy)) return m;
+                if (app.variant === 'KOTH') {
+                    const k = findKing(next.board, color);
+                    if (k && (k.r === 3 || k.r === 4) && (k.c === 3 || k.c === 4)) return m;
+                    if (k) score -= (Math.abs(k.r - 3.5) + Math.abs(k.c - 3.5)) * 45;
+                }
+                if (app.variant === 'THREE_CHECK' && next.checksGiven && next.checksGiven[color] >= 3) return m;
+
+                // Material evaluation
+                for (let r = 0; r < 8; r++) {
+                    for (let c = 0; c < 8; c++) {
+                        const p = next.board[r][c];
+                        if (!p) continue;
+                        const s = val[p.type] || 0;
+                        score += p.color === color ? s : -s;
+                    }
+                }
+
+                // Bonus for checks & drops
+                if (isKingInCheck(next.board, enemy)) {
+                    score += app.variant === 'THREE_CHECK' ? 220 : 45;
+                }
+                if (m.isDrop) score += 25;
+                if (m.to.r >= 2 && m.to.r <= 5 && m.to.c >= 2 && m.to.c <= 5) score += 12;
+
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMove = m;
+                }
+            }
+            return bestMove;
+        }
+
         function maybeTriggerBotTurn() {
             if (app.isGameOver || app.gameMode !== 'BOT') return;
             if (app.gameState.turn === app.botColor) {
                 setTimeout(() => {
                     if (app.isGameOver || app.gameMode !== 'BOT' || app.gameState.turn !== app.botColor || app.isAnimatingMove) return;
+
+                    if (app.variant !== 'STANDARD') {
+                        const botMove = chooseVariantBotMove(app.gameState, app.botColor, app.botLevel);
+                        if (botMove) executeMoveAnimated(botMove);
+                        return;
+                    }
                     const expectedTurn = app.gameState.turn;
                     const expectedPly = app.historyStack.length;
                     const positionMoves = app.historyStack.map(record => record.uci || moveToUci(record.move));
@@ -2015,6 +2315,16 @@
             const { r, c } = hits[0].object.userData;
             const clickedPiece = app.gameState.board[r][c];
 
+            // If a Crazyhouse drop piece is selected, check if clicked square is a legal drop
+            if (app.selectedDropPiece) {
+                const dropMove = app.legalForSelected.find(m => m.isDrop && m.to.r === r && m.to.c === c);
+                if (dropMove) {
+                    app.selectedDropPiece = null;
+                    executeMoveAnimated(dropMove);
+                    return;
+                }
+            }
+
             // If a legal move for selected piece matches (r, c)
             if (app.selectedSquare) {
                 const matchingMoves = app.legalForSelected.filter(m => m.to.r === r && m.to.c === c);
@@ -2031,18 +2341,38 @@
 
             // Otherwise select own piece if clicked
             if (clickedPiece && clickedPiece.color === app.gameState.turn) {
+                app.selectedDropPiece = null;
                 app.selectedSquare = { r, c };
                 app.legalForSelected = getLegalMoves(app.gameState, app.gameState.turn).filter(
-                    m => m.from.r === r && m.from.c === c
+                    m => m.from && m.from.r === r && m.from.c === c
                 );
                 updateHighlights();
                 document.getElementById('selection-hint').textContent =
                     `Selected ${PIECE_UNICODE[clickedPiece.color][clickedPiece.type]} on ${FILES[c]}${8 - r} (${app.legalForSelected.length} legal moves)`;
             } else {
+                app.selectedDropPiece = null;
                 app.selectedSquare = null;
                 app.legalForSelected = [];
                 updateHighlights();
             }
+        }
+
+        function selectCrazyhouseDrop(pieceType) {
+            if (app.isGameOver || app.isAnimatingMove || !canHumanInteract()) return;
+            if (app.selectedDropPiece === pieceType) {
+                app.selectedDropPiece = null;
+                app.legalForSelected = [];
+            } else {
+                app.selectedSquare = null;
+                app.selectedDropPiece = pieceType;
+                app.legalForSelected = getLegalMoves(app.gameState, app.gameState.turn).filter(
+                    m => m.isDrop && m.dropType === pieceType
+                );
+                document.getElementById('selection-hint').textContent =
+                    `Drop ${pieceType.toUpperCase()} on any highlighted square (${app.legalForSelected.length} legal)`;
+            }
+            updateHighlights();
+            updateHUD();
         }
 
         function openPromotionModal(color) {
@@ -2071,6 +2401,7 @@
         }
 
         function undoLastMove() {
+            if (app.gameMode === 'ONLINE') { showToast('ONLINE MATCH', 'Moves cannot be undone in an online match.', 'text-cyan-200'); return; }
             if (app.isAnimatingMove || app.isReviewing || app.isReviewMode || app.historyStack.length === 0) return;
             app.isGameOver = false;
             app.reviewToken++;
@@ -2112,15 +2443,47 @@
             const turnEl = document.getElementById('turn-status');
             if (app.isGameOver) {
                 turnEl.textContent = 'Game over';
+            } else if (app.gameMode === 'ONLINE') {
+                turnEl.textContent = window.chessOnlineIsMyTurn && window.chessOnlineIsMyTurn() ? `${turnText} (your turn)` : `${turnText} (opponent's turn)`;
             } else if (app.gameMode === 'BOT' && st.turn === app.botColor) {
                 turnEl.textContent = `${turnText} (Bot thinking...)`;
             } else {
                 turnEl.textContent = turnText;
             }
 
-            document.getElementById('undo-btn').disabled = app.historyStack.length === 0 || app.isAnimatingMove || app.isReviewing;
+            document.getElementById('undo-btn').disabled = app.gameMode === 'ONLINE' || app.historyStack.length === 0 || app.isAnimatingMove || app.isReviewing;
             document.getElementById('review-btn').disabled = app.historyStack.length === 0 || app.isAnimatingMove || app.isReviewing || (app.gameMode === 'BOT' && st.turn === app.botColor && !app.isGameOver);
             document.getElementById('ply-counter').textContent = `${app.historyStack.length} ${app.historyStack.length === 1 ? 'ply' : 'plies'}`;
+
+            // Variant HUD: Crazyhouse Pocket & 3-Check Counter
+            const pocketWrap = document.getElementById('crazyhouse-pocket');
+            const pocketBtns = document.getElementById('crazyhouse-pocket-buttons');
+            if (app.variant === 'CRAZYHOUSE' && st.pockets) {
+                pocketWrap.classList.remove('hidden');
+                const myPocket = st.pockets[st.turn] || {};
+                const symMap = st.turn === 'w'
+                    ? { q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' }
+                    : { q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+                const items = ['q', 'r', 'b', 'n', 'p'].filter(t => (myPocket[t] || 0) > 0);
+                if (items.length === 0) {
+                    pocketBtns.innerHTML = '<span class="text-[11px] text-slate-500 italic">No captured pieces in pocket</span>';
+                } else {
+                    pocketBtns.innerHTML = items.map(t => {
+                        const active = app.selectedDropPiece === t ? 'chess-btn-active' : '';
+                        return `<button onclick="selectCrazyhouseDrop('${t}')" class="chess-btn ${active} px-2.5 py-1 rounded-lg text-sm font-bold">${symMap[t]} <span class="text-[10px] font-mono-chess">×${myPocket[t]}</span></button>`;
+                    }).join('');
+                }
+            } else {
+                pocketWrap.classList.add('hidden');
+            }
+
+            const tcWrap = document.getElementById('three-check-counter');
+            if (app.variant === 'THREE_CHECK' && st.checksGiven) {
+                tcWrap.classList.remove('hidden');
+                document.getElementById('three-check-score').textContent = `W ${st.checksGiven.w || 0}/3 · B ${st.checksGiven.b || 0}/3`;
+            } else {
+                tcWrap.classList.add('hidden');
+            }
 
             // Captured pieces summary
             const startCounts = { p: 8, n: 2, b: 2, r: 2, q: 1 };
@@ -2496,12 +2859,54 @@
             document.getElementById('setup-modal').classList.remove('hidden');
         }
 
+        function chooseSetupVariant(variant) {
+            app.setupVariant = variant;
+            Object.keys(VARIANTS).forEach(v => {
+                const btn = document.getElementById('opt-var-' + v);
+                if (btn) btn.classList.toggle('chess-btn-active', v === variant);
+            });
+            const descEl = document.getElementById('variant-desc');
+            if (descEl && VARIANTS[variant]) descEl.textContent = VARIANTS[variant].desc;
+        }
+
         function chooseSetupMode(mode) {
             app.setupMode = mode;
             document.getElementById('opt-mode-bot').classList.toggle('chess-btn-active', mode === 'BOT');
             document.getElementById('opt-mode-local').classList.toggle('chess-btn-active', mode === 'LOCAL');
             document.getElementById('bot-options-wrap').style.display = mode === 'BOT' ? 'block' : 'none';
         }
+
+        function startOnlineChess(mode, roomCode, playerColor, onlineVariant = 'STANDARD') {
+            app.reviewToken++;
+            app.isReviewing = false;
+            app.isReviewMode = false;
+            document.body.classList.remove('review-mode');
+            document.getElementById('review-modal').classList.add('hidden');
+            document.getElementById('gameover-modal').classList.add('hidden');
+            document.getElementById('setup-modal').classList.add('hidden');
+            app.variant = onlineVariant === 'ATOMIC' ? 'ATOMIC' : 'STANDARD';
+            app.setupVariant = app.variant; app.gameMode = 'ONLINE';
+            app.onlineRoomCode = roomCode; app.onlineColor = playerColor;
+            app.gameState = createInitialBoard(); app.historyStack = []; app.isGameOver = false;
+            app.selectedSquare = null; app.legalForSelected = []; app.isAnimatingMove = false;
+            document.getElementById('mode-pill').textContent = `${app.variant === 'ATOMIC' ? 'ATOMIC · ' : ''}ONLINE · ${roomCode}`;
+            rebuildPiecesFromState(); updateHUD(); setCameraPreset(playerColor === 'w' ? 'WHITE' : 'BLACK');
+        }
+        window.startOnlineChess = startOnlineChess;
+        window.getChessOnlineVariant = () => app.setupVariant === 'ATOMIC' ? 'ATOMIC' : 'STANDARD';
+        window.refreshChessOnlineHud = updateHUD;
+        window.applyOnlineChessMove = function(uci) {
+            if (app.gameMode !== 'ONLINE' || app.isAnimatingMove || app.isGameOver) return;
+            const move = findLegalMoveByUci(app.gameState, uci);
+            if (!move) { console.error('Rejected invalid online chess move:', uci); return; }
+            executeMoveAnimated(move);
+        };
+        window.finishOnlineChess = function() { if (app.gameMode === 'ONLINE') { app.isGameOver = true; updateHUD(); } };
+        window.setChessOnlineStatus = function(message, isError = false) {
+            const el = document.getElementById('online-status'); if (el) { el.textContent = message; el.className = `text-[10px] ${isError ? 'text-rose-300' : 'text-cyan-100'}`; }
+        };
+        window.createChessRoom = () => window.chessOnlineCreateRoom?.(document.getElementById('online-name').value.trim());
+        window.joinChessRoom = () => window.chessOnlineJoinRoom?.(document.getElementById('online-name').value.trim(), document.getElementById('online-code').value.trim());
 
         function chooseBotLevel(lvl) {
             app.botLevel = lvl;
@@ -2536,19 +2941,22 @@
             updateLiveEvalBar(0);
             updateBoardFeedbackMarker();
 
+            app.variant = app.setupVariant || 'STANDARD';
             app.gameMode = app.setupMode;
             app.botColor = app.playerSide === 'w' ? 'b' : 'w';
             app.gameState = createInitialBoard();
             app.historyStack = [];
             app.selectedSquare = null;
+            app.selectedDropPiece = null;
             app.legalForSelected = [];
             app.isAnimatingMove = false;
             app.isGameOver = false;
 
             const levelNames = { 1: 'CASUAL', 2: 'TACTICAL', 3: 'MASTER' };
-            document.getElementById('mode-pill').textContent = app.gameMode === 'BOT'
+            const varLabel = app.variant !== 'STANDARD' ? `${VARIANTS[app.variant].name} · ` : '';
+            document.getElementById('mode-pill').textContent = varLabel + (app.gameMode === 'BOT'
                 ? `BOT (${levelNames[app.botLevel]})`
-                : 'LOCAL 2P';
+                : 'LOCAL 2P');
 
             rebuildPiecesFromState();
             updateHUD();
@@ -2589,6 +2997,43 @@
             requestAnimationFrame(animate);
             const dt = Math.min(0.05, (now - lastTime) * 0.001);
             lastTime = now;
+
+            // Update 3D variant FX (particles, shockwaves, camera shake)
+            for (let i = activeFx.length - 1; i >= 0; i--) {
+                const fx = activeFx[i];
+                fx.age += dt;
+                const t = Math.min(1, fx.age / fx.duration);
+                if (fx.type === 'ring') {
+                    const s = 1 + (fx.maxScale - 1) * (1 - Math.pow(1 - t, 3));
+                    fx.mesh.scale.set(s, s, 1);
+                    fx.mesh.material.opacity = (1 - t) * 0.9;
+                } else if (fx.type === 'particle') {
+                    fx.mesh.position.x += fx.vx * dt;
+                    fx.mesh.position.y += fx.vy * dt;
+                    fx.mesh.position.z += fx.vz * dt;
+                    fx.vy -= 9.5 * dt;
+                    if (fx.mesh.position.y < 0.05) {
+                        fx.mesh.position.y = 0.05;
+                        fx.vy *= -0.35;
+                    }
+                    const sc = Math.max(0.01, 1 - t);
+                    fx.mesh.scale.setScalar(sc);
+                    fx.mesh.material.opacity = 1 - t;
+                }
+                if (t >= 1) {
+                    scene.remove(fx.mesh);
+                    if (fx.mesh.geometry) fx.mesh.geometry.dispose();
+                    if (fx.mesh.material) fx.mesh.material.dispose();
+                    activeFx.splice(i, 1);
+                }
+            }
+            if (fxShake > 0.002) {
+                camera.position.x += (Math.random() - 0.5) * fxShake;
+                camera.position.y += (Math.random() - 0.5) * fxShake;
+                fxShake *= Math.pow(0.04, dt);
+            } else {
+                fxShake = 0;
+            }
 
             if (activePieceAnim) {
                 activePieceAnim.progress += dt / activePieceAnim.duration;
@@ -2645,6 +3090,7 @@
         });
     </script>
   <script type="module" src="../../account-activity.js"></script>
+  <script type="module" src="chess-online.js"></script>
   <script src="../../terms.js"></script>
 </body>
 </html>
