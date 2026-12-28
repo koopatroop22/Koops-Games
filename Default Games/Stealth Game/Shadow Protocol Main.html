@@ -288,7 +288,7 @@
                     <div id="pointer-status-pill" class="px-2 py-0.5 rounded bg-slate-950/85 border border-cyan-500/30 text-[9px] font-mono-tech text-cyan-300">
                         LOOK: DRAG MOUSE OR [Q/R] • CLICK CANVAS TO LOCK
                     </div>
-                    <button id="recalibrate-lock-btn" type="button" onclick="recalibratePointerLock()" class="px-2 py-0.5 rounded bg-sky-900/80 hover:bg-sky-700 border border-sky-400/50 text-[9px] font-mono-tech font-bold text-sky-200 uppercase tracking-wider cursor-pointer" title="Reset and re-lock mouse to first-person view">RECALIBRATE</button>
+                    <button id="recalibrate-lock-btn" type="button" onclick="recalibratePointerLock()" class="px-2 py-0.5 rounded bg-sky-900/80 hover:bg-sky-700 border border-sky-400/50 text-[9px] font-mono-tech font-bold text-sky-200 uppercase tracking-wider cursor-pointer" title="Click to restore first-person mouse lock">RECALIBRATE</button>
                 </div>
             </div>
 
@@ -457,6 +457,7 @@
             <button id="resume-btn" type="button" class="tactical-btn-primary w-full py-2.5 px-5 rounded-lg text-slate-950 font-bold text-xs sm:text-sm tracking-wider uppercase cursor-pointer">
                 RESUME INFILTRATION
             </button>
+            <p class="mt-1 text-[10px] text-slate-400">Click Resume to restore mouse lock. If needed, click the game or Recalibrate.</p>
             <button id="restart-pause-btn" type="button" class="tactical-btn-secondary w-full mt-2 py-2 px-5 rounded-lg text-slate-200 font-semibold text-xs tracking-wider uppercase cursor-pointer">
                 RETRY CURRENT LEVEL
             </button>
@@ -846,7 +847,7 @@
     <script src="./js/11-movement.js"></script>
     <script src="./js/12-interactions-ai.js"></script>
     <script src="./js/13-hud-lighting.js"></script>
-    <script src="./js/14-controls-game-loop.js"></script>
+    <script src="./js/14-controls-game-loop.js?v=pointer-lock-20261228"></script>
     <script src="./js/15-achievements.js"></script>
 <script type="module" src="./shadow-protocol-online.js"></script>
 </body>

@@ -1,28 +1,86 @@
 // ============================================================================
 // 14. CONTROLS, MENU SELECTION, STORY LEVEL PROGRESSION & ANIMATION LOOP
 // ============================================================================
+// Browser pointer-lock errors can be temporary (especially immediately after Escape).
+// Never disable the API for the rest of the session because one request was denied.
+let pointerLockWanted = false;
+let pointerLockWasHeld = false;
+let pointerLockPendingAt = null;
+let pointerLockAttempt = 0;
+let pointerUnlockPausedAt = -Infinity;
+
+function canCaptureGameMouse() {
+    return gameState.phase === 'PLAYING' && !lockpickState.active &&
+        !cctvState.active && !gameState.beingTakenDown && !gameState.liftAnimating;
+}
+
+function handlePointerLockError() {
+    pointerLockPendingAt = null;
+    syncPointerStatusPill(document.pointerLockElement === renderer?.domElement);
+}
+
 function safeRequestPointerLock() {
+    const canvas = renderer?.domElement;
+    gameState.pointerLockSupported = typeof canvas?.requestPointerLock === 'function';
+    if (!gameState.pointerLockSupported) {
+        syncPointerStatusPill(false);
+        return;
+    }
+    if (!canCaptureGameMouse()) return;
+    pointerLockWanted = true;
+    if (document.pointerLockElement === canvas) {
+        syncPointerStatusPill(true);
+        return;
+    }
+    // Async cutscenes, Escape and automatic respawns may not have a valid gesture.
+    // The next explicit canvas or HUD click can try again.
+    if (navigator.userActivation && !navigator.userActivation.isActive) {
+        syncPointerStatusPill(false);
+        return;
+    }
+    if (pointerLockPendingAt !== null && performance.now() - pointerLockPendingAt < 1000) return;
+    pointerLockPendingAt = performance.now();
+    const attempt = ++pointerLockAttempt;
     try {
-        if (!gameState.pointerLockSupported) return;
-        const canvas = renderer && renderer.domElement;
-        if (canvas && canvas.requestPointerLock) {
-            const res = canvas.requestPointerLock();
-            if (res && typeof res.catch === 'function') {
-                res.catch(() => {});
-            }
+        const res = canvas.requestPointerLock();
+        if (res && typeof res.catch === 'function') {
+            res.catch(() => {
+                if (attempt === pointerLockAttempt) handlePointerLockError();
+            });
+        }
+    } catch (err) {
+        handlePointerLockError();
+    }
+}
+
+function safeExitPointerLock() {
+    pointerLockWanted = false;
+    pointerLockWasHeld = false;
+    pointerLockPendingAt = null;
+    ++pointerLockAttempt;
+    try {
+        if (renderer?.domElement && document.pointerLockElement === renderer.domElement && document.exitPointerLock) {
+            document.exitPointerLock();
         }
     } catch (err) {
         void err;
     }
 }
 
-function safeExitPointerLock() {
-    try {
-        if (document.pointerLockElement && document.exitPointerLock) {
-            document.exitPointerLock();
-        }
-    } catch (err) {
-        void err;
+function handlePointerLockChange() {
+    const locked = document.pointerLockElement === renderer?.domElement;
+    const unexpectedUnlock = !locked && pointerLockWasHeld && pointerLockWanted;
+    pointerLockPendingAt = null;
+    pointerLockWasHeld = locked;
+    gameState.isDraggingLook = false;
+    syncPointerStatusPill(locked);
+    if (locked && (!pointerLockWanted || !canCaptureGameMouse())) {
+        // A delayed acquisition must not capture the mouse over a menu or minigame.
+        safeExitPointerLock();
+    } else if (unexpectedUnlock && canCaptureGameMouse()) {
+        // Some browsers consume Escape before the game's keydown handler sees it.
+        pointerUnlockPausedAt = performance.now();
+        pauseActiveGame();
     }
 }
 
@@ -355,19 +413,12 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => switchMenuCat
 
 function recalibratePointerLock() {
     gameState.isDraggingLook = false;
-    safeExitPointerLock();
-    setTimeout(() => {
-        if (renderer && renderer.domElement) {
-            if (typeof renderer.domElement.focus === 'function') renderer.domElement.focus();
-            requestGamePointerLock();
-        }
-    }, 30);
+    // Request directly inside the button's click, never after a timer or a forced unlock.
+    requestGamePointerLock();
 }
 
 function requestGamePointerLock() {
-    if (gameState.phase === 'PLAYING' && !lockpickState.active && !gameState.beingTakenDown && !gameState.liftAnimating) {
-        safeRequestPointerLock();
-    }
+    if (canCaptureGameMouse()) safeRequestPointerLock();
 }
 
 function lerpAngle(a, b, t) {
@@ -384,7 +435,9 @@ function syncPointerStatusPill(locked) {
         pill.textContent = 'MOUSE LOCKED • [ESC] PAUSE / UNLOCK';
         pill.className = 'px-2 py-0.5 rounded bg-emerald-950/85 border border-emerald-500/40 text-[9px] font-mono-tech text-emerald-300';
     } else {
-        pill.textContent = 'DRAG MOUSE OR [Q/R] TO LOOK • CLICK CANVAS TO LOCK';
+        pill.textContent = gameState.pointerLockSupported
+            ? 'CLICK GAME OR RECALIBRATE TO LOCK • DRAG / [Q/R] TO LOOK'
+            : 'DRAG MOUSE OR [Q/R] TO LOOK • MOUSE LOCK UNAVAILABLE';
         pill.className = 'px-2 py-0.5 rounded bg-slate-950/85 border border-cyan-500/30 text-[9px] font-mono-tech text-cyan-300';
     }
 }
@@ -393,6 +446,7 @@ function pauseActiveGame() {
     if (gameState.phase !== 'PLAYING' || gameState.beingTakenDown || gameState.liftAnimating || lockpickState.active) return;
     closeCCTVView();
     gameState.phase = 'PAUSED';
+    Object.keys(keys).forEach(code => { keys[code] = false; });
     gameState.isSprinting = false;
     gameState.isDraggingLook = false;
     gameState.touchMoveForward = false;
@@ -406,7 +460,7 @@ function pauseActiveGame() {
     document.getElementById('return-editor-btn')?.classList.toggle('hidden', !customLevelPlaytest);
 }
 
-function resumeActiveGame() {
+function resumeActiveGame(relock = true) {
     if (gameState.phase !== 'PAUSED') return;
     document.getElementById('pause-screen').classList.add('hidden');
     document.getElementById('pause-screen').classList.remove('flex');
@@ -416,7 +470,8 @@ function resumeActiveGame() {
     if (gameState.raidActive || cfg.permRaid) {
         sound.setRaidAlarm(true);
     }
-    requestGamePointerLock();
+    if (relock) requestGamePointerLock();
+    else syncPointerStatusPill(document.pointerLockElement === renderer?.domElement);
 }
 
 function returnToStartMenu() {
@@ -989,6 +1044,7 @@ function setupControls() {
     document.getElementById('win-menu-btn')?.addEventListener('click', returnToStartMenu);
 
     window.addEventListener('keydown', (e) => {
+        if (e.code === 'Escape' && e.repeat) return;
         if (lockpickState.active) {
             if (e.code === 'KeyA' || e.code === 'ArrowLeft') lockpickState.moveLeft = true;
             if (e.code === 'KeyD' || e.code === 'ArrowRight') lockpickState.moveRight = true;
@@ -1008,8 +1064,9 @@ function setupControls() {
         if (e.code === 'Escape') {
             if (gameState.phase === 'PLAYING') {
                 pauseActiveGame();
-            } else if (gameState.phase === 'PAUSED') {
-                resumeActiveGame();
+            } else if (gameState.phase === 'PAUSED' && performance.now() - pointerUnlockPausedAt > 300) {
+                // Escape itself is not a reliable engagement gesture for pointer lock.
+                resumeActiveGame(false);
             }
             return;
         }
@@ -1093,12 +1150,13 @@ function setupControls() {
         }
 
         if (e.button === 0) {
-            // LMB: Main interact / pickup button (and pointer lock if unlocked)
+            // A recapture click should not also interact with a door or pickup.
             if (document.pointerLockElement !== renderer.domElement) {
                 requestGamePointerLock();
                 gameState.isDraggingLook = true;
                 gameState.lastPointerX = e.clientX;
                 gameState.lastPointerY = e.clientY;
+                if (gameState.pointerLockSupported) return;
             }
             handleInteractKey();
         }
@@ -1140,14 +1198,15 @@ function setupControls() {
         }
     });
 
-    document.addEventListener('pointerlockchange', () => {
-        const locked = document.pointerLockElement === renderer.domElement;
-        syncPointerStatusPill(locked);
-    });
-
-    document.addEventListener('pointerlockerror', () => {
-        gameState.pointerLockSupported = false;
-        syncPointerStatusPill(false);
+    document.addEventListener('pointerlockchange', handlePointerLockChange);
+    document.addEventListener('pointerlockerror', handlePointerLockError);
+    window.addEventListener('blur', () => {
+        Object.keys(keys).forEach(code => { keys[code] = false; });
+        gameState.isDraggingLook = false;
+        gameState.isSprinting = false;
+        gameState.touchMoveForward = false;
+        gameState.touchSwimUp = false;
+        gameState.touchSwimDown = false;
     });
 }
 
