@@ -573,6 +573,8 @@ function publishCoopPlayerState(dt) {
 function initLevelObjectives() {
     const meta = getStoryLevelMeta(currentFloorLevel);
     const totalNodes = MAIN_OBJECTIVE_NODES.length;
+    gameState.storyObjectiveTask = null;
+    gameState.storySecurityOverride = false;
     levelObjectivesState.mainCompleted = 0;
     levelObjectivesState.mainRequired = totalNodes;
     levelObjectivesState.liftUnlocked = totalNodes === 0;
@@ -652,6 +654,7 @@ function initLevelObjectives() {
     }
 
     updateLiftLockVisuals();
+    MAIN_OBJECTIVE_NODES.forEach(updateMainObjectiveMarker);
     renderObjectivesHUD();
     void meta;
 }
@@ -668,9 +671,129 @@ function updateLiftLockVisuals() {
     if (SEWER_DATA?.exitGate?.lockLamp) SEWER_DATA.exitGate.lockLamp.material.color.setHex(unlocked ? 0x34d399 : 0xef4444);
 }
 
+function getStoryObjectivePrerequisites(node) {
+    return (node.missionStep?.requires || [])
+        .map(id => MAIN_OBJECTIVE_NODES.find(other => other.missionStep?.id === id))
+        .filter(other => !other || !other.completed);
+}
+
+function isMainObjectiveReady(node) {
+    return Boolean(node && !node.completed && getStoryObjectivePrerequisites(node).length === 0);
+}
+
+function getMainObjectiveMarkerColor(node) {
+    return node.completed ? '#10b981' : isMainObjectiveReady(node) ? '#f43f5e' : '#f59e0b';
+}
+
+function updateMainObjectiveMarker(node) {
+    const color = parseInt(getMainObjectiveMarkerColor(node).slice(1), 16);
+    for (const marker of [node.ledMesh, node.ringMesh, node.beaconMesh]) {
+        if (marker?.material?.color) marker.material.color.setHex(color);
+    }
+}
+
+function getMainObjectivePrompt(node) {
+    const task = gameState.storyObjectiveTask;
+    if (task?.node === node) {
+        const seconds = Math.max(0, task.duration - task.elapsed);
+        return `${node.verb.toUpperCase()} // ${Math.ceil(seconds * 10) / 10}s // STAY NEAR`;
+    }
+    const missing = getStoryObjectivePrerequisites(node);
+    if (missing.length) return `${node.code} LOCKED // COMPLETE ${missing.map(other => other?.code || 'PREREQUISITE').join(' + ')}`;
+    if (node.missionStep?.crouch && !gameState.isCrouching) return `${node.code} // CROUCH FIRST, THEN [E]`;
+    return `[E] ${node.verb.toUpperCase()} ${node.code}${node.missionStep?.duration ? ' // STAY NEAR' : ''}`;
+}
+
+function cancelStoryObjectiveTask(reason = 'Move back to the marked objective and press [E] again.') {
+    if (!gameState.storyObjectiveTask) return;
+    gameState.storyObjectiveTask = null;
+    showPickupToast('OBJECTIVE INTERRUPTED', reason);
+    renderObjectivesHUD();
+}
+
+function isNearStoryObjective(node, radius = 2.25) {
+    return node && (node.floor || 0) === gameState.subfloorIndex
+        && Math.hypot(camera.position.x - node.worldPos.x, camera.position.z - node.worldPos.z) < radius;
+}
+
+function beginMainObjectiveInteraction(node) {
+    if (!node || node.completed) return false;
+    if (!node.missionStep) {
+        activateMainObjectiveNode(node);
+        return true;
+    }
+    if (!isMainObjectiveReady(node)) {
+        showPickupToast('OBJECTIVE LOCKED', getMainObjectivePrompt(node));
+        return false;
+    }
+    if (!isNearStoryObjective(node) || gameState.inVent || gameState.activeLocker !== null || gameState.surrendered) {
+        return false;
+    }
+    if (node.missionStep.crouch && !gameState.isCrouching) {
+        showPickupToast('APPROACH CAUTIOUSLY', 'Crouch to handle the sealed research sample safely.');
+        return false;
+    }
+    const duration = node.missionStep.duration || 0;
+    if (duration <= 0) {
+        activateMainObjectiveNode(node);
+        return true;
+    }
+    if (gameState.storyObjectiveTask) return false;
+    gameState.storyObjectiveTask = { node, duration, elapsed: 0, lastHp: gameState.hp, progressBucket: 0 };
+    showPickupToast(node.verb.toUpperCase(), `Stay within reach for ${duration}s. Damage interrupts the operation.`);
+    renderObjectivesHUD();
+    return true;
+}
+
+// Called by the regular interaction loop. The timer runs only during gameplay,
+// never while paused, after resuming a different floor, or in a vent/locker.
+function updateStoryObjectiveTask(dt) {
+    const task = gameState.storyObjectiveTask;
+    if (!task) return;
+    const node = task.node;
+    if (node.completed || !MAIN_OBJECTIVE_NODES.includes(node)) {
+        gameState.storyObjectiveTask = null;
+        renderObjectivesHUD();
+        return;
+    }
+    if (gameState.phase !== 'PLAYING') return;
+    if (gameState.hp < task.lastHp) {
+        cancelStoryObjectiveTask('Damage interrupted the operation. Find cover and retry.');
+        return;
+    }
+    task.lastHp = gameState.hp;
+    if (!isNearStoryObjective(node) || !isMainObjectiveReady(node) || gameState.inVent ||
+        gameState.activeLocker !== null || gameState.surrendered || gameState.beingTakenDown ||
+        gameState.liftAnimating || (node.missionStep?.crouch && !gameState.isCrouching)) {
+        cancelStoryObjectiveTask();
+        return;
+    }
+    task.elapsed += Math.max(0, dt);
+    if (task.elapsed + 1e-8 >= task.duration) {
+        gameState.storyObjectiveTask = null;
+        activateMainObjectiveNode(node);
+        return;
+    }
+    const bucket = Math.floor(task.elapsed / task.duration * 10);
+    if (bucket !== task.progressBucket) {
+        task.progressBucket = bucket;
+        renderObjectivesHUD();
+    }
+}
+
 function activateMainObjectiveNode(node, syncOnline = true) {
-    if (!node || node.completed) return;
+    if (!node || node.completed || (syncOnline && !isMainObjectiveReady(node))) return;
     node.completed = true;
+    if (gameState.storyObjectiveTask?.node === node) gameState.storyObjectiveTask = null;
+    if (node.missionStep?.effect === 'securityOverride') gameState.storySecurityOverride = true;
+    if (node.itemMesh) node.itemMesh.visible = false;
+    if (node.releaseGate) {
+        node.releaseGate.rotation.y = -Math.PI / 2;
+        // The freed operative is visibly standing beside their open cell,
+        // indicating the safe transfer step is now available.
+        if (node.captiveMesh) node.captiveMesh.position.set(0.68, 0.22, 0.04);
+    }
+    for (const markerNode of MAIN_OBJECTIVE_NODES) updateMainObjectiveMarker(markerNode);
     if (syncOnline && isCoopRoomActive()) {
         window.ShadowProtocolOnline?.completeObjective(MAIN_OBJECTIVE_NODES.indexOf(node)).catch((error) => setCoopMessage(error.message, true));
     }
@@ -688,7 +811,7 @@ function activateMainObjectiveNode(node, syncOnline = true) {
     }
 
     spawnFxBurst(node.worldPos.clone().add(new THREE.Vector3(0, 1.2, 0)), 0x10b981, 12);
-    emitSoundWave(node.worldPos, 7.5, false);
+    emitSoundWave(node.worldPos, node.missionStep?.mode === 'collect' ? 2.5 : 7.5, false);
 
     if (levelObjectivesState.mainCompleted >= levelObjectivesState.mainRequired) {
         levelObjectivesState.liftUnlocked = true;
@@ -699,16 +822,17 @@ function activateMainObjectiveNode(node, syncOnline = true) {
             isSewersLevel
                 ? 'The outfall bulkhead is powered. Reach the exit stairs and press [E] to climb out.'
                 : isOutdoorLevel
-                ? 'All watchtower locks released — head to the green Escape Gate!'
-                : `All ${levelObjectivesState.mainRequired} main objectives complete — board the green Lift!`
+                ? (node.missionStep ? 'Evacuation signal confirmed — head to the green Escape Gate!' : 'All watchtower locks released — head to the green Escape Gate!')
+                : node.missionStep ? `${node.missionStep.completion}. Board the green lift.` : `All ${levelObjectivesState.mainRequired} main objectives complete — board the green Lift!`
         );
         startCutscene('OBJECTIVE', isSewersLevel ? 'FLOW CONTROL RESTORED // OUTFALL ROUTE OPEN' : 'OBJECTIVES VERIFIED // EXTRACTION ROUTE OPEN');
     } else {
         sound.playMainObjectiveNode();
         const rem = levelObjectivesState.mainRequired - levelObjectivesState.mainCompleted;
+        const next = MAIN_OBJECTIVE_NODES.filter(isMainObjectiveReady).map(n => n.code).join(' + ');
         showPickupToast(
-            `${node.code} ACTIVATED`,
-            `${levelObjectivesState.mainCompleted}/${levelObjectivesState.mainRequired} complete — ${rem} more required to unlock lift`
+            node.missionStep?.completion || `${node.code} ACTIVATED`,
+            node.missionStep && next ? `NEXT: ${next}` : `${levelObjectivesState.mainCompleted}/${levelObjectivesState.mainRequired} complete — ${rem} more required to unlock lift`
         );
     }
 
@@ -788,8 +912,30 @@ function advanceOptionalObjective(objId, amount = 1) {
     renderObjectivesHUD();
 }
 
+function renderStoryMissionChecklist() {
+    const list = document.getElementById('story-mission-checklist');
+    if (!list) return;
+    const mission = getActiveStoryMission();
+    list.classList.toggle('hidden', !mission);
+    if (!mission) {
+        list.innerHTML = '';
+        return;
+    }
+    list.innerHTML = MAIN_OBJECTIVE_NODES.map(node => {
+        const missing = getStoryObjectivePrerequisites(node);
+        const task = gameState.storyObjectiveTask?.node === node ? gameState.storyObjectiveTask : null;
+        const status = node.completed ? 'DONE' : missing.length ? 'LOCKED' : task ? `${Math.round(task.elapsed / task.duration * 100)}%` : 'NEXT';
+        const color = node.completed ? 'text-emerald-300' : missing.length ? 'text-amber-300' : 'text-cyan-200';
+        const instruction = node.completed ? node.missionStep?.completion : missing.length
+            ? 'Requires ' + missing.map(other => other?.code || 'prerequisite').join(' + ')
+            : node.verb + (node.missionStep?.crouch ? ' (crouch)' : '') + (node.missionStep?.duration ? ` · stay nearby ${node.missionStep.duration}s` : '');
+        return `<div class="rounded border border-slate-700/60 bg-slate-950/70 px-1.5 py-1"><div class="flex items-center justify-between gap-1"><span class="${color} truncate" title="${node.code}">${node.code}</span><span class="${color} shrink-0">${status}</span></div><div class="text-[9px] text-slate-400">${instruction || ''}</div></div>`;
+    }).join('');
+}
+
 function renderObjectivesHUD() {
     const meta = getStoryLevelMeta(currentFloorLevel);
+    const mission = getActiveStoryMission();
     const mainTagEl = document.getElementById('main-obj-type-tag');
     const mainBadgeEl = document.getElementById('main-obj-progress-badge');
     const chapterTitleEl = document.getElementById('hud-chapter-title');
@@ -797,7 +943,7 @@ function renderObjectivesHUD() {
     if (mainTagEl) {
         mainTagEl.textContent = levelObjectivesState.liftUnlocked
             ? (isSewersLevel ? 'FLOODGATE OPEN // EXIT STAIRS' : 'LIFT UNLOCKED // EXTRACT NOW')
-            : `REQUIRED // ${isSewersLevel ? 'DRAIN VALVES' : meta.mainLabel}`;
+            : `REQUIRED // ${isSewersLevel ? 'DRAIN VALVES' : mission?.label || meta.mainLabel}`;
         mainTagEl.className = levelObjectivesState.liftUnlocked
             ? 'text-emerald-300 truncate'
             : 'text-rose-300 truncate';
@@ -813,8 +959,10 @@ function renderObjectivesHUD() {
     if (chapterTitleEl) {
         chapterTitleEl.textContent = levelObjectivesState.liftUnlocked
             ? (isSewersLevel ? 'Floodgate unlocked! Reach the outfall stairs.' : isOutdoorLevel ? 'Extraction Gate open! Reach the green gate to escape.' : 'Lift unlocked! Reach the green extraction lift.')
-            : (isSewersLevel ? 'Turn all 3 drainage valves to unlock the outfall door.' : meta.objective);
+            : (isSewersLevel ? 'Turn all 3 drainage valves to unlock the outfall door.' : mission?.summary || meta.objective);
     }
+
+    renderStoryMissionChecklist();
 
     const listEl = document.getElementById('optional-objectives-list');
     const countBadge = document.getElementById('opt-obj-count-badge');

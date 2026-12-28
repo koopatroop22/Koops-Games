@@ -206,6 +206,7 @@ function updateProjectilesAndEffects(dt) {
 }
 
 function updateInteractionsAndPickups(dt) {
+    updateStoryObjectiveTask(dt);
     const promptEl = document.getElementById('interact-prompt');
     gameState.nearestDoor = null;
     gameState.nearestLocker = null;
@@ -386,14 +387,17 @@ function updateInteractionsAndPickups(dt) {
         : distToExitStairs;
 
     if (promptEl) {
-        if (closestTakedownGuard) {
+        if (gameState.storyObjectiveTask) {
+            promptEl.textContent = getMainObjectivePrompt(gameState.storyObjectiveTask.node);
+            promptEl.classList.remove('hidden');
+        } else if (closestTakedownGuard) {
             promptEl.textContent = `[E] STEALTH TAKEDOWN // ${closestTakedownGuard.callsign}`;
             promptEl.classList.remove('hidden');
         } else if (closestCctvTerminal) {
             promptEl.textContent = '[E] ACTIVATE SECURITY UPLINK // CCTV ACCESS';
             promptEl.classList.remove('hidden');
         } else if (closestMainObj) {
-            promptEl.textContent = `[E] ${closestMainObj.verb.toUpperCase()} ${closestMainObj.code}`;
+            promptEl.textContent = closestMainObj.missionStep ? getMainObjectivePrompt(closestMainObj) : `[E] ${closestMainObj.verb.toUpperCase()} ${closestMainObj.code}`;
             promptEl.classList.remove('hidden');
         } else if (isSewersLevel && levelObjectivesState.liftUnlocked && !SEWER_DATA?.exitGateOpen && distToLift < 3.0) {
             promptEl.textContent = 'OUTFALL BULKHEAD // OPENING';
@@ -531,7 +535,7 @@ function handleInteractKey() {
     }
 
     if (gameState.nearestMainObjective) {
-        activateMainObjectiveNode(gameState.nearestMainObjective);
+        beginMainObjectiveInteraction(gameState.nearestMainObjective);
         return;
     }
 
@@ -664,7 +668,8 @@ function updateSecurityCamerasAndTowers(dt) {
         const dist = toPlayer.length();
         const angle = dist > 0.01 ? camForward.angleTo(toPlayer.clone().normalize()) : Math.PI;
 
-        const canSee = !gameState.inVent &&
+        if (gameState.storySecurityOverride) cam.alertCharge = 0;
+        const canSee = !gameState.storySecurityOverride && !gameState.inVent &&
                        gameState.activeLocker === null &&
                        !gameState.surrendered &&
                        gameState.cloakTimer <= 0 &&

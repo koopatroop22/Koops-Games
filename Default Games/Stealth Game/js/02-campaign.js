@@ -144,6 +144,108 @@ const STORY_LEVELS = [
     }
 ];
 
+// Story campaigns use distinct, dependency-driven interactive missions.
+// Legacy same-type nodes stay available to the standalone/variant modes.
+const STORY_MISSIONS = [
+    {
+        label: 'RESTORE CELLBLOCK POWER',
+        summary: 'Recover a replacement fuse, then restore the cellblock power panel.',
+        steps: [
+            { id: 'fuse', code: 'SPARE FUSE', type: 'FUSE', verb: 'Collect', mode: 'collect', completion: 'REPLACEMENT FUSE SECURED' },
+            { id: 'power', code: 'POWER PANEL', type: 'POWER_PANEL', verb: 'Install fuse and restore power', mode: 'hold', duration: 2.8, requires: ['fuse'], completion: 'CELLBLOCK POWER RESTORED' }
+        ]
+    },
+    {
+        label: 'RESCUE THE DETAINEE',
+        summary: 'Find the detention keycard, release the captive, and confirm a safe transfer at the muster terminal.',
+        steps: [
+            { id: 'detention-key', code: 'DETENTION KEYCARD', type: 'KEYCARD', verb: 'Collect', mode: 'collect', completion: 'DETENTION KEYCARD SECURED' },
+            { id: 'prisoner', code: 'DETAINED OPERATIVE', type: 'RESCUE_CELL', verb: 'Release captive', mode: 'hold', duration: 2.2, requires: ['detention-key'], completion: 'CAPTIVE RELEASED' },
+            { id: 'muster', code: 'SAFE MUSTER TERMINAL', type: 'MUSTER_TERMINAL', verb: 'Confirm safe transfer', mode: 'use', requires: ['prisoner'], completion: 'RESCUE TRANSFER CONFIRMED' }
+        ]
+    },
+    {
+        label: 'RECOVER CLASSIFIED FILES',
+        summary: 'Collect the operations and research archives in either order, then stay at the upload terminal until the transfer finishes.',
+        steps: [
+            { id: 'ops-file', code: 'OPERATIONS ARCHIVE', type: 'DATA_FILE', verb: 'Retrieve', mode: 'collect', completion: 'OPERATIONS FILE RECOVERED' },
+            { id: 'research-file', code: 'RESEARCH ARCHIVE', type: 'DATA_FILE', verb: 'Retrieve', mode: 'collect', completion: 'RESEARCH FILE RECOVERED' },
+            { id: 'upload', code: 'ARCHIVE UPLINK', type: 'UPLOAD_TERMINAL', verb: 'Upload both files', mode: 'hold', duration: 4.0, requires: ['ops-file', 'research-file'], completion: 'ENCRYPTED ARCHIVES UPLOADED' }
+        ]
+    },
+    {
+        label: 'SECURE BIO-LAB RESEARCH',
+        summary: 'Crouch to safely retrieve the research sample, then process it at the decontamination station.',
+        steps: [
+            { id: 'sample', code: 'BIO SAMPLE CASE', type: 'BIO_SAMPLE', verb: 'Collect sample', mode: 'collect', crouch: true, completion: 'RESEARCH SAMPLE SEALED' },
+            { id: 'decon', code: 'DECONTAMINATION UNIT', type: 'DECON_STATION', verb: 'Process sealed sample', mode: 'hold', duration: 3.2, requires: ['sample'], completion: 'SAMPLE CLEARED FOR EXFIL' }
+        ]
+    },
+    {
+        label: 'STABILISE THE REACTOR',
+        summary: 'Release both simulated coolant controls in either order, then monitor the reactor stabiliser until the system is stable.',
+        steps: [
+            { id: 'coolant-a', code: 'COOLANT CONTROL A', type: 'COOLANT_VALVE', verb: 'Release', mode: 'use', completion: 'COOLANT LOOP A OPEN' },
+            { id: 'coolant-b', code: 'COOLANT CONTROL B', type: 'COOLANT_VALVE', verb: 'Release', mode: 'use', completion: 'COOLANT LOOP B OPEN' },
+            { id: 'stabilise', code: 'REACTOR STABILISER', type: 'REACTOR_STABILISER', verb: 'Monitor stabilisation', mode: 'hold', duration: 4.0, requires: ['coolant-a', 'coolant-b'], completion: 'REACTOR STABLE' }
+        ]
+    },
+    {
+        label: 'OVERRIDE SECURITY COMMAND',
+        summary: 'Recover a command credential, then override the surveillance controls. Ordinary cameras in this sector will be disabled.',
+        steps: [
+            { id: 'command-pass', code: 'COMMAND CREDENTIAL', type: 'KEYCARD', verb: 'Collect', mode: 'collect', completion: 'COMMAND CREDENTIAL SECURED' },
+            { id: 'security-console', code: 'SURVEILLANCE CONSOLE', type: 'SECURITY_CONSOLE', verb: 'Override surveillance', mode: 'hold', duration: 3.5, requires: ['command-pass'], completion: 'SECTOR CAMERA FEEDS DISABLED', effect: 'securityOverride' }
+        ]
+    },
+    {
+        label: 'CYCLE THE AIRLOCK',
+        summary: 'Seal the inner airlock, equalise its chamber at the pressure terminal, then authorise the outer airlock.',
+        steps: [
+            { id: 'inner-seal', code: 'INNER SEAL CONTROL', type: 'AIRLOCK_CONTROLLER', verb: 'Seal inner chamber', mode: 'use', completion: 'INNER CHAMBER SEALED' },
+            { id: 'equalise', code: 'PRESSURE TERMINAL', type: 'PRESSURE_STATION', verb: 'Equalise chamber', mode: 'hold', duration: 3.0, requires: ['inner-seal'], completion: 'CHAMBER PRESSURE BALANCED' },
+            { id: 'outer-authorise', code: 'OUTER AIRLOCK PANEL', type: 'AIRLOCK_CONTROLLER', verb: 'Authorise outer seal', mode: 'use', requires: ['equalise'], completion: 'AIRLOCK CYCLE COMPLETE' }
+        ]
+    },
+    {
+        label: 'REESTABLISH EXTERNAL COMMS',
+        summary: 'Find the spare radio battery, power the emergency transceiver, and broadcast an evacuation request.',
+        steps: [
+            { id: 'battery', code: 'RADIO BATTERY', type: 'RADIO_BATTERY', verb: 'Collect', mode: 'collect', completion: 'RADIO BATTERY RECOVERED' },
+            { id: 'radio', code: 'EMERGENCY TRANSCEIVER', type: 'SIGNAL_BEACON', verb: 'Install battery', mode: 'use', requires: ['battery'], completion: 'EMERGENCY TRANSCEIVER POWERED' },
+            { id: 'broadcast', code: 'SIGNAL TERMINAL', type: 'EXIT_RADIO', verb: 'Broadcast evacuation request', mode: 'hold', duration: 3.8, requires: ['radio'], completion: 'EVACUATION REQUEST SENT' }
+        ]
+    },
+    {
+        label: 'AUTHORISE THE SURFACE GATE',
+        summary: 'Recover the gatehouse clearance pass, engage the fictional gate motor, and verify the release authorisation.',
+        steps: [
+            { id: 'gate-pass', code: 'GATEHOUSE CLEARANCE PASS', type: 'KEYCARD', verb: 'Collect', mode: 'collect', completion: 'GATE CLEARANCE SECURED' },
+            { id: 'gate-motor', code: 'GATE DRIVE CONTROL', type: 'GATE_MOTOR', verb: 'Engage drive', mode: 'hold', duration: 2.6, requires: ['gate-pass'], completion: 'GATE DRIVE ENGAGED' },
+            { id: 'gate-verify', code: 'CLEARANCE SCANNER', type: 'CLEARANCE_SCANNER', verb: 'Verify clearance', mode: 'use', requires: ['gate-motor'], completion: 'SURFACE LIFT RELEASED' }
+        ]
+    },
+    {
+        label: 'SIGNAL FINAL EXTRACTION',
+        summary: 'Activate both outdoor evacuation beacons, then transmit the final all-clear from the extraction radio to open the Escape Gate.',
+        steps: [
+            { id: 'beacon-north', code: 'EVAC BEACON A', type: 'SIGNAL_BEACON', verb: 'Calibrate beacon', mode: 'hold', duration: 1.5, completion: 'BEACON A TRANSMITTING' },
+            { id: 'beacon-south', code: 'EVAC BEACON B', type: 'SIGNAL_BEACON', verb: 'Calibrate beacon', mode: 'hold', duration: 1.5, completion: 'BEACON B TRANSMITTING' },
+            { id: 'final-transmission', code: 'EXTRACTION RADIO', type: 'EXIT_RADIO', verb: 'Transmit final all-clear', mode: 'hold', duration: 4.0, requires: ['beacon-north', 'beacon-south'], completion: 'EXTRACTION SIGNAL CONFIRMED' }
+        ]
+    }
+];
+
+function getCampaignMission(levelNum) {
+    return STORY_MISSIONS[Math.max(1, Math.min(10, Number(levelNum) || 1)) - 1];
+}
+
+// Custom, sewers and all non-story modes retain their existing objective logic.
+function getActiveStoryMission(levelNum = currentFloorLevel) {
+    return !CUSTOM_LEVEL_OVERRIDE && (GAMEMODE_CONFIGS[selectedGamemode] || {}).isStory
+        ? getCampaignMission(levelNum) : null;
+}
+
 const STORY_STORAGE_KEY = 'SHADOW_PROTOCOL_STORY_V1';
 
 function loadStoryProgress() {
@@ -195,7 +297,7 @@ function refreshStoryUI() {
         summaryEl.textContent = `ACTIVE LEVEL: ${meta.level}/10 — ${meta.title} (${clearedCount}/10 CLEARED)`;
     }
     if (previewEl) {
-        previewEl.textContent = `Main Objective: ${meta.objective}`;
+        previewEl.textContent = `Main Objective: ${getCampaignMission(meta.level).summary}`;
     }
     if (pillEl) {
         pillEl.textContent = clearedCount >= 10 ? 'ESCAPED 10/10' : `LVL ${meta.level}/10`;

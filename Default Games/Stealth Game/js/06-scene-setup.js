@@ -79,7 +79,7 @@ function applyGamemodeEnvironment() {
         briefingBodyEl.textContent = cfg.isSewers
             ? 'No guards down here. Dive through flooded tunnels, breathe in marked air pockets, turn every drainage valve, then climb the exit stairs.'
             : cfg.isStory
-                ? meta.briefing
+                ? (getActiveStoryMission()?.summary || meta.briefing)
                 : 'Complete main objectives to unlock the lift; complete optional tasks for active perks!';
     }
 
@@ -307,7 +307,7 @@ function rebuildHoloMapGeometry() {
     const objMarkerGeo = new THREE.OctahedronGeometry(0.028, 0);
     for (let mIdx = 0; mIdx < MAIN_OBJECTIVE_NODES.length; mIdx++) {
         const node = MAIN_OBJECTIVE_NODES[mIdx];
-        const om = new THREE.Mesh(objMarkerGeo, new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+        const om = new THREE.Mesh(objMarkerGeo, new THREE.MeshBasicMaterial({ color: getMainObjectiveMarkerColor(node) }));
         om.position.set(node.worldPos.x * holoScale, 0.05, node.worldPos.z * holoScale);
         layoutGroup.add(om);
         holoMainObjMarkers.push({ node, mesh: om });
@@ -370,7 +370,7 @@ function updateHoloMap3D(dt) {
     for (let mIdx = 0; mIdx < holoMainObjMarkers.length; mIdx++) {
         const entry = holoMainObjMarkers[mIdx];
         entry.mesh.rotation.y += dt * 3;
-        entry.mesh.material.color.setHex(entry.node.completed ? 0x10b981 : 0xf43f5e);
+        entry.mesh.material.color.set(getMainObjectiveMarkerColor(entry.node));
     }
 
     for (let i = 0; i < holoGuardMarkers.length; i++) {

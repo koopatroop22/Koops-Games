@@ -573,7 +573,133 @@ function buildMainObjectiveMeshes() {
         const activeMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e });
         const beaconMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e, wireframe: true });
 
-        if (node.type === 'BREAKER' || node.type === 'SECURITY_RELAY') {
+        if (node.missionStep && node.missionStep.mode === 'collect') {
+            // Collected mission objects are independently visible and disappear
+            // from their pedestal when added to the mission inventory/checklist.
+            const item = new THREE.Group();
+            const metal = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.8 });
+            let body;
+            if (node.type === 'BIO_SAMPLE') {
+                body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.58, 12), metal);
+                const contents = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.42, 10), new THREE.MeshBasicMaterial({ color: 0x34d399 }));
+                contents.position.y = 0.06;
+                item.add(contents);
+            } else if (node.type === 'FUSE') {
+                body = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.65, 12), metal);
+                body.rotation.z = Math.PI / 2;
+                for (const x of [-0.27, 0.27]) {
+                    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), activeMat.clone());
+                    cap.position.x = x;
+                    item.add(cap);
+                }
+            } else if (node.type === 'KEYCARD') {
+                body = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.30, 0.06), metal);
+                const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.08, 0.075), activeMat.clone());
+                stripe.position.y = 0.08;
+                item.add(stripe);
+            } else if (node.type === 'RADIO_BATTERY') {
+                body = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.56, 0.28), metal);
+                const tip = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.14), activeMat.clone());
+                tip.position.y = 0.31;
+                item.add(tip);
+            } else {
+                body = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.38, 0.15), metal);
+                const band = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.165), activeMat.clone());
+                band.position.y = 0.05;
+                item.add(band);
+            }
+            item.add(body);
+            item.position.y = 0.82;
+            grp.add(item);
+            node.itemMesh = item;
+            const pedestalLight = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.08, 0.33), activeMat.clone());
+            pedestalLight.position.y = 0.28;
+            grp.add(pedestalLight);
+            node.ledMesh = pedestalLight;
+        } else if (node.type === 'RESCUE_CELL') {
+            // A simple stylised detention fixture: movable gate and captive,
+            // not an NPC path that could become stranded in a generated maze.
+            const barsMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.45, metalness: 0.65 });
+            for (const x of [-0.38, 0.38]) {
+                for (const z of [-0.32, 0.28]) {
+                    const pole = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.3, 0.06), barsMat);
+                    pole.position.set(x, 0.85, z);
+                    grp.add(pole);
+                }
+            }
+            const roof = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.08, 0.70), barsMat);
+            roof.position.y = 1.51;
+            grp.add(roof);
+            const gate = new THREE.Group();
+            gate.position.set(-0.38, 0.22, 0.32);
+            for (let i = 0; i < 5; i++) {
+                const bar = new THREE.Mesh(new THREE.BoxGeometry(0.038, 1.26, 0.04), barsMat);
+                bar.position.set(i * 0.18, 0.63, 0);
+                gate.add(bar);
+            }
+            const rail = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.065, 0.08), barsMat);
+            rail.position.set(0.38, 0.92, 0);
+            gate.add(rail);
+            grp.add(gate);
+            node.releaseGate = gate;
+            const captive = new THREE.Group();
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.54, 0.20), new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.8 }));
+            torso.position.y = 0.60;
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), new THREE.MeshStandardMaterial({ color: 0xdec7b2 }));
+            head.position.y = 1.04;
+            captive.add(torso, head);
+            for (const x of [-0.11, 0.11]) {
+                const leg = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.33, 0.16), innerCoreMat);
+                leg.position.set(x, 0.17, 0);
+                captive.add(leg);
+            }
+            captive.position.set(0, 0.22, -0.04);
+            grp.add(captive);
+            node.captiveMesh = captive;
+            const lock = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.16, 0.08), activeMat.clone());
+            lock.position.set(0.32, 0.90, 0.38);
+            grp.add(lock);
+            node.ledMesh = lock;
+        } else if (node.type === 'SIGNAL_BEACON' || node.type === 'EXIT_RADIO') {
+            const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.12, 1.2, 10), innerCoreMat);
+            mast.position.y = 0.78;
+            const signal = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.045, 8, 18), activeMat.clone());
+            signal.rotation.x = Math.PI / 2;
+            signal.position.y = 1.37;
+            const box = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.36, 0.32), innerCoreMat);
+            box.position.y = 0.44;
+            grp.add(mast, signal, box);
+            node.ledMesh = signal;
+        } else if (['DECON_STATION','REACTOR_STABILISER','PRESSURE_STATION'].includes(node.type)) {
+            const canister = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.39, 0.93, 14), innerCoreMat);
+            canister.position.y = 0.69;
+            const band = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.065, 8, 20), activeMat.clone());
+            band.rotation.x = Math.PI / 2;
+            band.position.y = 0.98;
+            const gauge = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.08, 12), pedestalMat);
+            gauge.rotation.x = Math.PI / 2;
+            gauge.position.set(0, 0.73, 0.35);
+            grp.add(canister, gauge, band);
+            node.ledMesh = band;
+        } else if (node.type === 'GATE_MOTOR' || node.type === 'CLEARANCE_SCANNER') {
+            const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.23, 0.72, 12), innerCoreMat);
+            stem.position.y = 0.53;
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.38, 0.42), pedestalMat);
+            head.position.y = 0.95;
+            const indicator = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 8), activeMat.clone());
+            indicator.position.set(0, 0.96, 0.25);
+            grp.add(stem, head, indicator);
+            node.ledMesh = indicator;
+        } else if (node.missionStep && !['COOLANT_VALVE','GATE_LOCK'].includes(node.type)) {
+            const housing = new THREE.Mesh(new THREE.BoxGeometry(0.67, 0.88, 0.44), innerCoreMat);
+            housing.position.y = 0.65;
+            const screen = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.26, 0.06), activeMat.clone());
+            screen.position.set(0, 0.89, 0.25);
+            const keypad = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.13, 0.20), pedestalMat);
+            keypad.position.set(0, 0.59, 0.29);
+            grp.add(housing, screen, keypad);
+            node.ledMesh = screen;
+        } else if (node.type === 'BREAKER' || node.type === 'SECURITY_RELAY') {
             const box = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.85, 0.42), innerCoreMat);
             box.position.y = 0.62;
             const led = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.46), activeMat.clone());
@@ -612,7 +738,9 @@ function buildMainObjectiveMeshes() {
 
         levelGroup.add(grp);
         node.groupMesh = grp;
-        addStaticCollider(node.worldPos.x - 0.36, node.worldPos.x + 0.36, node.worldPos.z - 0.36, node.worldPos.z + 0.36, 1.05, node.floor || 0);
+        if (node.missionStep?.mode !== 'collect') {
+            addStaticCollider(node.worldPos.x - 0.36, node.worldPos.x + 0.36, node.worldPos.z - 0.36, node.worldPos.z + 0.36, 1.05, node.floor || 0);
+        }
         void idx;
     });
 }

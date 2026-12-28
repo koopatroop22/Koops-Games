@@ -633,6 +633,7 @@ function spawnGuards() {
     reinforcementsDispatched = false;
     radioSubtitleTimer = 0;
     document.getElementById('radio-subtitle')?.classList.add('hidden');
+    resetFacilitySecurity();
     if (isSewersLevel) return;
     GUARD_PATROLS.forEach((route, idx) => {
         const floor = route[0].floor || 0;
@@ -1072,6 +1073,7 @@ function arrestPlayerInCellblock() {
         subtitle.textContent = 'Neural Link Severed // Reinitializing Clone...';
         document.getElementById('hud').classList.remove('hidden');
         gameState.phase = 'PLAYING';
+        resetFacilitySecurityAfterDetention();
         showPickupToast('SOLITARY CONFINEMENT', 'The reinforced five-pin cell lock is harder to pick.');
         updateHUD(); requestGamePointerLock();
     }, 2100);

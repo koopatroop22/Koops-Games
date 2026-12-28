@@ -219,12 +219,13 @@
                     <!-- Required Level Main Objective Progress -->
                     <div class="mt-1 rounded bg-slate-950/85 border border-rose-500/35 px-2 py-1">
                         <div class="flex items-center justify-between gap-1 text-[9px] font-mono-tech font-bold uppercase">
-                            <span id="main-obj-type-tag" class="text-rose-300 truncate">REQUIRED // POWER BREAKERS</span>
+                            <span id="main-obj-type-tag" class="text-rose-300 truncate">REQUIRED // CELLBLOCK POWER</span>
                             <span id="main-obj-progress-badge" class="px-1.5 py-0.2 rounded bg-rose-950 text-rose-200 border border-rose-500/40 shrink-0">0/2</span>
                         </div>
                         <div id="hud-chapter-title" class="text-[11px] font-semibold text-white mt-0.5 leading-tight">
-                            Engage 2 Power Breakers to unlock Lift 01.
+                            Recover a replacement fuse, then restore cellblock power.
                         </div>
+                        <div id="story-mission-checklist" class="hidden mt-1 space-y-1 text-[10px] font-mono-tech" aria-live="polite"></div>
                     </div>
 
                     <div class="flex flex-wrap items-center justify-between gap-1 mt-1">
@@ -268,7 +269,7 @@
                         <span id="briefing-header" class="truncate">LVL 1/10 — CELLBLOCK BREAKOUT</span>
                         <span id="prison-briefing-timer" class="text-amber-200 shrink-0 ml-1">MAIN + OPT</span>
                     </div>
-                    <p id="briefing-body" class="text-[10px] text-slate-200 leading-tight mt-0.5 line-clamp-2">
+                    <p id="briefing-body" class="text-[10px] text-slate-200 leading-tight mt-0.5">
                         Optional objectives are not required to escape, but grant Shadow Stride, Duct Overclock &amp; Tactical Edge perks!
                     </p>
                 </div>
@@ -283,6 +284,11 @@
                     <div id="raid-bar-container" class="hidden w-40 sm:w-52 h-1.5 bg-slate-900 rounded-full overflow-hidden mt-1.5 mx-auto border border-red-500/40">
                         <div id="raid-bar-fill" class="h-full bg-gradient-to-r from-amber-500 to-red-600 w-full transition-all duration-100"></div>
                     </div>
+                </div>
+                <div id="facility-security-status" class="glass-panel rounded-lg px-3 py-1.5 border border-cyan-500/30 font-mono-tech text-center w-full max-w-[360px]">
+                    <div class="text-[10px] text-slate-400 uppercase tracking-wider">FACILITY SECURITY // <span id="facility-security-label" class="font-bold text-cyan-300">ROUTINE</span></div>
+                    <div class="h-1 bg-slate-800 rounded mt-1 overflow-hidden"><div id="facility-security-meter" class="h-full transition-all duration-300 bg-cyan-400" style="width:0%"></div></div>
+                    <div id="facility-security-message" class="text-[10px] text-slate-300 mt-1 leading-snug" aria-live="polite">Facility network monitoring.</div>
                 </div>
                 <div class="flex items-center gap-1.5 pointer-events-auto">
                     <div id="pointer-status-pill" class="px-2 py-0.5 rounded bg-slate-950/85 border border-cyan-500/30 text-[9px] font-mono-tech text-cyan-300">
@@ -479,8 +485,8 @@
                     <h1 class="text-2xl sm:text-4xl font-bold text-white tracking-wider mt-0.5">SHADOW <span class="text-cyan-400">PROTOCOL</span></h1>
                 </div>
                 <div class="hidden sm:flex flex-col items-end font-mono-tech text-[10px] text-slate-400 shrink-0">
-                    <span>BUILD 5.60-OBJ</span>
-                    <span class="text-rose-300">LOCKED LIFT + PERKS</span>
+                    <span>BUILD 5.70-SEC</span>
+                    <span class="text-rose-300">DYNAMIC SECURITY + MISSIONS</span>
                 </div>
             </div>
             <!-- Category Tabs -->
@@ -491,15 +497,15 @@
             </div>
 
             <p class="text-slate-300 text-xs leading-snug mb-3">
-                Activate each level's <span class="text-rose-300 font-semibold">Required Main Objectives</span> (breakers, intel drives, security relays, coolant valves, or gate locks) to unlock the <span class="text-emerald-300 font-semibold">Extraction Lift</span>, crawl <span class="text-sky-300 font-semibold">Sub-Level Vents [E]</span> (-2.25m), and earn <span class="text-amber-300 font-semibold">Optional Perks</span>!
+                Each story floor has its own <span class="text-rose-300 font-semibold">Mission Requirements</span>. Complete them to unlock extraction, watch the facility security level as guards investigate disturbances, and use <span class="text-sky-300 font-semibold">Sub-Level Vents [E]</span> and <span class="text-amber-300 font-semibold">Optional Perks</span> to stay ahead.
             </p>
 
             <!-- Story Mode Progress Tracker Banner -->
             <div class="bg-slate-900/90 border border-emerald-500/35 rounded-lg px-3 py-2 mb-2.5 flex items-center justify-between gap-2">
                 <div class="min-w-0">
                     <div class="text-[9px] font-mono-tech font-bold text-emerald-300 uppercase tracking-wider">STORY CAMPAIGN DOSSIER</div>
-                    <div id="story-progress-summary" class="text-[11px] font-mono-tech text-white mt-0.5 truncate">ACTIVE LEVEL: 1/10 — CELLBLOCK BREAKOUT (0/10 CLEARED)</div>
-                    <div id="story-chapter-preview" class="text-[10px] text-slate-400 truncate">Main Objective: Engage 2 Power Breakers to unlock Lift 01.</div>
+                    <div id="story-progress-summary" class="text-[11px] font-mono-tech text-white mt-0.5 break-words">ACTIVE LEVEL: 1/10 — CELLBLOCK BREAKOUT (0/10 CLEARED)</div>
+                    <div id="story-chapter-preview" class="text-[10px] text-slate-300 leading-snug break-words">Main Objective: Recover a spare fuse and restore cellblock power.</div>
                 </div>
                 <button id="reset-story-btn" type="button" class="px-2 py-1 text-[9px] font-mono-tech font-bold rounded bg-rose-950/75 hover:bg-rose-900/85 text-rose-300 border border-rose-500/40 transition cursor-pointer shrink-0">
                     RESET
@@ -514,13 +520,13 @@
             <div class="bg-slate-900/85 border border-slate-800 rounded-lg p-2.5 mb-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-1 mb-1.5">
                     <span class="text-[10px] font-mono-tech font-bold text-amber-300 uppercase tracking-wider">GAMEMODE</span>
-                    <span id="gamemode-desc" class="text-[10px] font-mono-tech text-slate-400 truncate">10-level story with required main objectives &amp; lift unlock</span>
+                    <span id="gamemode-desc" class="text-[10px] font-mono-tech text-slate-400 truncate">10 unique story missions with dynamic security and escape requirements</span>
                 </div>
                 <div id="gamemode-selector" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
                     <button type="button" data-mode="STORY_10" class="mode-opt-btn option-card is-selected col-span-3 sm:col-span-6 px-2.5 py-1.5 rounded-md text-left cursor-pointer flex items-center justify-between gap-2 border-emerald-400/50 bg-emerald-950/25">
                         <div class="min-w-0">
                             <div class="text-[11px] font-bold text-emerald-300 uppercase tracking-wider truncate">STORY MODE // 10-LEVEL ESCAPE</div>
-                            <div class="text-[9px] font-mono-tech text-slate-300 truncate">Levels 1→10 • Main Objectives Unlock Lift • Auto-Saved</div>
+                            <div class="text-[9px] font-mono-tech text-slate-300 truncate">10 distinct escape missions • Auto-saved progression</div>
                         </div>
                         <span id="story-mode-pill" class="text-[9px] font-mono-tech font-bold px-1.5 py-0.5 rounded bg-emerald-900/80 text-emerald-200 border border-emerald-400/40 shrink-0">LVL 1/10</span>
                     </button>
@@ -834,21 +840,23 @@
     </div>
 
     <script src="./js/01-audio.js"></script>
-    <script src="./js/02-campaign.js"></script>
+    <script src="./js/02-campaign.js?v=missions-security-20261228"></script>
     <script src="./js/03-textures.js?v=environment-20261228"></script>
-    <script src="./js/04-facility-generation.js"></script>
-    <script src="./js/05-state-objectives.js"></script>
-    <script src="./js/06-scene-setup.js"></script>
+    <script src="./js/04-facility-generation.js?v=missions-security-20261228"></script>
+    <script src="./js/05-state-objectives.js?v=missions-security-20261228"></script>
+    <script src="./js/06-scene-setup.js?v=missions-security-20261228"></script>
     <script src="./js/07-lockpick.js"></script>
-    <script src="./js/08-facility-building.js?v=environment-20261228"></script>
+    <script src="./js/08-facility-building.js?v=missions-security-20261228"></script>
     <script src="./js/08a-environment-detail.js?v=20261228"></script>
-    <script src="./js/09-guards-combat.js"></script>
+    <script src="./js/09-guards-combat.js?v=missions-security-20261228"></script>
+    <script src="./js/09a-dynamic-security.js?v=missions-security-20261228"></script>
     <script src="./js/10-player-transitions.js"></script>
     <script src="./js/11-movement.js"></script>
-    <script src="./js/12-interactions-ai.js"></script>
-    <script src="./js/13-hud-lighting.js"></script>
-    <script src="./js/14-controls-game-loop.js?v=pointer-lock-20261228"></script>
+    <script src="./js/12-interactions-ai.js?v=missions-security-20261228"></script>
+    <script src="./js/13-hud-lighting.js?v=missions-security-20261228"></script>
+    <script src="./js/14-controls-game-loop.js?v=missions-security-20261228"></script>
     <script src="./js/15-achievements.js"></script>
 <script type="module" src="./shadow-protocol-online.js"></script>
 </body>
 </html>
+

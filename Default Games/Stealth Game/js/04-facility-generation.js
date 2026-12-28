@@ -1106,7 +1106,8 @@ function generateProceduralFacility(size, seedStr) {
     VENT_NETWORK = buildSubLevelVentNetworkData(rng, mStart, mEnd, hallEntryX, hallEntryZ, bestExit);
 
     // Build Required Main Objective Nodes (Breakers, Intel Drives, Security Relays, Coolant Valves, Watchtower Gate Locks)
-    const requiredCount = Math.max(2, meta.mainCount || 2);
+    const storyMission = getActiveStoryMission();
+    const requiredCount = storyMission ? storyMission.steps.length : Math.max(2, meta.mainCount || 2);
     const objCandidates = [];
     for (let gz = mStart; gz <= mEnd; gz++) {
         for (let gx = mStart; gx <= mEnd; gx++) {
@@ -1137,13 +1138,15 @@ function generateProceduralFacility(size, seedStr) {
         if (!chosen) {
             chosen = objCandidates[Math.min(objCandidates.length - 1, sliceStart + (k % Math.max(1, sliceEnd - sliceStart)))] || { gx: hallEntryX + 2 + k * 2, gz: hallEntryZ };
         }
+        const step = storyMission?.steps[k] || null;
         const wPos = gridToWorld(chosen.gx, chosen.gz);
         MAIN_OBJECTIVE_NODES.push({
             id: `main-obj-${k}`,
             index: k,
-            code: `${meta.mainLabel.slice(0, 4)}-#${k + 1}`,
-            type: meta.mainType,
-            verb: meta.mainVerb,
+            code: step?.code || `${meta.mainLabel.slice(0, 4)}-#${k + 1}`,
+            type: step?.type || meta.mainType,
+            verb: step?.verb || meta.mainVerb,
+            missionStep: step,
             gx: chosen.gx,
             gz: chosen.gz,
             worldPos: wPos.clone(),
@@ -1186,7 +1189,13 @@ function generateProceduralFacility(size, seedStr) {
                 }
             }
             if (carvedPocket || WATCHTOWER_PLACEMENTS.length < 2) {
+                const oldTile = grid[tc.gz][tc.gx];
+                if (storyMission && MAIN_OBJECTIVE_NODES.some(node => node.gx === tc.gx && node.gz === tc.gz)) continue;
                 grid[tc.gz][tc.gx] = 8;
+                if (storyMission && !canReachExit()) {
+                    grid[tc.gz][tc.gx] = oldTile;
+                    continue;
+                }
                 WATCHTOWER_PLACEMENTS.push({
                     gx: tc.gx,
                     gz: tc.gz,
@@ -1412,10 +1421,114 @@ function generateProceduralFacility(size, seedStr) {
     }
 
     GUARD_PATROLS = patrols;
-    configureFacilitySubfloors(grid, oddSize, rng);
+    // Side-room pruning, props and tower placement can change the ground
+    // graph after the original objective coordinates were chosen. Every story
+    // step must occupy its own reachable clear tile even without stairs.
+    if (storyMission) {
+        ensureGroundStoryExit(grid, bestExit);
+        ensureReachableStoryObjectiveCells(grid, bestExit);
+    }
+    configureFacilitySubfloors(grid, oddSize, rng, storyMission ? bestExit : null);
 }
 
-function configureFacilitySubfloors(grid, size, rng) {
+// Recover the minimum-impact ground path only if late scenery/room changes
+// have severed it. This normally changes nothing; when repair is needed,
+// prefer unobstructed tiles or removing a prop over opening a wall.
+function ensureGroundStoryExit(grid, exitCell) {
+    const keyOf = (gx, gz) => `${gx}:${gz}`;
+    const directions = [[1,0],[-1,0],[0,1],[0,-1]];
+    const passable = new Set([0,4,5,7,9]);
+    const start = { gx: PLAYER_START.gx, gz: PLAYER_START.gz };
+    const goal = keyOf(exitCell.gx, exitCell.gz);
+    grid[exitCell.gz][exitCell.gx] = 9;
+    const visited = new Set([keyOf(start.gx, start.gz)]);
+    const queue = [start];
+    for (let i = 0; i < queue.length; i++) {
+        const cell = queue[i];
+        if (keyOf(cell.gx, cell.gz) === goal) return;
+        for (const [dx,dz] of directions) {
+            const gx = cell.gx+dx, gz = cell.gz+dz, key = keyOf(gx,gz);
+            if (!passable.has(grid[gz]?.[gx]) || visited.has(key)) continue;
+            visited.add(key);
+            queue.push({gx,gz});
+        }
+    }
+    const costs = new Map([[keyOf(start.gx,start.gz),0]]);
+    const previous = new Map();
+    const pending = [{...start,cost:0}];
+    while (pending.length) {
+        pending.sort((a,b) => b.cost-a.cost);
+        const cell = pending.pop();
+        const key = keyOf(cell.gx,cell.gz);
+        if (cell.cost !== costs.get(key)) continue;
+        if (key === goal) break;
+        for (const [dx,dz] of directions) {
+            const gx = cell.gx+dx, gz = cell.gz+dz;
+            if (gx <= 0 || gz <= 0 || gz >= grid.length-1 || gx >= grid[gz].length-1) continue;
+            const tile = grid[gz][gx];
+            // Keep the authored maze as much as possible. Never favour
+            // clearing a watchtower over a nearby normal wall or prop.
+            const cost = cell.cost + (passable.has(tile) ? 1 : tile === 8 ? 150 : tile === 1 ? 80 : 30);
+            const next = keyOf(gx,gz);
+            if (cost >= (costs.get(next) ?? Infinity)) continue;
+            costs.set(next,cost);
+            previous.set(next,key);
+            pending.push({gx,gz,cost});
+        }
+    }
+    if (!costs.has(goal)) throw new Error('No ground extraction path can be recovered.');
+    for (let key = goal; key !== keyOf(start.gx,start.gz); key = previous.get(key)) {
+        const [gx,gz] = key.split(':').map(Number);
+        if (passable.has(grid[gz][gx])) continue;
+        if (grid[gz][gx] === 6) LOCKER_PLACEMENTS = LOCKER_PLACEMENTS.filter(p => p.gx !== gx || p.gz !== gz);
+        if (grid[gz][gx] === 8) WATCHTOWER_PLACEMENTS = WATCHTOWER_PLACEMENTS.filter(p => p.gx !== gx || p.gz !== gz);
+        OUTDOOR_DECOR_PLACEMENTS = OUTDOOR_DECOR_PLACEMENTS.filter(p => p.gx !== gx || p.gz !== gz);
+        PAINTING_PLACEMENTS = PAINTING_PLACEMENTS.filter(p => p.gx !== gx || p.gz !== gz);
+        grid[gz][gx] = 0;
+    }
+    grid[exitCell.gz][exitCell.gx] = 9;
+}
+
+function ensureReachableStoryObjectiveCells(grid, exitCell) {
+    const keyOf = (gx, gz) => `${gx}:${gz}`;
+    const walkable = new Set([0, 4, 5, 7, 9]);
+    const queue = [{ gx: PLAYER_START.gx, gz: PLAYER_START.gz }];
+    const reached = new Set([keyOf(PLAYER_START.gx, PLAYER_START.gz)]);
+    for (let i = 0; i < queue.length; i++) {
+        const cell = queue[i];
+        for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+            const gx = cell.gx + dx, gz = cell.gz + dz;
+            const key = keyOf(gx, gz);
+            if (!walkable.has(grid[gz]?.[gx]) || reached.has(key)) continue;
+            reached.add(key);
+            queue.push({ gx, gz });
+        }
+    }
+    const available = queue.filter(cell => grid[cell.gz]?.[cell.gx] === 0 &&
+        Math.hypot(cell.gx - PLAYER_START.gx, cell.gz - PLAYER_START.gz) >= 2 &&
+        Math.hypot(cell.gx - exitCell.gx, cell.gz - exitCell.gz) >= 1.5);
+    // The generator's standard size options have many clear corridor cells;
+    // this secondary pool handles unusual small layouts without inventing
+    // an objective inside a wall or the player's spawn / extraction tile.
+    const fallback = queue.filter(cell => grid[cell.gz]?.[cell.gx] === 0);
+    const used = new Set();
+    MAIN_OBJECTIVE_NODES.forEach(node => {
+        const original = keyOf(node.gx, node.gz);
+        if (grid[node.gz]?.[node.gx] !== 0 || !reached.has(original) || used.has(original)) {
+            const choose = pool => pool.filter(cell => !used.has(keyOf(cell.gx, cell.gz)))
+                .sort((a,b) => Math.hypot(a.gx-node.gx,a.gz-node.gz)-Math.hypot(b.gx-node.gx,b.gz-node.gz))[0];
+            const replacement = choose(available) || choose(fallback);
+            if (!replacement) throw new Error('Not enough reachable cells for story mission.');
+            node.gx = replacement.gx;
+            node.gz = replacement.gz;
+        }
+        used.add(keyOf(node.gx, node.gz));
+        node.worldPos = gridToWorld(node.gx, node.gz, 0);
+        node.floor = 0;
+    });
+}
+
+function configureFacilitySubfloors(grid, size, rng, requiredGroundExit = null) {
     if (!hasUpperFacilityFloor) return;
 
     const directions = [{ dx: 1, dz: 0 }, { dx: 0, dz: 1 }];
@@ -1532,10 +1645,16 @@ function configureFacilitySubfloors(grid, size, rng) {
         reachable.has(keyOf(0, node.gx, node.gz)) ||
         reachable.has(keyOf(1, node.gx, node.gz))
     ).length;
+    const groundExitReachable = reachable => !requiredGroundExit ||
+        reachable.has(keyOf(0, requiredGroundExit.gx, requiredGroundExit.gz));
+    const exitWeight = MAIN_OBJECTIVE_NODES.length + 1;
+    const scoreReachability = reachable => countReachableObjectives(reachable) +
+        (requiredGroundExit && groundExitReachable(reachable) ? exitWeight : 0);
+    const targetScore = MAIN_OBJECTIVE_NODES.length + (requiredGroundExit ? exitWeight : 0);
 
     let reachable = getReachableCells();
-    let reachableObjectiveCount = countReachableObjectives(reachable);
-    while (reachableObjectiveCount < MAIN_OBJECTIVE_NODES.length) {
+    let reachableObjectiveCount = scoreReachability(reachable);
+    while (reachableObjectiveCount < targetScore) {
         let bestCandidate = null;
         let bestReachableObjectiveCount = reachableObjectiveCount;
         for (const candidate of candidates) {
@@ -1550,7 +1669,7 @@ function configureFacilitySubfloors(grid, size, rng) {
                 dz: candidate.dz
             });
             const candidateReachable = getReachableCells();
-            const candidateObjectiveCount = countReachableObjectives(candidateReachable);
+            const candidateObjectiveCount = scoreReachability(candidateReachable);
             FACILITY_STAIRCASES.pop();
 
             if (candidateObjectiveCount > bestReachableObjectiveCount) {
@@ -1567,7 +1686,30 @@ function configureFacilitySubfloors(grid, size, rng) {
             dz: bestCandidate.dz
         });
         reachable = getReachableCells();
-        reachableObjectiveCount = countReachableObjectives(reachable);
+        reachableObjectiveCount = scoreReachability(reachable);
+    }
+
+    // Stair footprints can block the only ground route to extraction.
+    // Prefer preserving stairs, but remove a bad stair if no candidate
+    // addition can reconnect the actual ground-floor exit.
+    while (requiredGroundExit && !groundExitReachable(reachable) && FACILITY_STAIRCASES.length) {
+        let bestIndex = 0, bestScore = -1;
+        for (let i = 0; i < FACILITY_STAIRCASES.length; i++) {
+            const [saved] = FACILITY_STAIRCASES.splice(i, 1);
+            const test = scoreReachability(getReachableCells());
+            FACILITY_STAIRCASES.splice(i, 0, saved);
+            if (test > bestScore) { bestScore = test; bestIndex = i; }
+        }
+        FACILITY_STAIRCASES.splice(bestIndex, 1);
+        reachable = getReachableCells();
+    }
+    if (!FACILITY_STAIRCASES.length && requiredGroundExit) {
+        hasUpperFacilityFloor = false;
+        for (const placement of [...SIDE_ROOMS, ...LOCKER_PLACEMENTS, ...PAINTING_PLACEMENTS, ...CAMERA_PLACEMENTS]) placement.floor = 0;
+        GUARD_PATROLS.forEach(route => route.forEach(point => { point.floor = 0; }));
+        ensureGroundStoryExit(grid, requiredGroundExit);
+        ensureReachableStoryObjectiveCells(grid, requiredGroundExit);
+        return;
     }
 
     const reachableLocations = Array.from(reachable, key => {
@@ -1599,7 +1741,7 @@ function configureFacilitySubfloors(grid, size, rng) {
                         Math.hypot(a.gx - node.gx, a.gz - node.gz) -
                         Math.hypot(b.gx - node.gx, b.gz - node.gz);
                 });
-            const replacement = availableLocations[0] || reachableLocations[0];
+            const replacement = availableLocations[0] || (!requiredGroundExit ? reachableLocations[0] : undefined);
             if (!replacement) throw new Error('No reachable facility tile is available for a required objective.');
             node.gx = replacement.gx;
             node.gz = replacement.gz;

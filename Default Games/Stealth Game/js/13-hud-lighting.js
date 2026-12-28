@@ -6,6 +6,9 @@ let realisticWaypointElements = new Map();
 function updateDynamicLighting(dt) {
     const cfg = GAMEMODE_CONFIGS[selectedGamemode] || GAMEMODE_CONFIGS.STANDARD;
     const outdoorNow = isOutdoorLevel;
+    // Called after guards/cameras so the facility reacts to this frame's detection.
+    updateFacilitySecurity(dt);
+    const alertTier = readFacilitySecurityTier();
     const blackout = cfg.lightsOut || isRunModifierActive('TOTAL_BLACKOUT');
 
     if (playerFlashlight) {
@@ -46,9 +49,15 @@ function updateDynamicLighting(dt) {
         const pl = pooledPointLights[i];
         if (i < sorted.length && sorted[i].dSq < 420) {
             pl.position.set(sorted[i].pt.x, WALL_HEIGHT - 0.35, sorted[i].pt.z);
-            if (gameState.raidActive) {
+            if (gameState.raidActive || alertTier === 3) {
                 pl.color.setHex(0xef4444);
-                pl.intensity = 1.45 + Math.sin(performance.now() * 0.012) * 0.55;
+                pl.intensity = 1.35 + Math.sin(performance.now() * 0.004) * 0.45;
+            } else if (alertTier === 2) {
+                pl.color.setHex(0xfb923c);
+                pl.intensity = 1.3 + Math.sin(performance.now() * 0.003) * 0.23;
+            } else if (alertTier === 1) {
+                pl.color.setHex(0xfbbf24);
+                pl.intensity = 1.18;
             } else {
                 pl.color.setHex(0x93c5fd);
                 pl.intensity = 1.25;
@@ -607,6 +616,7 @@ function updateHUD(dt = 0) {
     }
 
     updateSurrenderAndYieldBanner();
+    renderFacilitySecurityHUD();
 
     const timerCfg = GAMEMODE_CONFIGS[selectedGamemode] || GAMEMODE_CONFIGS.STANDARD;
     document.getElementById('hud-timer').textContent = formatTime(timerCfg.timeLimit ? Math.max(0, timerCfg.timeLimit - gameState.elapsedTime) : gameState.elapsedTime);
@@ -784,7 +794,7 @@ function drawMinimap() {
         const mx = (node.gx - startGx + 0.5) * cellPx;
         const my = (node.gz - startGz + 0.5) * cellPx;
         if (mx >= -8 && mx <= w + 8 && my >= -8 && my <= h + 8) {
-            ctx.fillStyle = node.completed ? '#10b981' : '#f43f5e';
+            ctx.fillStyle = typeof getMainObjectiveMarkerColor === 'function' ? getMainObjectiveMarkerColor(node) : (node.completed ? '#10b981' : '#f43f5e');
             ctx.beginPath();
             ctx.arc(mx, my, 3.6, 0, Math.PI * 2);
             ctx.fill();
