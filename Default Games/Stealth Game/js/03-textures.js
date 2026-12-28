@@ -525,6 +525,7 @@ function createFacilityTextures() {
 function disposeLevelGroup(group) {
     if (!group) return;
     group.traverse((obj) => {
+        if (obj.userData?.environmentDressingTexture) obj.userData.environmentDressingTexture.dispose();
         if (obj.geometry) {
             obj.geometry.dispose();
         }

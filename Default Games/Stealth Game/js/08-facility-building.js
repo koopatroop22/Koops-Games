@@ -199,10 +199,6 @@ function rebuildFacilityLevel(size, seedStr) {
     const pipeHorizTransforms = [];
     const pipeVertTransforms = [];
     const pipeBracketTransforms = [];
-    const hallwayPanelTransforms = [];
-    const hallwayLightTransforms = [];
-    const hallwayPipeTransforms = [];
-    const decorRng = createSeededRandom(`WALL_DRESSING:${size}:${seedStr}:${currentFloorLevel}`);
 
     for (let gz = 0; gz < MAP_ROWS; gz++) {
         for (let gx = 0; gx < MAP_COLS; gx++) {
@@ -301,35 +297,7 @@ function rebuildFacilityLevel(size, seedStr) {
                 const openCount = (!wallN ? 1 : 0) + (!wallS ? 1 : 0) + (!wallW ? 1 : 0) + (!wallE ? 1 : 0);
                 const tHash = ((gx * 46349) ^ (gz * 31337)) >>> 0;
 
-                // Dense wall-side dressing makes corridor runs feel lived-in while keeping the route center clear.
-                const sides = [
-                    { x: 0, z: -1, wall: wallN }, { x: 0, z: 1, wall: wallS },
-                    { x: -1, z: 0, wall: wallW }, { x: 1, z: 0, wall: wallE }
-                ].filter(d => d.wall);
-                const openCountForDecor = 4 - sides.length;
-                for (const side of sides) {
-                    if (decorRng() > (openCountForDecor <= 2 ? 0.78 : 0.48)) continue;
-                    const yaw = Math.atan2(-side.x, -side.z);
-                    const px = pos.x + side.x * 2.22;
-                    const pz = pos.z + side.z * 2.22;
-                    const pick = decorRng();
-                    if (pick < 0.5) {
-                        dummy.position.set(px, 1.32 + decorRng() * 0.75, pz);
-                        dummy.rotation.set(0, yaw, 0);
-                        dummy.scale.set(0.8 + decorRng() * 0.5, 0.8 + decorRng() * 0.4, 1);
-                        dummy.updateMatrix(); hallwayPanelTransforms.push(dummy.matrix.clone());
-                    } else if (pick < 0.76) {
-                        dummy.position.set(px, 2.65, pz);
-                        dummy.rotation.set(0, yaw, 0);
-                        dummy.scale.set(0.8, 0.8, 1);
-                        dummy.updateMatrix(); hallwayLightTransforms.push(dummy.matrix.clone());
-                    } else {
-                        dummy.position.set(px, 1.85, pz);
-                        dummy.rotation.set(0, yaw, Math.PI / 2);
-                        dummy.scale.set(0.85, 0.85, 1);
-                        dummy.updateMatrix(); hallwayPipeTransforms.push(dummy.matrix.clone());
-                    }
-                }
+                // Detailed wall fixtures are built by the shared environmental art pass.
 
                 if (PRISON_CELL_DATA && openCount >= 2 && Math.hypot(gx - PRISON_CELL_DATA.hallCell.gx, gz - PRISON_CELL_DATA.hallCell.gz) > 2.5 && (tHash % 11 === 0)) {
                     let tx = pos.x;
@@ -425,9 +393,6 @@ function rebuildFacilityLevel(size, seedStr) {
     addInstancedBatch(new THREE.CylinderGeometry(0.11, 0.11, CELL_SIZE, 10), pipeSteelMat, pipeHorizTransforms, false, false);
     addInstancedBatch(new THREE.CylinderGeometry(0.13, 0.13, WALL_HEIGHT, 10), pipeValveMat, pipeVertTransforms, false, false);
     addInstancedBatch(new THREE.BoxGeometry(0.12, 0.68, 0.24), pipeValveMat, pipeBracketTransforms, false, false);
-    addInstancedBatch(new THREE.BoxGeometry(0.88, 0.72, 0.14), new THREE.MeshStandardMaterial({ color: 0x253447, roughness: 0.65, metalness: 0.55 }), hallwayPanelTransforms, false, true);
-    addInstancedBatch(new THREE.BoxGeometry(0.52, 0.22, 0.16), new THREE.MeshStandardMaterial({ color: 0x0e7490, emissive: 0x036578, emissiveIntensity: 1.2, roughness: 0.32, metalness: 0.4 }), hallwayLightTransforms, false, false);
-    addInstancedBatch(new THREE.CylinderGeometry(0.07, 0.07, 0.95, 7), pipeSteelMat, hallwayPipeTransforms, false, false);
 
     if (hasUpperFacilityFloor) buildUpperFacilityShell(floorMesh);
 
@@ -450,6 +415,7 @@ function rebuildFacilityLevel(size, seedStr) {
     } else if (!isSewersLevel) {
         buildSecurityCameras();
     }
+    buildFacilityEnvironmentalDetail(size, seedStr);
     spawnGuards();
     spawnBoss173();
     rebuildHoloMapGeometry();
@@ -1621,6 +1587,7 @@ function buildThemedFacilityRoom(room, center, roomGroup, floor = 0) {
             return false;
     }
 
+    roomGroup.userData.facilityRoomDressing = { type: room.type, layout: 'themed' };
     return true;
 }
 
@@ -1723,6 +1690,7 @@ function buildFacilitySideRooms() {
             );
         }
 
+        rg.userData.facilityRoomDressing = { type: room.type, layout: 'major' };
         levelGroup.add(rg);
     }
 }
@@ -1836,6 +1804,7 @@ function buildPrisonCellblock() {
         cellFurnGroup.add(cellLampFrame, cellLampPanel);
     }
 
+    cellFurnGroup.userData.facilityRoomDressing = { type: 'DETENTION', layout: 'main-cell' };
     levelGroup.add(cellFurnGroup);
     addBossCellPoster(cellInterior, PRISON_CELL_DATA.dir);
 
@@ -1954,6 +1923,7 @@ function buildAdditionalHoldingCells() {
         overhead.position.set(0, WALL_HEIGHT - 0.08, 0); furniture.add(overhead);
         const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.045, 0.2), bulbMat);
         bulb.position.set(0, WALL_HEIGHT - 0.16, 0); furniture.add(bulb);
+        furniture.userData.facilityRoomDressing = { type: 'DETENTION', layout: 'holding-cell' };
         levelGroup.add(furniture);
 
         // Barred doors and bolted labels face the shared court; these unused cells stay securely shut.
@@ -1994,6 +1964,7 @@ function buildAdditionalHoldingCells() {
     for (const x of [-0.52, 0.52]) for (const z of [-0.27, 0.27]) addBox(guardDesk, new THREE.BoxGeometry(0.1, 0.8, 0.1), steel, x, 0.4, z);
     const monitor = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.32, 0.08), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
     monitor.position.set(0, 1.05, -0.12); guardDesk.add(monitor);
+    guardDesk.userData.facilityRoomDressing = { type: 'GUARD_DESK', layout: 'court' };
     levelGroup.add(guardDesk);
     addStaticCollider(hall.x + 9.25, hall.x + 10.75, hall.z - 0.42, hall.z + 0.42, 0.95);
 }
@@ -2222,10 +2193,17 @@ function buildSideRoomsAndProps() {
         };
 
         if (currentFacilityTheme !== 'FACILITY') {
+            // Optional rooms use "theme", while the major-room furniture
+            // builder expects "type". Place the set beyond the room centre
+            // opposite its doorway so the pickup and approach remain clear.
+            const isZEntry = room.doorZ === room.cz - room.halfD - 1 || room.doorZ === room.cz + room.halfD + 1;
+            const awayX = isZEntry ? 0 : -Math.sign(room.doorX - room.cx);
+            const awayZ = isZEntry ? -Math.sign(room.doorZ - room.cz) : 0;
+            const themedCenter = cPos.clone().add(new THREE.Vector3(awayX * 4.0, 0, awayZ * 4.0));
             const themedFurnishings = new THREE.Group();
-            themedFurnishings.position.set(cPos.x, 0, cPos.z);
+            themedFurnishings.position.set(themedCenter.x, 0, themedCenter.z);
             roomGroup.add(themedFurnishings);
-            buildThemedFacilityRoom(room, cPos, themedFurnishings, floor);
+            buildThemedFacilityRoom({ ...room, type: room.theme }, themedCenter, themedFurnishings, floor);
         } else if (room.theme === 'CAFETERIA') {
             addRoomBox(3.2, 0.1, 1.3, furnitureMat, 0, 0.76, -0.65);
             addRoomBox(0.12, 0.72, 0.9, darkFurnitureMat, -1.12, 0.36, -0.65);
@@ -2294,6 +2272,13 @@ function buildSideRoomsAndProps() {
             addDesk(portraitZ + 2.55, 3.4);
             addRoomBox(1.0, 0.12, 0.08, new THREE.MeshBasicMaterial({ color: 0xef4444 }), 0, 3.45, room.halfD * CELL_SIZE - 0.08, false);
             room.isRare = true;
+        }
+
+        if (currentFacilityTheme === 'FACILITY') {
+            furnishings.userData.facilityRoomDressing = {
+                type: room.theme, layout: 'side', halfW: room.halfW,
+                deskZ: -room.halfD * CELL_SIZE + 2.71
+            };
         }
 
         const itemColor = room.itemType === 'MEDKIT' ? 0x10b981
