@@ -497,7 +497,9 @@
             </div>
             <div id="bs-lobby-roster" class="mt-4 space-y-2"></div>
             <p id="bs-lobby-start-hint" class="mt-3 min-h-5 text-xs text-slate-300">Waiting for players.</p>
+            <p id="bs-lobby-message" class="mt-2 min-h-4 text-xs text-slate-300" role="status" aria-live="polite"></p>
             <button id="bs-lobby-start" class="btn-tactical btn-success mt-3 hidden w-full rounded-xl py-3 font-display text-sm font-bold tracking-wider text-white">START FLEET DEPLOYMENT</button>
+            <button id="bs-lobby-leave" onclick="openMainMenu()" class="btn-tactical mt-3 w-full rounded-xl py-2.5 font-display text-xs font-bold">LEAVE LOBBY</button>
         </div>
     </div>
 
@@ -673,6 +675,7 @@
             onlineMode: null,
             onlineCode: null,
             onlineSeat: null,
+            onlineTeam: null,
             onlineUid: null,
             onlineLastHistoryCount: 0,
             onlineHasSeenState: false,
@@ -2233,14 +2236,14 @@
             if (isSinkingFinaleActive) return true;
             if (gameState.phase === 'GAMEOVER') return true;
             if (gameState.phase === 'SETUP') {
-                if (gameState.mode === 'ONLINE') return playerNum === (gameState.onlineMode === 'teams' ? (gameState.onlineSeat % 2 ? 1 : 2) : gameState.onlineSeat);
+                if (gameState.mode === 'ONLINE') return playerNum === gameState.onlineTeam;
                 return gameState.setupPlayer === playerNum;
             }
             if (gameState.phase === 'BATTLE') {
                 if (gameState.mode === 'AI') {
                     return playerNum === 1;
                 } else {
-                    if (gameState.mode === 'ONLINE') return playerNum === (gameState.onlineMode === 'teams' ? (gameState.onlineSeat % 2 ? 1 : 2) : gameState.onlineSeat);
+                    if (gameState.mode === 'ONLINE') return playerNum === gameState.onlineTeam;
                     return playerNum === gameState.activePlayer;
                 }
             }
@@ -2821,14 +2824,25 @@
             setWeatherEnvironment(wx, true);
         }
 
-        function openMainMenu() {
+        async function openMainMenu() {
             sfx.playClick();
             if (gameState.mode === 'ONLINE') {
-                window.BattleshipsOnline.leaveRoom();
+                try {
+                    await window.BattleshipsOnline.leaveRoom();
+                } catch (error) {
+                    const message = document.getElementById('bs-lobby-message');
+                    if (message) message.textContent = error.message;
+                    showCallout('COULD NOT LEAVE ROOM', error.message, 'text-rose-300', 2600);
+                    return;
+                }
                 gameState.mode = 'AI';
                 gameState.onlineCode = null;
+                gameState.onlineTeam = null;
+                gameState.onlineUid = null;
+                onlineRoomSnapshot = null;
                 configureBoardGrid(10);
             }
+            document.getElementById('bs-online-lobby-modal').classList.add('hidden');
             gameState.phase = 'MENU';
             isSinkingFinaleActive = false;
             sinkingShips.length = 0;
@@ -2896,7 +2910,7 @@
             document.getElementById('setup-player-label').textContent = gameState.mode === 'AI'
                 ? 'YOUR FLEET DEPLOYMENT (PLAYER 1)'
                 : gameState.mode === 'ONLINE'
-                    ? `YOUR FLEET DEPLOYMENT // TEAM ${gameState.onlineSeat && gameState.onlineMode === 'teams' ? (gameState.onlineSeat % 2 ? 1 : 2) : playerNum}`
+                    ? `YOUR FLEET DEPLOYMENT // TEAM ${gameState.onlineTeam}`
                     : `PLAYER ${playerNum} FLEET DEPLOYMENT`;
             document.getElementById('phase-status').textContent = gameState.mode === 'ONLINE'
                 ? 'ONLINE DEPLOYMENT // PLACE YOUR FLEET, THEN LOCK IN'
@@ -2914,7 +2928,7 @@
 
         function syncOnlineTeamDisplay() {
             if (gameState.mode !== 'ONLINE') return;
-            const ownTeam = gameState.onlineMode === 'teams' ? (gameState.onlineSeat % 2 ? 1 : 2) : gameState.onlineSeat;
+            const ownTeam = gameState.onlineTeam;
             const ownFleet = gameState.setupFleet?.ships || [];
             const ships = [...onlineKnownTeamShips];
             for (const ship of ownFleet) {
@@ -3088,14 +3102,12 @@
                 const submitButton = document.getElementById('confirm-deployment-btn');
                 submitButton.disabled = true;
                 submitButton.textContent = 'LOCKING FLEET...';
+                // Keep the setup visible until Firebase confirms the fleet has been saved.
                 window.BattleshipsOnline.setFleet(pState.ships).catch((error) => {
-                    submitButton.disabled = false;
-                    submitButton.textContent = 'LOCK IN FLEET & READY';
-                    showCallout('DEPLOYMENT FAILED', error.message, 'text-rose-300', 2600);
+                    if (gameState.phase !== 'SETUP') return;
+                    updateConfirmDeploymentButton();
+                    showCallout('DEPLOYMENT FAILED', error.message, 'text-rose-300', 3500);
                 });
-                gameState.phase = 'WAITING';
-                document.getElementById('setup-dock').classList.add('hidden');
-                document.getElementById('phase-status').textContent = 'FLEET LOCKED // WAITING FOR THE OTHER ADMIRALS';
                 return;
             }
 
@@ -3115,13 +3127,14 @@
             gameState.players[2] = createEmptyPlayerState(2);
             gameState.setupFleet = createEmptyPlayerState(gameState.setupPlayer);
             onlineKnownTeamShips = [];
-            onlineLastHistoryCount = 0;
+            gameState.onlineLastHistoryCount = 0;
+            gameState.onlineHasSeenState = false;
         }
 
         function attachOnlineFleetSnapshot(fleetMap) {
             const room = onlineRoomSnapshot;
             if (!room || !gameState.onlineUid) return;
-            const team = gameState.onlineMode === 'teams' ? (gameState.onlineSeat % 2 ? 1 : 2) : gameState.onlineSeat;
+            const team = gameState.onlineTeam;
             onlineKnownTeamShips = Object.entries(fleetMap || {}).flatMap(([uid, fleet]) =>
                 (fleet?.ships || []).map((ship) => ({
                     ...ship,
@@ -3154,6 +3167,7 @@
         }
 
         async function handleOnlineRoomUpdate({ code, room, uid }) {
+            if (window.BattleshipsOnline.getRoomCode() !== code) return;
             const player = Object.values(room.players || {}).find((entry) => entry.uid === uid);
             if (!player) return;
             const isNewRoom = gameState.onlineCode !== code || gameState.mode !== 'ONLINE';
@@ -3163,7 +3177,8 @@
                 gameState.onlineMode = room.mode;
                 gameState.onlineSeat = player.seat;
                 gameState.onlineUid = uid;
-                gameState.setupPlayer = room.mode === 'teams' ? player.team : player.seat;
+                gameState.onlineTeam = player.team;
+                gameState.setupPlayer = player.team;
                 gameState.activePlayer = 1;
                 gameState.turnCount = 1;
                 configureBoardGrid(room.mode === 'teams' ? 14 : 10);
@@ -3173,8 +3188,10 @@
                 document.getElementById('mode-badge').textContent = room.mode === 'teams' ? 'ONLINE 2V2 // 14×14' : 'ONLINE FLEET BATTLE';
             }
 
+            const previousRoomStatus = onlineRoomSnapshot?.status;
             onlineRoomSnapshot = room;
-            gameState.setupPlayer = room.mode === 'teams' ? player.team : player.seat;
+            gameState.onlineTeam = player.team;
+            gameState.setupPlayer = player.team;
             if (room.status === 'lobby') {
                 gameState.phase = 'ONLINE_LOBBY';
                 document.getElementById('setup-dock').classList.add('hidden');
@@ -3186,8 +3203,10 @@
             }
             document.getElementById('bs-online-lobby-modal').classList.add('hidden');
             document.getElementById('gameover-modal').classList.add('hidden');
+            if (room.status === 'setup' && previousRoomStatus === 'finished') resetOnlineBoards();
             const oldHistoryCount = gameState.onlineLastHistoryCount;
-            const fleetMap = await window.BattleshipsOnline.readTeamFleets();
+            const fleetMap = await window.BattleshipsOnline.readTeamFleets(room);
+            if (window.BattleshipsOnline.getRoomCode() !== code) return;
             attachOnlineFleetSnapshot(fleetMap);
             gameState.activePlayer = room.battle?.turnTeam || 1;
             gameState.turnCount = room.battle?.round || 1;
@@ -3198,11 +3217,13 @@
                     document.getElementById('setup-dock').classList.add('hidden');
                     document.getElementById('battle-dock').classList.add('hidden');
                     document.getElementById('phase-status').textContent = 'FLEET LOCKED // WAITING FOR THE OTHER ADMIRALS';
-                    if (isNewRoom || gameState.phase !== 'WAITING') showCallout('FLEET LOCKED', 'Waiting for every player to ready up.', 'text-emerald-300', 2200);
-                } else if (gameState.phase !== 'SETUP') {
-                    gameState.setupFleet = createEmptyPlayerState(gameState.setupPlayer);
-                    beginSetupForPlayer(gameState.setupPlayer);
-                    attachOnlineFleetSnapshot(fleetMap);
+                    if (isNewRoom || previousRoomStatus !== 'setup') showCallout('FLEET LOCKED', 'Waiting for every player to ready up.', 'text-emerald-300', 2200);
+                } else {
+                    if (gameState.phase !== 'SETUP') {
+                        gameState.setupFleet = createEmptyPlayerState(gameState.setupPlayer);
+                        beginSetupForPlayer(gameState.setupPlayer);
+                        attachOnlineFleetSnapshot(fleetMap);
+                    }
                     renderSetupRoster();
                     updateConfirmDeploymentButton();
                     sync3DSceneVisuals();
@@ -3324,6 +3345,7 @@
 
             if (gameState.phase === 'BATTLE') {
                 if (gameState.mode === 'AI' && gameState.activePlayer !== 1) return;
+                if (gameState.mode === 'ONLINE' && gameState.activePlayer !== gameState.onlineTeam) return;
                 const expectedBoardId = gameState.activePlayer === 1 ? 2 : 1;
                 if (boardId !== expectedBoardId) {
                     logCombat('Select a cell on the opposing strike zone to fire.', 'text-amber-300');
@@ -3632,7 +3654,7 @@
             if (!p1 || !p2) return;
 
             if (gameState.mode === 'ONLINE') {
-                const ownTeam = gameState.onlineMode === 'teams' ? (gameState.onlineSeat % 2 ? 1 : 2) : gameState.onlineSeat;
+                const ownTeam = gameState.onlineTeam;
                 const friendly = gameState.players[ownTeam];
                 const enemy = gameState.players[ownTeam === 1 ? 2 : 1];
                 const expectedShips = gameState.onlineMode === 'teams' ? 10 : 5;
@@ -3655,8 +3677,9 @@
                     const battle = onlineRoomSnapshot?.battle || {};
                     const isMyTeam = battle.turnTeam === ownTeam;
                     const myShotLocked = Boolean(battle.lockedShots?.[gameState.onlineUid]);
+                    const waitingForBonus = battle.bonusUids?.length && !battle.bonusUids.includes(gameState.onlineUid);
                     turnEl.textContent = isMyTeam
-                        ? (myShotLocked ? `TEAM ${ownTeam} // SHOT LOCKED — WAITING` : `TEAM ${ownTeam} // LOCK YOUR SHOT`)
+                        ? (myShotLocked ? `TEAM ${ownTeam} // SHOT LOCKED — WAITING` : waitingForBonus ? 'TEAMMATE BONUS SHOT // WAITING' : `TEAM ${ownTeam} // LOCK YOUR SHOT`)
                         : `TEAM ${battle.turnTeam} FIRING // AWAITING RESULTS`;
                     turnEl.className = isMyTeam ? 'text-sky-300 font-bold' : 'text-amber-300 font-semibold';
                 }
@@ -3727,7 +3750,7 @@
             };
 
             const statsPlayer = gameState.mode === 'ONLINE'
-                ? gameState.players[gameState.onlineMode === 'teams' ? (gameState.onlineSeat % 2 ? 1 : 2) : gameState.onlineSeat]
+                ? gameState.players[gameState.onlineTeam]
                 : gameState.players[1];
             const acc = statsPlayer.shotsFired > 0
                 ? Math.round((statsPlayer.shotsHit / statsPlayer.shotsFired) * 100)
@@ -4208,6 +4231,11 @@
             animate(lastFrameTime);
         });
 
+        window.addEventListener('battleships:room-closed', (event) => {
+            if (gameState.onlineCode && gameState.onlineCode !== event.detail.code) return;
+            void openMainMenu().then(() => showCallout('LOBBY CLOSED', event.detail.message, 'text-amber-300', 3000));
+        });
+
         window.addEventListener('battleships:room-update', (event) => {
             onlineUpdateQueue = onlineUpdateQueue
                 .then(() => handleOnlineRoomUpdate(event.detail))
@@ -4217,7 +4245,7 @@
                 });
         });
     </script>
-    <script type="module" src="./battleships-online.js"></script>
+    <script type="module" src="./battleships-online.js?v=20261228-online-fix"></script>
   <script type="module" src="../../account-activity.js"></script>
   <script src="../../terms.js"></script>
 </body>

@@ -1,5 +1,5 @@
 import { signInAnonymously } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import { get, onValue, ref, runTransaction, set, update } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
+import { get, onValue, onDisconnect, ref, runTransaction, set, update } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 import { auth, firebaseReady, realtimeDb } from '../../firebase.js';
 
 const ROOM_PATH = 'battleshipsRooms';
@@ -7,6 +7,8 @@ const PRIVATE_PATH = 'battleshipsPrivate';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 let activeRoom = null;
 let unsubscribe = null;
+let disconnectAction = null;
+let listeningConnection = null;
 
 function makeCode(length = 6) {
   const bytes = new Uint8Array(length);
@@ -22,6 +24,7 @@ async function ensureSignedIn() {
   if (!firebaseReady || !auth || !realtimeDb) {
     throw new Error('Firebase is not configured. Check firebase-config.js.');
   }
+  await auth.authStateReady();
   if (!auth.currentUser) await signInAnonymously(auth);
   return auth.currentUser;
 }
@@ -30,26 +33,67 @@ function roomRef(code) {
   return ref(realtimeDb, `${ROOM_PATH}/${code}`);
 }
 
-async function listenToRoom(code) {
-  activeRoom = code;
+function ownSeat(room, uid) {
+  return Object.values(room?.players || {}).find((player) => player?.uid === uid);
+}
+
+function lobbyExitRef(code, room, uid) {
+  const player = ownSeat(room, uid);
+  if (!player || room.status !== 'lobby') return null;
+  return room.hostUid === uid ? roomRef(code) : ref(realtimeDb, `${ROOM_PATH}/${code}/players/seat${player.seat}`);
+}
+
+async function stopListening() {
   unsubscribe?.();
+  unsubscribe = null;
+  listeningConnection?.();
+  listeningConnection = null;
+  const action = disconnectAction;
+  disconnectAction = null;
+  if (action) await action.cancel().catch(() => {});
+  window.__battleshipsOnlineRoom = null;
+}
+
+async function listenToRoom(code) {
+  await stopListening();
+  activeRoom = code;
+  const uid = auth.currentUser?.uid;
   unsubscribe = onValue(roomRef(code), (snapshot) => {
-    if (!snapshot.exists()) {
-      emit('room-error', { message: 'This room no longer exists.' });
+    if (activeRoom !== code) return;
+    const room = snapshot.val();
+    if (!room || !ownSeat(room, uid)) {
+      activeRoom = null;
+      void stopListening();
+      emit('room-closed', { code, message: 'This lobby has closed or your seat is no longer available.' });
       return;
     }
-    const room = snapshot.val();
     window.__battleshipsOnlineRoom = room;
-    emit('room-update', { code, room, uid: auth.currentUser?.uid });
-    if (room.status === 'setup' && room.battle?.round === 0 && auth.currentUser) {
-      const ownPlayer = Object.values(room.players || {}).find((player) => player.uid === auth.currentUser.uid);
-      if (ownPlayer?.ready) {
-        void update(ref(realtimeDb, `${ROOM_PATH}/${code}/players/seat${ownPlayer.seat}`), { ready: false });
-        void set(ref(realtimeDb, `${PRIVATE_PATH}/${code}/${auth.currentUser.uid}`), null);
-      }
+    emit('room-update', { code, room, uid });
+    if (room.status !== 'lobby' && disconnectAction) {
+      const action = disconnectAction;
+      disconnectAction = null;
+      void action.cancel().catch(() => {});
     }
-    void resolveLockedRound(code, room);
+    if (room.status === 'setup' && Object.values(room.players || {}).every((player) => player.ready)) {
+      void maybeStartBattle(code).catch((error) => emit('room-error', { message: error.message }));
+    }
+    void resolveLockedRound(code, room).catch((error) => emit('room-error', { message: error.message }));
   }, (error) => emit('room-error', { message: error.message }));
+  // Register again on reconnect; Firebase rechecks lobby permissions when the connection is lost.
+  listeningConnection = onValue(ref(realtimeDb, '.info/connected'), async (snapshot) => {
+    if (snapshot.val() !== true || activeRoom !== code) return;
+    try {
+      const room = (await get(roomRef(code))).val();
+      if (activeRoom !== code) return;
+      const target = lobbyExitRef(code, room || {}, uid);
+      if (target) {
+        disconnectAction = onDisconnect(target);
+        await disconnectAction.remove();
+      }
+    } catch (error) {
+      emit('room-error', { message: error.message });
+    }
+  });
 }
 
 async function createRoom(mode, displayName) {
@@ -94,10 +138,15 @@ async function joinRoom(codeValue, displayName) {
   if (code.length !== 6) throw new Error('Enter the six-character room code.');
   let assignedSeat = 0;
   const room = (await get(roomRef(code))).val();
-  if (!room || room.status !== 'lobby') throw new Error('Room not found or the host has started the match.');
+  if (!room) throw new Error('Room not found. Check the room code.');
+  const existing = ownSeat(room, user.uid);
+  if (existing) {
+    if (room.status === 'lobby' && room.hostUid === user.uid) throw new Error('You are already the host. Use a separate browser profile to join as another player.');
+    assignedSeat = existing.seat;
+  } else if (room.status !== 'lobby') {
+    throw new Error('The host has already started the match.');
+  }
   const maxPlayers = room.mode === 'teams' ? 4 : 2;
-  const existing = Object.values(room.players || {}).find((player) => player?.uid === user.uid);
-  if (existing) assignedSeat = existing.seat;
   for (let seat = 1; seat <= maxPlayers && !assignedSeat; seat++) {
     if (room.players?.[`seat${seat}`]) continue;
     const seatRef = ref(realtimeDb, `${ROOM_PATH}/${code}/players/seat${seat}`);
@@ -109,8 +158,17 @@ async function joinRoom(codeValue, displayName) {
       ready: false,
       connected: true
     };
-    const result = await runTransaction(seatRef, (current) => current === null ? proposed : undefined, { applyLocally: false });
-    if (result.committed && result.snapshot.val()?.uid === user.uid) assignedSeat = seat;
+    try {
+      const result = await runTransaction(seatRef, (current) => current === null ? proposed : undefined, { applyLocally: false });
+      if (result.committed && result.snapshot.val()?.uid === user.uid) assignedSeat = seat;
+    } catch (error) {
+      // Another client may have taken this seat between the lookup and transaction.
+      const latest = (await get(roomRef(code))).val();
+      if (latest?.status !== 'lobby') throw new Error('The lobby closed before you could join.');
+      const existingSeat = ownSeat(latest, user.uid);
+      if (existingSeat) assignedSeat = existingSeat.seat;
+      else if (!latest.players?.[`seat${seat}`]) throw error;
+    }
   }
   if (!assignedSeat) throw new Error('Room is full or the code is invalid.');
   await listenToRoom(code);
@@ -126,6 +184,18 @@ async function setFleet(ships) {
   if (!player || room.status !== 'setup') throw new Error('This room is no longer accepting fleets.');
   const expectedCount = 5;
   if (!Array.isArray(ships) || ships.length !== expectedCount) throw new Error('Deploy all five ships before locking in.');
+  const teammates = Object.values(room.players || {}).filter((entry) => entry.uid !== user.uid && entry.team === player.team);
+  if (teammates.some((entry) => entry.seat < player.seat && !entry.ready)) {
+    throw new Error('Wait for your teammate to lock their fleet first, then confirm yours.');
+  }
+  const occupied = new Set();
+  for (const teammate of teammates.filter((entry) => entry.ready)) {
+    const fleet = (await get(ref(realtimeDb, `${PRIVATE_PATH}/${activeRoom}/${teammate.uid}`))).val();
+    for (const ship of fleet?.ships || []) for (const cell of ship.cells || []) occupied.add(`${cell.row},${cell.col}`);
+  }
+  if (ships.some((ship) => ship.cells.some((cell) => occupied.has(`${cell.row},${cell.col}`)))) {
+    throw new Error('Your fleet overlaps your teammate’s fleet. Reposition the overlapping ships.');
+  }
   await set(ref(realtimeDb, `${PRIVATE_PATH}/${activeRoom}/${user.uid}`), {
     ships: ships.map(({ id, name, hullCode, length, color, accent, row, col, orientation, cells }) => ({
       id: `seat${player.seat}_${id}`, name, hullCode, length, color, accent, row, col, orientation, cells
@@ -133,10 +203,7 @@ async function setFleet(ships) {
     updatedAt: Date.now()
   });
   await update(ref(realtimeDb, `${ROOM_PATH}/${activeRoom}/players/seat${player.seat}`), { ready: true });
-  if (window.__battleshipsOnlineRoom?.players?.[`seat${player.seat}`]) {
-    window.__battleshipsOnlineRoom.players[`seat${player.seat}`].ready = true;
-  }
-  await maybeStartBattle(activeRoom);
+  await maybeStartBattle(activeRoom).catch((error) => emit('room-error', { message: error.message }));
 }
 
 async function setPlayerTeam(seat, team) {
@@ -165,34 +232,37 @@ async function startLobbyGame() {
   if (!room || room.status !== 'lobby') throw new Error('This lobby is no longer waiting to start.');
   if (room.hostUid !== user.uid) throw new Error('Only the host can start the game.');
   if (!teamsAreBalanced(room)) throw new Error('Fill every seat and balance both teams before starting.');
-  const result = await runTransaction(ref(realtimeDb, `${ROOM_PATH}/${activeRoom}/status`), (status) => {
-    if (status === 'lobby') return 'setup';
-    return undefined;
-  }, { applyLocally: false });
-  if (!result.committed) throw new Error('The lobby changed before the game could start.');
+  // Firebase rules atomically verify that the lobby is still balanced and that the caller is the host.
+  await set(ref(realtimeDb, `${ROOM_PATH}/${activeRoom}/status`), 'setup');
 }
 
 async function maybeStartBattle(code) {
-  await runTransaction(ref(realtimeDb, `${ROOM_PATH}/${code}/status`), (status) => {
-    const room = window.__battleshipsOnlineRoom;
-    const required = room?.mode === 'teams' ? 4 : 2;
-    const players = Object.values(room?.players || {});
-    if (status !== 'setup' || players.length !== required || players.some((player) => !player.ready)) return;
-    return 'playing';
-  }, { applyLocally: false });
+  const room = (await get(roomRef(code))).val();
+  if (!room || room.status !== 'setup' || !teamsAreBalanced(room) || Object.values(room.players).some((player) => !player.ready)) return;
+  try {
+    await set(ref(realtimeDb, `${ROOM_PATH}/${code}/status`), 'playing');
+  } catch (error) {
+    const latest = (await get(roomRef(code))).val();
+    if (!latest || (latest.status !== 'playing' && latest.status !== 'finished')) throw error;
+  }
 }
 
 async function lockShot(row, col) {
   if (!activeRoom) throw new Error('Join a room before firing.');
   const user = await ensureSignedIn();
-  if (!Number.isInteger(row) || !Number.isInteger(col) || row < 0 || col < 0 || row >= 14 || col >= 14) return;
-  const result = await runTransaction(ref(realtimeDb, `${ROOM_PATH}/${activeRoom}/battle`), (battle) => {
-    const roomCache = window.__battleshipsOnlineRoom;
-    const player = Object.values(roomCache?.players || {}).find((entry) => entry.uid === user.uid);
-    if (!battle || !player || battle.winnerTeam || player.team !== battle.turnTeam) return;
+  const initialRoom = (await get(roomRef(activeRoom))).val();
+  const gridSize = initialRoom?.mode === 'teams' ? 14 : 10;
+  if (initialRoom?.status !== 'playing') throw new Error('The battle is not active.');
+  if (!Number.isInteger(row) || !Number.isInteger(col) || row < 0 || col < 0 || row >= gridSize || col >= gridSize) throw new Error('Select a valid grid square.');
+  let attempts = 0;
+  const result = await runTransaction(ref(realtimeDb, `${ROOM_PATH}/${activeRoom}/battle`), (current) => {
+    attempts++;
+    const battle = current || (attempts === 1 ? structuredClone(initialRoom.battle) : null);
+    const player = ownSeat(initialRoom, user.uid);
+    if (!battle || !player || battle.winnerTeam || player.team !== battle.turnTeam || battle.resolvingBy) return;
     if (battle.bonusUids?.length && !battle.bonusUids.includes(user.uid)) return;
     if (battle.lockedShots?.[user.uid]) return;
-    if ((battle.history || []).some((shot) => shot.row === row && shot.col === col)) return;
+    if ((battle.history || []).some((shot) => shot.targetTeam === (player.team === 1 ? 2 : 1) && shot.row === row && shot.col === col)) return;
     if (Object.values(battle.lockedShots || {}).some((shot) => shot.row === row && shot.col === col)) return;
     battle.lockedShots = battle.lockedShots || {};
     battle.lockedShots[user.uid] = { row, col, at: Date.now() };
@@ -225,7 +295,10 @@ async function resolveLockedRound(code, room) {
   if (!shooters.length || shooters.some((uid) => !battle.lockedShots?.[uid])) return;
 
   const battleRef = ref(realtimeDb, `${ROOM_PATH}/${code}/battle`);
-  const claim = await runTransaction(battleRef, (current) => {
+  let attempts = 0;
+  const claim = await runTransaction(battleRef, (value) => {
+    attempts++;
+    const current = value || (attempts === 1 ? structuredClone(battle) : null);
     if (!current || current.winnerTeam || current.resolvingBy || current.round !== battle.round) return;
     if (shooters.some((uid) => !current.lockedShots?.[uid])) return;
     current.resolvingBy = user.uid;
@@ -296,14 +369,13 @@ async function requestRematch() {
   const user = await ensureSignedIn();
   const player = Object.values(window.__battleshipsOnlineRoom?.players || {}).find((entry) => entry.uid === user.uid);
   if (!player) throw new Error('You are no longer in this room.');
-  const battleRef = ref(realtimeDb, `${ROOM_PATH}/${activeRoom}/battle`);
   await update(ref(realtimeDb, `${ROOM_PATH}/${activeRoom}/battle/rematch`), { [user.uid]: true });
   const snapshot = await get(roomRef(activeRoom));
   const room = snapshot.val();
   const roster = Object.values(room?.players || {});
   if (roster.length && roster.every((entry) => room.battle?.rematch?.[entry.uid])) {
     const resetBattle = {
-      round: 0,
+      round: 1,
       turnTeam: 1,
       bonusUids: [],
       lockedShots: {},
@@ -313,14 +385,25 @@ async function requestRematch() {
     };
     const latest = (await get(roomRef(activeRoom))).val();
     if (latest.status !== 'finished') return;
-    await update(roomRef(activeRoom), { status: 'setup', updatedAt: Date.now(), battle: resetBattle });
+    const reset = { status: 'setup', updatedAt: Date.now(), battle: resetBattle };
+    for (const entry of roster) reset[`players/seat${entry.seat}/ready`] = false;
+    try {
+      await update(roomRef(activeRoom), reset);
+    } catch (error) {
+      if ((await get(roomRef(activeRoom))).val()?.status !== 'setup') throw error;
+    }
   }
 }
 
-function leaveRoom() {
-  unsubscribe?.();
-  unsubscribe = null;
+async function leaveRoom() {
+  const code = activeRoom;
+  if (!code) return;
+  const user = await ensureSignedIn();
+  const room = (await get(roomRef(code))).val();
+  const target = lobbyExitRef(code, room || {}, user.uid);
+  if (target) await set(target, null);
   activeRoom = null;
+  await stopListening();
 }
 
 window.BattleshipsOnline = {
@@ -331,13 +414,14 @@ window.BattleshipsOnline = {
   leaveRoom,
   setFleet,
   lockShot,
-  readTeamFleets: async () => {
+  readTeamFleets: async (snapshotRoom) => {
     if (!activeRoom || !auth.currentUser) return {};
-    const room = (await get(roomRef(activeRoom))).val();
+    const code = activeRoom;
+    const room = snapshotRoom || (await get(roomRef(code))).val();
     const self = Object.values(room?.players || {}).find((player) => player.uid === auth.currentUser.uid);
     if (!self) return {};
-    const teammates = Object.values(room.players).filter((player) => player.team === self.team);
-    const snapshots = await Promise.all(teammates.map((player) => get(ref(realtimeDb, `${PRIVATE_PATH}/${activeRoom}/${player.uid}`))));
+    const teammates = Object.values(room.players).filter((player) => player.team === self.team && player.ready);
+    const snapshots = await Promise.all(teammates.map((player) => get(ref(realtimeDb, `${PRIVATE_PATH}/${code}/${player.uid}`))));
     return Object.fromEntries(teammates.map((player, index) => [player.uid, snapshots[index].val() || {}]));
   },
   requestRematch,
@@ -346,10 +430,12 @@ window.BattleshipsOnline = {
 };
 
 function setLobbyMessage(message, isError = false) {
-  const output = document.getElementById('bs-online-message');
-  if (!output) return;
-  output.textContent = message;
-  output.className = `mt-2 min-h-4 text-xs ${isError ? 'text-rose-300' : 'text-slate-300'}`;
+  for (const id of ['bs-online-message', 'bs-lobby-message']) {
+    const output = document.getElementById(id);
+    if (!output) continue;
+    output.textContent = message;
+    output.className = `mt-2 min-h-4 text-xs ${isError ? 'text-rose-300' : 'text-slate-300'}`;
+  }
 }
 
 function displayRoom({ code, room, uid }) {
@@ -363,7 +449,7 @@ function displayRoom({ code, room, uid }) {
     const player = playersBySeat[`seat${seat}`];
     const team = player?.team || (seat % 2 ? 1 : 2);
     let teamControl = '';
-    if (player && room.status === 'lobby' && isHost) {
+    if (player && room.status === 'lobby' && isHost && room.mode === 'teams') {
       teamControl = `<label class="ml-auto flex items-center gap-2 text-[11px] text-slate-300">TEAM <select data-seat-team="${seat}" class="rounded border border-slate-600 bg-slate-950 px-2 py-1 text-white"><option value="1" ${team === 1 ? 'selected' : ''}>1</option><option value="2" ${team === 2 ? 'selected' : ''}>2</option></select></label>`;
     } else if (room.mode === 'teams' || player) {
       teamControl = `<span class="ml-auto rounded bg-sky-500/10 px-2 py-1 text-[11px] text-sky-200">TEAM ${team}</span>`;
