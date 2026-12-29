@@ -424,10 +424,15 @@
       <div class="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto sm:grid-cols-[190px_minmax(0,1fr)] sm:overflow-hidden">
         <nav id="update-version-list" aria-label="Update versions"
           class="no-scrollbar flex gap-2 overflow-x-auto border-b border-stone-300/70 bg-stone-200/50 p-3 dark:border-white/10 dark:bg-white/[.025] sm:flex-col sm:overflow-y-auto sm:border-b-0 sm:border-r sm:p-4">
-          <button type="button" data-update-version="1.7.0" aria-pressed="true"
+          <button type="button" data-update-version="1.8.0" aria-pressed="true"
             class="update-version shrink-0 rounded-2xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-3 text-left transition hover:border-amber-500/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-500 sm:w-full">
-            <span class="flex items-center justify-between gap-2"><span class="font-mono text-sm font-bold text-amber-800 dark:text-amber-200">v1.7.0</span><span class="rounded bg-rose-500 px-1.5 py-0.5 font-mono text-[8px] uppercase text-white">Latest</span></span>
-            <span class="mt-1 block text-[11px] text-stone-600 dark:text-stone-400">New game: Shadow Raid</span>
+            <span class="flex items-center justify-between gap-2"><span class="font-mono text-sm font-bold text-amber-800 dark:text-amber-200">v1.8.0</span><span class="rounded bg-rose-500 px-1.5 py-0.5 font-mono text-[8px] uppercase text-white">Latest</span></span>
+            <span class="mt-1 block text-[11px] text-stone-600 dark:text-stone-400">New game: Nightwatch</span>
+          </button>
+          <button type="button" data-update-version="1.7.0" aria-pressed="false"
+            class="update-version shrink-0 rounded-2xl border border-stone-300/70 bg-white/50 px-3.5 py-3 text-left transition hover:border-amber-500/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-500 sm:w-full">
+            <span class="block font-mono text-sm font-bold text-stone-700 dark:text-stone-200">v1.7.0</span>
+            <span class="mt-1 block text-[11px] text-stone-600 dark:text-stone-400">New game: Shadow Protocol</span>
           </button>
           <button type="button" data-update-version="1.6.0" aria-pressed="false"
             class="update-version shrink-0 rounded-2xl border border-stone-300/70 bg-white/50 px-3.5 py-3 text-left transition hover:border-amber-500/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-500 dark:border-white/10 dark:bg-white/[.025] sm:w-full">
@@ -462,7 +467,18 @@
         </nav>
 
         <div id="update-release-content" class="min-h-0 overflow-y-auto p-5 sm:p-7" aria-live="polite">
-          <article class="update-release" data-release="1.7.0" tabindex="-1">
+          <article class="update-release" data-release="1.8.0" tabindex="-1">
+            <div class="font-mono text-[10px] font-semibold uppercase tracking-[.18em] text-amber-700 dark:text-amber-300">28 December 2026 · New game launch</div>
+            <h3 class="mt-2 font-display text-2xl font-bold text-stone-900 dark:text-white sm:text-3xl">Nightwatch: Anomaly Bureau</h3>
+            <p class="mt-2 max-w-xl text-sm leading-relaxed text-stone-600 dark:text-stone-300">A new surveillance horror game. Memorise eighteen realistic 3D CCTV rooms, identify unexplained anomalies and keep the incident load under control until 06:00.</p>
+            <ul class="mt-6 space-y-3 text-sm text-stone-700 dark:text-stone-200">
+              <li><strong>Three assignments:</strong> Ashwood Residence, St. Orison Clinic, and Northline Depot, with six distinctly modelled camera rooms each.</li>
+              <li><strong>Randomised anomalies:</strong> missing, moved and unfamiliar props, changed signs and pictures, open doors, lighting failures, unexplained intruders and camera faults.</li>
+              <li><strong>Full incident terminal:</strong> select a location and anomaly type, confirm correct reports, manage false-report cooldowns and respond to escalating instability.</li>
+              <li><strong>Replayable shifts:</strong> three challenge levels, keyboard or touch controls, local shift records, sound and visual-filter settings.</li>
+            </ul>
+          </article>
+          <article class="update-release hidden" data-release="1.7.0" tabindex="-1">
             <div class="font-mono text-[10px] font-semibold uppercase tracking-[.18em] text-amber-700 dark:text-amber-300">5 December 2026 · New game launch</div>
             <h3 class="mt-2 font-display text-2xl font-bold text-stone-900 dark:text-white sm:text-3xl">Shadow Raid: infiltrate, survive, exfiltrate</h3>
             <p class="mt-2 max-w-xl text-sm leading-relaxed text-stone-600 dark:text-stone-300">A new first-person stealth escape game. Sneak through a hostile facility, complete mission objectives, adapt to escalating security, and reach extraction alone or with a second operative.</p>
@@ -588,11 +604,11 @@
       <!-- Room Stats Grid -->
       <div class="grid grid-cols-3 gap-2.5 mt-4">
         <div class="p-3 rounded-2xl bg-stone-100 dark:bg-white/5 border border-stone-200 dark:border-white/10 text-center">
-          <div class="font-display font-bold text-xl text-amber-500">11</div>
+          <div class="font-display font-bold text-xl text-amber-500">12</div>
           <div class="font-mono text-[10px] uppercase text-stone-500 dark:text-stone-400 mt-0.5">Tables Open</div>
         </div>
         <div class="p-3 rounded-2xl bg-stone-100 dark:bg-white/5 border border-stone-200 dark:border-white/10 text-center">
-        <div id="stat-visited" class="font-display font-bold text-xl text-emerald-500">1 / 11</div>
+        <div id="stat-visited" class="font-display font-bold text-xl text-emerald-500">1 / 12</div>
           <div class="font-mono text-[10px] uppercase text-stone-500 dark:text-stone-400 mt-0.5">Inspected</div>
         </div>
         <div class="p-3 rounded-2xl bg-stone-100 dark:bg-white/5 border border-stone-200 dark:border-white/10 text-center">
@@ -837,6 +853,21 @@
           url: BASE_HUB_URL + 'Default%20Games/Stealth%20Game/Shadow%20Protocol%20Main.html',
           description: 'Escape a 10-level stealth campaign with objectives, guard weapon challenges, drink boosts, prison lockpicking, and evolving facility modes.',
           highlights: ['10-Level Objective Campaign', 'Guard Weapon Challenges', 'Prison Escape & Stealth Modes']
+        },
+        {
+          id: 'nightwatch',
+          title: 'Nightwatch: Anomaly Bureau',
+          category: 'action',
+          categoryLabel: 'Action & Adventure',
+          tag: 'SURVEILLANCE HORROR · SOLO',
+          accentHex: '#a7d9bc',
+          accentClass: 'text-emerald-300',
+          dotClass: 'bg-emerald-300',
+          position: { x: -10.8, z: -14.8 },
+          camOffset: { x: -10.8, y: 8.0, z: -7.3 },
+          url: BASE_HUB_URL + 'Default%20Games/Nightwatch/index.html',
+          description: 'Observe eighteen detailed 3D CCTV feeds across a deserted home, hospital wing and rail depot. Recognise unexplained changes, report anomalies and keep containment stable until 06:00.',
+          highlights: ['Three Distinct Locations', '18 Live 3D Cameras', 'Randomised Anomalies & Shifts']
         }
       ];
 
@@ -865,8 +896,8 @@
           target: new THREE.Vector3(11.5, 1.0, 8.5)
         },
         action: {
-          pos: new THREE.Vector3(0, 9.0, -6.5),
-          target: new THREE.Vector3(0, 1.0, -14.2)
+          pos: new THREE.Vector3(-5.4, 13.2, -1.7),
+          target: new THREE.Vector3(-5.4, 1.0, -14.2)
         },
         community: {
           pos: new THREE.Vector3(11.5, 10.2, -2.2),
@@ -1982,6 +2013,45 @@
         return { root: group, ringMesh, animParts: { exitBeacon, guard, flashlightBeam } };
       }
 
+
+      function buildNightwatchTable(game) {
+        const { group, ringMesh, topY } = createTablePedestal(5.3, 4.8, 1.65, game.accentHex);
+        const display = new THREE.Group(); display.position.y = topY; group.add(display);
+        const steel = new THREE.MeshStandardMaterial({color:'#24342f',roughness:.52,metalness:.5});
+        const black = new THREE.MeshStandardMaterial({color:'#0a1210',roughness:.85});
+        const amber = new THREE.MeshStandardMaterial({color:'#fbbf76',emissive:'#e78b3d',emissiveIntensity:.7});
+        const signal = new THREE.MeshStandardMaterial({color:'#9de1b7',emissive:'#59bb83',emissiveIntensity:.65});
+        function box(x,y,z,w,h,d,mat,parent=display) {
+          const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+          mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+        }
+        box(0,.06,0,4.65,.12,4.08,black);
+        box(0,.24,-.65,3.53,.35,1.18,steel);
+        const screenLights=[];
+        for(let i=0;i<3;i++){
+          const stand=new THREE.Group();stand.position.set((i-1)*1.18,.40,-.69);stand.rotation.y=(i-1)*-.17;display.add(stand);
+          box(0,.14,0,.25,.25,.45,steel,stand);box(0,.55,0,1.1,.76,.28,black,stand);
+          const screen=new THREE.Mesh(new THREE.PlaneGeometry(.98,.63),new THREE.MeshBasicMaterial({color:'#98c1ae'}));
+          // A tiny surveillance preview pictogram kept on the 3D table; the
+          // full game itself renders all eighteen camera rooms in real time.
+          const canvas=document.createElement('canvas');canvas.width=300;canvas.height=192;
+          const ctx=canvas.getContext('2d');ctx.fillStyle='#101d16';ctx.fillRect(0,0,300,192);
+          ctx.fillStyle='#2e4338';ctx.fillRect(10,18,280,156);ctx.strokeStyle='#8fae96';ctx.lineWidth=3;
+          ctx.strokeRect(18,25,264,139);ctx.beginPath();ctx.moveTo(18,25);ctx.lineTo(62,62);ctx.lineTo(62,141);ctx.lineTo(18,164);ctx.moveTo(282,25);ctx.lineTo(240,62);ctx.lineTo(240,141);ctx.lineTo(282,164);ctx.stroke();
+          ctx.fillStyle='#7a8a79';ctx.fillRect(76,105,67,36);ctx.fillRect(177,92,41,49);ctx.fillStyle='#354e3e';ctx.fillRect(108,67,79,31);
+          ctx.fillStyle='#a5cdb0';ctx.font='15px monospace';ctx.fillText('CAM 0'+(i+1)+'  REC',18,17);ctx.fillStyle='#e98d70';ctx.fillRect(277,7,9,9);
+          for(let j=0;j<192;j+=5){ctx.fillStyle='rgba(0,0,0,.15)';ctx.fillRect(0,j,300,1);}
+          const tex=new THREE.CanvasTexture(canvas);tex.encoding=THREE.sRGBEncoding;screen.material.map=tex;screen.material.color.set('#ffffff');screen.position.set(0,.55,.145);stand.add(screen);
+          screenLights.push(box(.45,.18,.155,.06,.035,.025,signal,stand));
+        }
+        box(0,.27,.35,1.85,.11,.67,steel);for(let y=0;y<4;y++)for(let x=0;x<12;x++)box((x-5.5)*.13,.335,.14+y*.13,.10,.035,.10,black);
+        box(1.52,.23,.55,.55,.33,.48,steel);for(let i=0;i<3;i++)screenLights.push(box(1.32+i*.14,.413,.55,.07,.025,.09,i===0?amber:signal));
+        const camera=new THREE.Group();camera.position.set(-1.45,.13,.67);camera.rotation.y=-.42;display.add(camera);
+        box(0,.38,0,.35,.35,.78,steel,camera);box(0,.38,.41,.29,.29,.07,black,camera);
+        const lens=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,.07,16),signal);lens.rotation.x=Math.PI/2;lens.position.set(0,.38,.465);camera.add(lens);
+        return {root:group,ringMesh,animParts:{nightwatchLens:lens,nightwatchSignal:signal}};
+      }
+
       // Instantiate all game tables into the 3D scene
       const builders = {
         'monopoly': buildMonopolyTable,
@@ -1994,7 +2064,8 @@
         'minesweeper': buildMinesweeperTable,
         'snooker': buildSnookerTable,
         'poker': buildPokerTable,
-        'shadow-protocol': buildShadowProtocolTable
+        'shadow-protocol': buildShadowProtocolTable,
+        'nightwatch': buildNightwatchTable
       };
 
       GAMES.forEach((game) => {
@@ -2006,7 +2077,7 @@
 
         // Invisible generous hit-box collider so tapping/clicking on mobile & desktop is effortless
         const hitBox = new THREE.Mesh(
-          new THREE.BoxGeometry(game.id === 'poker' ? 6.8 : game.id === 'shadow-protocol' ? 6.1 : 5.0, 3.4, game.id === 'snooker' ? 7.2 : game.id === 'poker' ? 6.2 : game.id === 'shadow-protocol' ? 5.8 : 5.0),
+          new THREE.BoxGeometry(game.id === 'poker' ? 6.8 : (game.id === 'shadow-protocol' || game.id === 'nightwatch') ? 6.1 : 5.0, 3.4, game.id === 'snooker' ? 7.2 : game.id === 'poker' ? 6.2 : (game.id === 'shadow-protocol' || game.id === 'nightwatch') ? 5.8 : 5.0),
           new THREE.MeshBasicMaterial({ visible: false })
         );
         hitBox.position.set(game.position.x, 1.6, game.position.z);
@@ -2872,6 +2943,7 @@
           p.crystal.rotation.y = elapsed * (isHovered ? 3.1 : 1.4) + pulse * 2.5;
           p.crystal.position.y = 0.55 + Math.sin(elapsed * 2.5) * 0.06 + pulse * 0.2;
         }
+        if (p.nightwatchSignal) p.nightwatchSignal.emissiveIntensity = 0.45 + 0.25 * Math.sin(elapsed * 2.5) + hover * 0.5;
         if (p.exitBeacon) {
           p.exitBeacon.rotation.z = elapsed * (isHovered ? 1.6 : 0.55) + pulse * 2;
           p.exitBeacon.scale.setScalar(1 + Math.sin(elapsed * 3) * 0.08 + pulse * 0.45);

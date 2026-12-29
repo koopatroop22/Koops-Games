@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0f10">
+  <meta name="description" content="Nightwatch: Anomaly Bureau. Observe three locations through live 3D surveillance feeds, identify and report unexplained events, and survive until morning.">
+  <title>Nightwatch: Anomaly Bureau | Koops Games</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body data-game-id="nightwatch">
+  <header class="topbar">
+    <a class="brand" href="#" id="brand-home" aria-label="Nightwatch home"><span class="brand-mark"><i></i></span><span><b>NIGHTWATCH</b><small>ANOMALY BUREAU</small></span></a>
+    <div class="top-center"><span class="status-dot"></span> SECURE SURVEILLANCE NETWORK <span class="top-sep">/</span><span id="top-status">OFF DUTY</span></div>
+    <nav class="top-buttons">
+      <button type="button" class="small-btn" id="sound-toggle" aria-pressed="true">SOUND ON</button>
+      <button type="button" class="small-btn" id="effects-toggle" aria-pressed="false">FILTERS ON</button>
+      <button type="button" class="small-btn" id="help-button">HELP</button>
+    </nav>
+  </header>
+  <main id="menu" class="menu">
+    <div class="menu-head">
+      <div class="eyebrow"><span class="status-dot"></span> INCIDENT DIVISION <span class="dim">/</span> NIGHT OPERATIONS</div>
+      <div class="hero">
+        <div><p class="kicker">YOUR SHIFT BEGINS AT MIDNIGHT.</p><h1>Watch closely.<br><em>Nothing stays the same.</em></h1>
+          <p class="intro">Monitor the cameras. Learn what belongs. Report everything that doesn't. Keep the unexplained under control until 06:00.</p></div>
+        <div class="shift-card"><span>ASSIGNMENT // NIGHT 01</span><b>00:00 <i>→</i> 06:00</b><div class="shift-bar"><span></span><span></span><span></span><span></span><span></span><span></span></div><small>OPERATIVE STATUS <strong>READY</strong></small></div>
+      </div>
+    </div>
+    <section class="maps-section" aria-labelledby="map-heading"><div class="section-title"><h2 id="map-heading"><span>01</span> Select an assignment</h2><small><span id="network-count">3 LOCATIONS &nbsp; / &nbsp; 18 CAMERA FEEDS</span></small></div>
+      <div class="map-grid" id="map-grid" role="group" aria-label="Select a map"></div>
+    </section>
+    <section class="settings-row" aria-label="Shift settings">
+      <div class="difficulty"><div class="section-title"><h2><span>02</span> Set your watch</h2><small>CHALLENGE LEVEL</small></div><div id="difficulty-options" class="diff-grid" role="group" aria-label="Difficulty"></div></div>
+      <div class="launch-card"><div><small>SELECTED ASSIGNMENT</small><strong id="selected-map">Ashwood Residence</strong><p id="selected-record">NO COMPLETED SHIFTS</p></div><button type="button" id="start" class="primary">BEGIN SHIFT <span>↗</span></button></div>
+    </section>
+    <section class="immersion-options" aria-label="Graphics and environmental animation">
+      <div><b>IMMERSION SETTINGS</b><small>Living environments / realistic materials</small></div>
+      <label for="quality-select">GRAPHICS QUALITY <select id="quality-select"><option value="battery">Performance</option><option value="balanced" selected>Balanced</option><option value="high">High</option></select></label>
+      <label class="motion-check"><input id="motion-toggle" type="checkbox" checked> Everyday environmental motion</label>
+    </section>
+    <footer class="menu-footer"><span>KOOPS GAMES / NIGHTWATCH v1.5 / IMMERSION</span><span>Fictional surveillance horror · No real cameras are accessed.</span><span>Headphones optional. Mild horror imagery.</span></footer>
+  </main>
+
+  <main id="operations" class="operations" hidden>
+    <!-- Live surveillance feed fills the entire game viewport. -->
+    <div id="monitor" class="monitor">
+      <div id="scene-container" class="scene-container" aria-label="Current 3D surveillance camera feed"></div>
+      <div class="feed-filter" aria-hidden="true"></div>
+      <div class="feed-grain" aria-hidden="true"></div>
+      <div class="feed-glitch" aria-hidden="true"></div>
+      <div id="signal-static" class="switch-static" aria-hidden="true"><i></i><span></span></div>
+      <div class="frame-corner tl"></div><div class="frame-corner tr"></div><div class="frame-corner bl"></div><div class="frame-corner br"></div>
+      <div class="feed-top"><span class="rec"><i></i> REC</span><span id="feed-id">CAM 01</span><span id="feed-timestamp">00:00:00</span></div>
+      <div class="feed-bottom"><div><b id="feed-name">LIVING ROOM</b><small id="feed-zone">ASHWOOD / SECTOR A</small></div><span class="feed-quality" id="feed-quality">● SIGNAL OK</span></div>
+      <div id="feed-message" class="feed-message" hidden></div>
+    </div>
+
+    <header class="duty-bar hud-layer" aria-label="Shift status">
+      <div class="assignment-chip"><div class="eyebrow"><span class="status-dot"></span> NIGHTWATCH / ON DUTY</div><h2 id="assignment">ASHWOOD RESIDENCE</h2></div>
+      <div class="clock-wrap" aria-label="Shift time"><small>SHIFT TIME</small><b id="shift-clock">00:00</b><div class="time-progress"><i id="time-fill"></i></div><small>06:00 // END OF WATCH</small></div>
+      <div class="duty-right">
+        <div class="duty-status"><div class="integrity" id="integrity"><span></span><b id="integrity-text">STABLE</b></div><small id="integrity-note">NO SIGNIFICANT DRIFT</small></div>
+        <button type="button" class="hud-btn icon-btn" id="fullscreen" title="Enter full-screen" aria-label="Enter full-screen">⛶</button>
+        <button type="button" class="hud-btn pause" id="pause" aria-label="Pause shift">Ⅱ <span>PAUSE</span><kbd>P</kbd></button>
+      </div>
+    </header>
+
+    <nav class="camera-dock hud-layer" aria-label="Surveillance camera navigation">
+      <button type="button" class="dock-arrow" id="previous-camera" title="Previous camera" aria-label="Previous camera">‹</button>
+      <div id="cameras" class="cameras" aria-label="Surveillance cameras"></div>
+      <button type="button" class="dock-arrow" id="next-camera" title="Next camera" aria-label="Next camera">›</button>
+    </nav>
+    <div class="monitor-foot hud-layer" aria-label="Keyboard controls"><span id="familiarise">OBSERVE EVERY ROOM.</span><span class="desk-keys">← → &nbsp; / &nbsp; 1–6 &nbsp; SWITCH CAMERAS</span></div>
+    <button type="button" id="hud-toggle" class="hud-btn hud-visibility" title="Toggle minimal HUD (H)" aria-pressed="false"><span>HIDE HUD</span><kbd>H</kbd></button>
+
+    <div class="report-launch hud-layer">
+      <div id="quick-report" class="quick-report" aria-live="polite" hidden><span id="quick-report-text">INCIDENT TERMINAL READY</span><div id="quick-progress" class="quick-progress" hidden><i></i></div></div>
+      <button type="button" id="open-report" class="primary open-report" aria-expanded="false" aria-controls="report-drawer"><span class="report-symbol" aria-hidden="true">▣</span><span id="open-report-text">REPORT ANOMALY</span><kbd>R</kbd></button>
+    </div>
+
+    <aside id="report-drawer" class="console report-drawer" aria-label="Incident reporting terminal" aria-hidden="true" inert>
+      <div class="console-heading"><div><span class="section-no">INCIDENT DIVISION /</span><h2>Incident terminal</h2><small>SELECT THE FEED AND CLASSIFICATION</small></div><button type="button" id="close-report" class="drawer-close" aria-label="Close incident terminal">×</button></div>
+      <label class="select-label" for="report-camera">CAMERA LOCATION</label>
+      <select id="report-camera" class="report-select"></select>
+      <label class="select-label">ANOMALY CLASSIFICATION</label>
+      <div id="report-types" class="report-types" role="group" aria-label="Anomaly classification"></div>
+      <button type="button" id="report" class="primary report" disabled>SUBMIT REPORT <span>↗</span></button>
+      <div id="report-feedback" class="report-feedback" role="status" aria-live="polite">Select a camera and anomaly type.</div>
+      <div class="progress-track" id="report-progress" hidden><i></i></div>
+      <div class="log-head"><b>SHIFT LOG</b><span id="score">00 CORRECTED</span></div>
+      <div class="log" id="log" aria-live="polite"><p><time>00:00</time> Terminal initialised.</p></div>
+    </aside>
+  </main>
+  <div id="overlay" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="overlay-title"><div class="modal"><div class="eyebrow" id="overlay-kicker">NIGHTWATCH TERMINAL</div><h2 id="overlay-title">SHIFT PAUSED</h2><div id="overlay-body"></div><div class="modal-actions" id="overlay-actions"></div></div></div>
+  <div id="loading" class="overlay loading" hidden role="status"><div class="modal"><div class="spinner"></div><h2>Connecting cameras</h2><p id="loading-text">Calibrating surveillance feeds…</p></div></div>
+  <script type="module" src="./game.js"></script>
+  <script src="../../terms.js"></script>
+</body>
+</html>
