@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Koops Games — Your 3D Game Room</title>
+  <title>Koops Games | The Gallery</title>
+  <meta name="description" content="Explore the interactive 3D Koops Games gallery, discover twelve games and join friends in the community lounge." />
 
   <script>
     (() => {
@@ -148,6 +149,7 @@
       .update-release { transition-duration: 1ms; }
     }
   </style>
+  <link rel="stylesheet" href="hub-refresh.css?v=1.9.0" />
 </head>
 <body class="font-sans bg-lounge-dark text-stone-100 transition-colors duration-500">
 
@@ -180,152 +182,51 @@
     <div class="w-2.5 h-2.5 rotate-45 -mt-1.5 bg-stone-950/90 border-r border-b border-amber-400/40"></div>
   </div>
 
-  <!-- HUD OVERLAY WRAPPER -->
-  <div class="relative z-10 w-full h-full pointer-events-none flex flex-col justify-between p-3 sm:p-5 lg:p-6">
-
-    <!-- TOP NAVIGATION BAR -->
-    <header class="w-full flex flex-col lg:flex-row lg:items-center justify-between gap-3 pointer-events-auto">
-      <!-- Left: Brand Identity -->
-      <div class="flex items-center justify-between gap-3">
-        <button id="btn-reset-room" title="Return to full game room view"
-          class="glass-panel group flex items-center gap-3 px-3.5 py-2 rounded-2xl bg-white/80 dark:bg-stone-900/75 border border-stone-300/70 dark:border-white/10 shadow-lg hover:border-amber-500/60 text-left">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 via-orange-500 to-rose-600 flex items-center justify-center shadow-md shadow-amber-500/25 group-hover:scale-105 transition-transform">
-            <span class="font-display font-bold text-xl text-white tracking-tight">K</span>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="font-display font-bold text-base sm:text-lg tracking-tight text-stone-900 dark:text-white leading-none">KOOPS GAMES</span>
-              <span class="font-mono text-[10px] font-semibold uppercase tracking-widest px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">3D HUB</span>
-            </div>
-            <p class="font-mono text-[10px] uppercase tracking-widest text-stone-500 dark:text-stone-400 mt-1">GAME ROOM · 10 TABLES READY</p>
-          </div>
-        </button>
-
-        <!-- Mobile Right Controls (Theme + Account) -->
-        <div class="flex lg:hidden items-center gap-2">
-          <button id="btn-updates-mobile" aria-label="What's New"
-            class="glass-panel relative p-2.5 rounded-xl bg-white/80 dark:bg-stone-900/75 border border-amber-500/30 text-stone-800 dark:text-amber-200 hover:border-amber-500/60 shadow-md">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.5a6.5 6.5 0 0 0 6.5-6.5V9a6.5 6.5 0 0 0-13 0v3a6.5 6.5 0 0 0 6.5 6.5ZM9.5 21h5M4.5 10.5H3m18 0h-1.5M6.2 4.7 5.1 3.6m12.7 1.1 1.1-1.1" />
-            </svg>
-            <span class="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-white bg-rose-500 dark:border-stone-900"></span>
-          </button>
-          <button id="btn-account-mobile" aria-label="Player Accounts"
-            class="glass-panel p-2.5 rounded-xl bg-white/80 dark:bg-stone-900/75 border border-stone-300/70 dark:border-white/10 text-stone-800 dark:text-stone-200 hover:border-amber-500/50 shadow-md">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
-            </svg>
-          </button>
-          <button id="btn-theme-mobile" aria-label="Toggle Dark or Light Room"
-            class="glass-panel p-2.5 rounded-xl bg-white/80 dark:bg-stone-900/75 border border-stone-300/70 dark:border-white/10 text-stone-800 dark:text-amber-300 hover:border-amber-500/50 shadow-md">
-            <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
-            </svg>
-            <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <!-- Center: Category Filter Pills -->
-      <nav aria-label="Game Categories" class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5">
-        <button data-category="all"
-          class="cat-pill active-pill glass-panel shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all bg-amber-500 text-stone-950 border-amber-400 shadow-lg shadow-amber-500/20">
-          All Tables <span class="font-mono text-[11px] opacity-80 ml-1">(11)</span>
-        </button>
-        <button data-category="strategy"
-          class="cat-pill glass-panel shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-stone-300/70 dark:border-white/10 bg-white/75 dark:bg-stone-900/70 text-stone-700 dark:text-stone-200 hover:border-amber-500/50">
-          Strategy &amp; Tactics <span class="font-mono text-[11px] opacity-70 ml-1">(3)</span>
-        </button>
-        <button data-category="board"
-          class="cat-pill glass-panel shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-stone-300/70 dark:border-white/10 bg-white/75 dark:bg-stone-900/70 text-stone-700 dark:text-stone-200 hover:border-amber-500/50">
-          Board &amp; Puzzle <span class="font-mono text-[11px] opacity-70 ml-1">(5)</span>
-        </button>
-        <button data-category="cue"
-          class="cat-pill glass-panel shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-stone-300/70 dark:border-white/10 bg-white/75 dark:bg-stone-900/70 text-stone-700 dark:text-stone-200 hover:border-amber-500/50">
-          Cue Sports <span class="font-mono text-[11px] opacity-70 ml-1">(1)</span>
-        </button>
-        <button data-category="cards"
-          class="cat-pill glass-panel shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-stone-300/70 dark:border-white/10 bg-white/75 dark:bg-stone-900/70 text-stone-700 dark:text-stone-200 hover:border-amber-500/50">
-          Card Games <span class="font-mono text-[11px] opacity-70 ml-1">(1 · 18+)</span>
-        </button>
-        <button data-category="action"
-          class="cat-pill glass-panel shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-stone-300/70 dark:border-white/10 bg-white/75 dark:bg-stone-900/70 text-stone-700 dark:text-stone-200 hover:border-amber-500/50">
-          Action &amp; Adventure <span class="font-mono text-[11px] opacity-70 ml-1">(1)</span>
-        </button>
-        <button id="btn-community-nav" data-category="community"
-          class="cat-pill glass-panel shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-teal-500/40 bg-teal-500/15 text-teal-800 dark:text-teal-200 hover:border-teal-400">
-          Community Area <span id="comm-nav-badge" class="font-mono text-[11px] opacity-85 ml-1">(0 Lobbies)</span>
-        </button>
-        <button id="btn-other-projects" type="button" class="cat-pill glass-panel shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-violet-400/40 bg-violet-500/10 text-violet-800 dark:text-violet-200 hover:border-violet-400">Other projects ↗</button>
+  <!-- Gallery HUD: clear scene by default, library on demand. -->
+  <main id="gallery-ui">
+    <div class="kg-scene-vignette" aria-hidden="true"></div>
+    <header class="kg-header">
+      <button id="btn-reset-room" class="kg-brand" title="Return to the room overview"><span class="kg-emblem">K</span><span><b>KOOPS GAMES</b><small>THE GALLERY / 3D</small></span></button>
+      <nav class="kg-nav" aria-label="Gallery navigation">
+        <button id="btn-room-mode" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-6 9 6v10l-9 3-9-3zM3 9l9 4 9-4M12 13v9"/></svg><span>Explore</span></button>
+        <button id="btn-toggle-directory" aria-expanded="false" aria-controls="directory-strip"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span>Game library</span><span id="directory-chevron" hidden></span></button>
+        <button id="btn-community-nav" data-category="community"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0112 0v2M17 4a3 3 0 010 6m1 3c3 1 4 3 4 6"/></svg><span>Community</span><span id="comm-nav-badge">(0 Live)</span></button>
       </nav>
-
-      <!-- Right: Desktop Controls -->
-      <div class="hidden lg:flex items-center gap-2.5">
-        <button id="btn-updates-desktop"
-          class="glass-panel flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-500/10 dark:bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-200 hover:border-amber-500/60 text-xs font-semibold shadow-md">
-          <span class="relative flex h-2 w-2">
-            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-60"></span>
-            <span class="relative inline-flex h-2 w-2 rounded-full bg-rose-500"></span>
-          </span>
-          <span>What’s New</span>
-          <span class="rounded-md bg-rose-500 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-white">New</span>
-        </button>
-        <button id="btn-account-desktop"
-          class="glass-panel flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/80 dark:bg-stone-900/75 border border-stone-300/70 dark:border-white/10 text-stone-800 dark:text-stone-200 hover:border-amber-500/60 text-xs font-semibold shadow-md">
-          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          <span>Player Accounts</span>
-        </button>
-
-        <button id="btn-theme-desktop"
-          class="glass-panel flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/80 dark:bg-stone-900/75 border border-stone-300/70 dark:border-white/10 text-stone-800 dark:text-stone-200 hover:border-amber-500/60 text-xs font-semibold shadow-md">
-          <span id="theme-label-desktop">Sunlit Parlor</span>
-          <svg class="w-4 h-4 text-amber-400 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
-          </svg>
-          <svg class="w-4 h-4 text-indigo-600 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
-          </svg>
-        </button>
+      <div class="kg-utilities">
+        <button id="btn-updates-desktop" class="kg-icon" title="What's new" aria-label="What's new"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></button>
+        <button id="btn-account-desktop" class="kg-icon" title="Player accounts" aria-label="Player accounts"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0112 0v2M17 4a3 3 0 010 6m1 3c3 1 4 3 4 6"/></svg></button>
+        <button id="btn-theme-desktop" class="kg-icon" title="Toggle room theme" aria-label="Toggle room theme"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg><span id="theme-label-desktop">Sunlit Parlor</span></button>
+        <button id="kg-more" class="kg-menu-button" aria-controls="kg-more-menu" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span>More</span></button>
+      </div>
+      <div id="kg-more-menu" class="kg-more-menu" hidden>
+        <button id="btn-updates-mobile">What's new <small>Release notes</small></button>
+        <button id="btn-account-mobile">Player accounts <small>Profile</small></button>
+        <button id="btn-theme-mobile">Room appearance <small>Day / Night</small></button>
+        <button id="btn-other-projects">Other projects <small>Explore ↗</small></button>
+        <button id="kg-terms-link">Terms &amp; conditions <small>View ↗</small></button>
       </div>
     </header>
-
-    <!-- MIDDLE LAYER: HERO EDITORIAL HEADER (LEFT) & SELECTED TABLE DRAWER/CARD (RIGHT) -->
-    <div class="w-full flex-1 flex flex-col md:flex-row items-start md:items-center justify-between my-2 sm:my-4 relative overflow-hidden">
-
-      <!-- Editorial Headline Card (Fades slightly when inspecting a specific table on small screens) -->
-      <section id="hero-banner" class="pointer-events-auto max-w-md glass-panel rounded-3xl p-4 sm:p-6 bg-white/75 dark:bg-stone-900/65 border border-stone-300/70 dark:border-white/10 shadow-2xl transition-all duration-300">
-        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 mb-2.5">
-          <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-          <span class="font-mono text-[10px] sm:text-[11px] font-semibold uppercase tracking-widest text-amber-800 dark:text-amber-300">YOUR GAME ROOM</span>
-        </div>
-        <h1 class="font-display font-bold text-2xl sm:text-4xl text-stone-900 dark:text-white tracking-tight leading-[1.1]">
-          Pick a table.<br />
-          <span class="text-amber-600 dark:text-amber-400">Make a day of it.</span>
-        </h1>
-        <p class="text-xs sm:text-sm text-stone-600 dark:text-stone-300 mt-2.5 leading-relaxed">
-          Orbit the parlor, click any 3D game table to pull up a chair, or jump straight into a match below.
-        </p>
-
-        <!-- Quick Controls Legend -->
-        <div class="mt-4 pt-3 border-t border-stone-300/60 dark:border-white/10 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-mono text-stone-500 dark:text-stone-400">
-          <span class="flex items-center gap-1.5">
-            <kbd class="px-1.5 py-0.5 rounded bg-stone-200/80 dark:bg-white/10 text-stone-700 dark:text-stone-200">Drag</kbd> Orbit Room
-          </span>
-          <span class="flex items-center gap-1.5">
-            <kbd class="px-1.5 py-0.5 rounded bg-stone-200/80 dark:bg-white/10 text-stone-700 dark:text-stone-200">Scroll</kbd> Zoom
-          </span>
-          <span class="flex items-center gap-1.5">
-            <kbd class="px-1.5 py-0.5 rounded bg-stone-200/80 dark:bg-white/10 text-stone-700 dark:text-stone-200">Click</kbd> Select Table
-          </span>
-        </div>
-      </section>
-
-      <!-- SELECTED 3D GAME TABLE DETAIL CARD / DRAWER -->
+    <section id="hero-banner"><div class="kg-kicker"><i></i> THE GALLERY · 12 GAMES</div><h1>Find your<br>next game.</h1><p>Explore the room, discover a table or open your game library.</p></section>
+    <aside id="directory-strip" aria-label="Game library" aria-hidden="true" inert>
+      <div class="kg-library-head">
+        <div class="kg-library-headline"><div><small>KOOPS GAMES / COLLECTION</small><h2>Game library</h2></div><button id="kg-close-library" class="kg-close" aria-label="Close game library">×</button></div>
+        <label class="kg-search" for="kg-game-search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M16 16l5 5"/></svg><input type="search" id="kg-game-search" placeholder="Find a game…" autocomplete="off" aria-label="Search games"></label>
+        <nav class="kg-categories" aria-label="Filter games">
+          <button class="cat-pill" data-category="all" aria-pressed="true">All · 12</button>
+          <button class="cat-pill" data-category="strategy" aria-pressed="false">Strategy</button>
+          <button class="cat-pill" data-category="board" aria-pressed="false">Board &amp; puzzle</button>
+          <button class="cat-pill" data-category="cue" aria-pressed="false">Cue sports</button>
+          <button class="cat-pill" data-category="cards" aria-pressed="false">Cards · 18+</button>
+          <button class="cat-pill" data-category="action" aria-pressed="false">Action &amp; horror</button>
+        </nav>
+      </div>
+      <div id="kg-game-count" class="kg-count" aria-live="polite">12 games</div>
+      <div id="directory-cards" aria-label="Game directory"></div>
+    </aside>
       <aside id="game-detail-card"
         class="pointer-events-auto w-full md:w-[390px] lg:w-[410px] glass-panel rounded-3xl p-5 sm:p-6 bg-white/90 dark:bg-stone-950/85 border border-amber-500/40 shadow-2xl translate-y-6 opacity-0 pointer-events-none hidden flex-col justify-between mt-auto md:mt-0">
         <div>
+          <div class="kg-detail-icon" id="kg-detail-icon" aria-hidden="true"></div>
           <!-- Top row: Category Badge + Close -->
           <div class="flex items-center justify-between gap-2">
             <span id="detail-badge" class="font-mono text-[10px] sm:text-[11px] font-semibold uppercase tracking-widest px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
@@ -381,28 +282,14 @@
           </div>
         </div>
       </aside>
+    <div class="kg-dock">
+      <button id="kg-overview" class="kg-first" title="Room overview"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 1 1 2.5 6M4 5v6h6"/></svg><strong>Room view</strong></button>
+      <span class="kg-divider"></span>
+      <button id="kg-browse" title="Open the game library"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><strong>Browse games</strong></button>
+      <span class="kg-divider"></span><span class="kg-key">DRAG TO ORBIT · SCROLL TO ZOOM</span>
     </div>
-
-    <!-- BOTTOM COLLAPSIBLE TABLE DIRECTORY STRIP -->
-    <footer class="w-full pointer-events-auto flex flex-col items-center">
-      <!-- Toggle Pill -->
-      <button id="btn-toggle-directory"
-        class="glass-panel mb-2 px-3.5 py-1 rounded-full bg-white/80 dark:bg-stone-900/80 border border-stone-300/70 dark:border-white/10 text-[11px] font-mono uppercase tracking-wider text-stone-700 dark:text-stone-300 hover:border-amber-500/50 flex items-center gap-2 shadow-md">
-        <span>Table Directory</span>
-        <svg id="directory-chevron" class="w-3.5 h-3.5 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-        </svg>
-      </button>
-
-      <!-- Scrollable Strip of Game Tables -->
-      <div id="directory-strip"
-        class="w-full max-w-6xl transition-all duration-300 overflow-hidden max-h-40 opacity-100">
-        <div id="directory-cards" class="flex items-stretch gap-2.5 overflow-x-auto no-scrollbar pb-1 px-0.5">
-          <!-- Dynamically injected table cards -->
-        </div>
-      </div>
-    </footer>
-  </div>
+    <div class="kg-scene-label"><i></i> INTERACTIVE 3D GALLERY</div>
+  </main>
 
   <!-- GAME UPDATE LOG -->
   <div id="updates-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/70 p-3 backdrop-blur-md sm:p-6"
@@ -424,7 +311,12 @@
       <div class="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto sm:grid-cols-[190px_minmax(0,1fr)] sm:overflow-hidden">
         <nav id="update-version-list" aria-label="Update versions"
           class="no-scrollbar flex gap-2 overflow-x-auto border-b border-stone-300/70 bg-stone-200/50 p-3 dark:border-white/10 dark:bg-white/[.025] sm:flex-col sm:overflow-y-auto sm:border-b-0 sm:border-r sm:p-4">
-          <button type="button" data-update-version="1.8.0" aria-pressed="true"
+          <button type="button" data-update-version="1.9.0" aria-pressed="true"
+            class="update-version shrink-0 rounded-2xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-3 text-left transition hover:border-amber-500/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-500 sm:w-full">
+            <span class="flex items-center justify-between gap-2"><span class="font-mono text-sm font-bold text-amber-800 dark:text-amber-200">v1.9.0</span><span class="rounded bg-rose-500 px-1.5 py-0.5 font-mono text-[8px] uppercase text-white">Latest</span></span>
+            <span class="mt-1 block text-[11px] text-stone-600 dark:text-stone-400">The Gallery redesign</span>
+          </button>
+          <button type="button" data-update-version="1.8.0" aria-pressed="false"
             class="update-version shrink-0 rounded-2xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-3 text-left transition hover:border-amber-500/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-500 sm:w-full">
             <span class="flex items-center justify-between gap-2"><span class="font-mono text-sm font-bold text-amber-800 dark:text-amber-200">v1.8.0</span><span class="rounded bg-rose-500 px-1.5 py-0.5 font-mono text-[8px] uppercase text-white">Latest</span></span>
             <span class="mt-1 block text-[11px] text-stone-600 dark:text-stone-400">New game: Nightwatch</span>
@@ -467,7 +359,13 @@
         </nav>
 
         <div id="update-release-content" class="min-h-0 overflow-y-auto p-5 sm:p-7" aria-live="polite">
-          <article class="update-release" data-release="1.8.0" tabindex="-1">
+          <article class="update-release" data-release="1.9.0" tabindex="-1">
+            <div class="font-mono text-[10px] font-semibold uppercase tracking-[.18em] text-amber-700 dark:text-amber-300">29 December 2026 · Hub redesign</div>
+            <h3 class="mt-2 font-display text-2xl font-bold text-stone-900 dark:text-white sm:text-3xl">Welcome to the Gallery</h3>
+            <p class="mt-2 max-w-xl text-sm leading-relaxed text-stone-600 dark:text-stone-300">A more spacious, refined 3D home for all twelve games. Explore the redesigned room or open the searchable library.</p>
+            <ul class="mt-6 space-y-3 text-sm text-stone-700 dark:text-stone-200"><li><strong>Room-first design:</strong> a cleaner header, subtle controls, wider walkways and illuminated table plaques.</li><li><strong>Game library:</strong> searchable titles, categories and distinctive game icons.</li><li><strong>Less clutter:</strong> game details only appear when you select a table. Community, profiles, projects and release notes remain accessible.</li></ul>
+          </article>
+          <article class="update-release hidden" data-release="1.8.0" tabindex="-1">
             <div class="font-mono text-[10px] font-semibold uppercase tracking-[.18em] text-amber-700 dark:text-amber-300">28 December 2026 · New game launch</div>
             <h3 class="mt-2 font-display text-2xl font-bold text-stone-900 dark:text-white sm:text-3xl">Nightwatch: Anomaly Bureau</h3>
             <p class="mt-2 max-w-xl text-sm leading-relaxed text-stone-600 dark:text-stone-300">A new surveillance horror game. Memorise eighteen realistic 3D CCTV rooms, identify unexplained anomalies and keep the incident load under control until 06:00.</p>
@@ -608,7 +506,7 @@
           <div class="font-mono text-[10px] uppercase text-stone-500 dark:text-stone-400 mt-0.5">Tables Open</div>
         </div>
         <div class="p-3 rounded-2xl bg-stone-100 dark:bg-white/5 border border-stone-200 dark:border-white/10 text-center">
-        <div id="stat-visited" class="font-display font-bold text-xl text-emerald-500">1 / 12</div>
+        <div id="stat-visited" class="font-display font-bold text-xl text-emerald-500">0 / 12</div>
           <div class="font-mono text-[10px] uppercase text-stone-500 dark:text-stone-400 mt-0.5">Inspected</div>
         </div>
         <div class="p-3 rounded-2xl bg-stone-100 dark:bg-white/5 border border-stone-200 dark:border-white/10 text-center">
@@ -617,7 +515,7 @@
         </div>
       </div>
 
-      <p id="account-feedback" class="text-xs text-emerald-500 font-medium mt-3 hidden">Seat name updated for all 11 tables!</p>
+      <p id="account-feedback" class="text-xs text-emerald-500 font-medium mt-3 hidden">Seat name updated for all 12 tables!</p>
     </div>
   </div>
 
@@ -698,8 +596,8 @@
           accentHex: '#e59a3c',
           accentClass: 'text-amber-400',
           dotClass: 'bg-amber-400',
-          position: { x: -10.5, z: -6.5 },
-          camOffset: { x: -10.5, y: 7.2, z: 1.5 },
+          position: { x: -13.5, z: -7.5 },
+          camOffset: { x: -13.5, y: 7.5, z: 1.6999999999999993 },
           url: BASE_HUB_URL + 'Default%20Games/Monopoly/monopoly.html',
           description: 'Buy, trade, and develop Bournemouth, Christchurch & Poole landmarks on an interactive 3D board complete with animated dice, houses, and hotels.',
           highlights: ['3D Property Board', '2–4 Pass & Play / AI', 'Custom Houses & Hotels']
@@ -713,8 +611,8 @@
           accentHex: '#38bdf8',
           accentClass: 'text-sky-400',
           dotClass: 'bg-sky-400',
-          position: { x: -12.0, z: 2.5 },
-          camOffset: { x: -12.0, y: 7.5, z: 10.5 },
+          position: { x: -13.5, z: 2.4 },
+          camOffset: { x: -13.5, y: 7.5, z: 11.6 },
           url: BASE_HUB_URL + 'Default%20Games/tower-defence/index.html',
           description: 'Command elemental artillery turrets along winding 3D terrain paths to defend your crystal nexus against escalating waves of armored invaders.',
           highlights: ['3D Terrain Waves', 'Upgradeable Turrets', 'Tactical Sightlines']
@@ -728,8 +626,8 @@
           accentHex: '#60a5fa',
           accentClass: 'text-blue-400',
           dotClass: 'bg-blue-400',
-          position: { x: -7.5, z: 9.5 },
-          camOffset: { x: -7.5, y: 7.0, z: 17.0 },
+          position: { x: -13.5, z: 12.4 },
+          camOffset: { x: -13.5, y: 7.5, z: 21.6 },
           url: BASE_HUB_URL + 'Default%20Games/Battleships/battleships.html',
           description: 'Deploy your fleet across dual naval radar grids, call coordinates, and hunt down enemy dreadnoughts before your own armada sinks.',
           highlights: ['Dual Tactical Grids', 'Smart Naval AI', 'Hit & Sunk Tracking']
@@ -743,8 +641,8 @@
           accentHex: '#f59e0b',
           accentClass: 'text-amber-300',
           dotClass: 'bg-amber-300',
-          position: { x: 0.0, z: -8.5 },
-          camOffset: { x: 0.0, y: 7.2, z: -0.5 },
+          position: { x: -4.5, z: -7.5 },
+          camOffset: { x: -4.5, y: 7.5, z: 1.6999999999999993 },
           url: BASE_HUB_URL + 'Default%20Games/Chess/chess.html',
           description: 'Classic chess with sculpted 3D pieces, legal move highlights, check warnings, adjustable AI, and a preview that randomly plays one of five famous openings.',
           highlights: ['Sculpted 3D Pieces', '5 Opening Previews', 'Solo AI & 2-Player']
@@ -758,8 +656,8 @@
           accentHex: '#f43f5e',
           accentClass: 'text-rose-400',
           dotClass: 'bg-rose-400',
-          position: { x: 0.0, z: 1.5 },
-          camOffset: { x: 0.0, y: 6.4, z: 9.5 },
+          position: { x: -4.5, z: 2.4 },
+          camOffset: { x: -4.5, y: 7.5, z: 11.6 },
           url: BASE_HUB_URL + 'Default%20Games/Connect%204/Connect4.html',
           description: 'Drop crimson and gold discs into the vertical 3D frame, set up diagonal traps, and race to align four in a row.',
           highlights: ['Physics Disc Drops', 'Instant Rematches', 'Solo or Local 2P']
@@ -773,8 +671,8 @@
           accentHex: '#14b8a6',
           accentClass: 'text-teal-400',
           dotClass: 'bg-teal-400',
-          position: { x: -5.4, z: -7.4 },
-          camOffset: { x: -5.4, y: 7.2, z: 1.6 },
+          position: { x: 4.5, z: -7.5 },
+          camOffset: { x: 4.5, y: 7.5, z: 1.6999999999999993 },
           url: BASE_HUB_URL + 'Default%20Games/Noughts%20%26%20Crosses/index.html',
           description: 'Play 3D Noughts & Crosses on a sunny coastal board. Challenge the Coastal AI across three difficulties or take turns locally, with score tracking, camera views, and optional ocean ambience.',
           highlights: ['3D Coastal Board', '3 AI Difficulties', 'Local 2 Player']
@@ -788,8 +686,8 @@
           accentHex: '#a855f7',
           accentClass: 'text-violet-400',
           dotClass: 'bg-violet-400',
-          position: { x: 5.7, z: -8.5 },
-          camOffset: { x: 5.7, y: 7.2, z: -0.5 },
+          position: { x: 4.5, z: 2.4 },
+          camOffset: { x: 4.5, y: 7.5, z: 11.6 },
           url: BASE_HUB_URL + 'Default%20Games/Ludo/index.html',
           description: 'Race four jeweled tokens around a richly detailed 3D Ludo board. Play pass-and-play with 2–4 players or challenge CPU opponents.',
           highlights: ['Full Ludo Rules', '2–4 Local Players', 'Animated Dice & Tokens']
@@ -803,8 +701,8 @@
           accentHex: '#ef4444',
           accentClass: 'text-red-400',
           dotClass: 'bg-red-400',
-          position: { x: 5.5, z: 9.5 },
-          camOffset: { x: 5.5, y: 7.2, z: 17.0 },
+          position: { x: -4.5, z: 12.4 },
+          camOffset: { x: -4.5, y: 7.5, z: 21.6 },
           url: BASE_HUB_URL + 'Default%20Games/Minesweeper/minesweeper.html',
           description: 'Sweep beveled 3D hazard tiles, deduce hidden minefields with crisp numeric clues, and plant warning flags with precision.',
           highlights: ['3D Beveled Grid', 'Flag & Chord Controls', 'Multiple Grid Sizes']
@@ -818,8 +716,8 @@
           accentHex: '#10b981',
           accentClass: 'text-emerald-400',
           dotClass: 'bg-emerald-400',
-          position: { x: 11.5, z: -2.0 },
-          camOffset: { x: 11.5, y: 7.5, z: 7.2 },
+          position: { x: 14, z: 2.4 },
+          camOffset: { x: 14, y: 9.0, z: 11.6 },
           url: BASE_HUB_URL + 'Default%20Games/snooker/index.html',
           description: 'Choose snooker, 8-ball solids and stripes, or American 9-ball. Orbit a detailed 3D cue club, line up shots, and play complete two-player matches.',
           highlights: ['Snooker & Pool Modes', '8-Ball Solids & Stripes', 'American 9-Ball']
@@ -833,8 +731,8 @@
           accentHex: '#d6a84f',
           accentClass: 'text-amber-300',
           dotClass: 'bg-amber-300',
-          position: { x: 11.5, z: 8.5 },
-          camOffset: { x: 11.5, y: 9.0, z: 16.0 },
+          position: { x: 14, z: 12.4 },
+          camOffset: { x: 14, y: 9.0, z: 21.6 },
           url: BASE_HUB_URL + 'Default%20Games/Poker/Poker.html',
           description: 'Play Texas Hold’em against AI at a 3D poker table. Adults 18+ only. Chips are fictional and cannot be purchased, transferred, redeemed, or exchanged for prizes.',
           highlights: ['18+ Age Agreement', 'Virtual Chips Only', 'No Cash or Prizes']
@@ -848,8 +746,8 @@
           accentHex: '#22d3ee',
           accentClass: 'text-cyan-400',
           dotClass: 'bg-cyan-400',
-          position: { x: 0, z: -14.2 },
-          camOffset: { x: 0, y: 8.5, z: -6.5 },
+          position: { x: -13.5, z: -18 },
+          camOffset: { x: -13.5, y: 9.0, z: -8.8 },
           url: BASE_HUB_URL + 'Default%20Games/Stealth%20Game/Shadow%20Protocol%20Main.html',
           description: 'Escape a 10-level stealth campaign with objectives, guard weapon challenges, drink boosts, prison lockpicking, and evolving facility modes.',
           highlights: ['10-Level Objective Campaign', 'Guard Weapon Challenges', 'Prison Escape & Stealth Modes']
@@ -863,8 +761,8 @@
           accentHex: '#a7d9bc',
           accentClass: 'text-emerald-300',
           dotClass: 'bg-emerald-300',
-          position: { x: -10.8, z: -14.8 },
-          camOffset: { x: -10.8, y: 8.0, z: -7.3 },
+          position: { x: -4.5, z: -18 },
+          camOffset: { x: -4.5, y: 9.0, z: -8.8 },
           url: BASE_HUB_URL + 'Default%20Games/Nightwatch/index.html',
           description: 'Observe eighteen detailed 3D CCTV feeds across a deserted home, hospital wing and rail depot. Recognise unexplained changes, report anomalies and keep containment stable until 06:00.',
           highlights: ['Three Distinct Locations', '18 Live 3D Cameras', 'Randomised Anomalies & Shifts']
@@ -875,34 +773,13 @@
        * Category Camera Focus Presets
        */
       const CATEGORY_VIEWS = {
-        all: {
-          pos: new THREE.Vector3(0, 19.5, 24.5),
-          target: new THREE.Vector3(0, 0.5, 0.5)
-        },
-        strategy: {
-          pos: new THREE.Vector3(-12.5, 13.5, 14.5),
-          target: new THREE.Vector3(-10.0, 0.8, 1.5)
-        },
-        board: {
-          pos: new THREE.Vector3(2.0, 13.5, 14.5),
-          target: new THREE.Vector3(1.5, 0.8, 0.5)
-        },
-        cue: {
-          pos: new THREE.Vector3(11.5, 10.5, 10.5),
-          target: new THREE.Vector3(11.5, 1.0, -2.0)
-        },
-        cards: {
-          pos: new THREE.Vector3(11.5, 11.5, 17.5),
-          target: new THREE.Vector3(11.5, 1.0, 8.5)
-        },
-        action: {
-          pos: new THREE.Vector3(-5.4, 13.2, -1.7),
-          target: new THREE.Vector3(-5.4, 1.0, -14.2)
-        },
-        community: {
-          pos: new THREE.Vector3(11.5, 10.2, -2.2),
-          target: new THREE.Vector3(11.5, 1.8, -13.5)
-        }
+        all: {pos:new THREE.Vector3(0,29,37),target:new THREE.Vector3(0,.6,-2.5)},
+        strategy: {pos:new THREE.Vector3(-13.5,19,20),target:new THREE.Vector3(-13.5,.7,2.4)},
+        board: {pos:new THREE.Vector3(0,18,20),target:new THREE.Vector3(0,.8,2.0)},
+        cue: {pos:new THREE.Vector3(14,10.8,14),target:new THREE.Vector3(14,1.1,2.4)},
+        cards: {pos:new THREE.Vector3(14,10.8,23),target:new THREE.Vector3(14,1,12.4)},
+        action: {pos:new THREE.Vector3(-9,14.8,-4),target:new THREE.Vector3(-9,1,-18)},
+        community: {pos:new THREE.Vector3(14,11.8,-6.6),target:new THREE.Vector3(14,1.8,-18)}
       };
 
       const showHubIntro = document.documentElement.dataset.koopsHubIntro === 'show';
@@ -919,8 +796,9 @@
         hoveredGameId: null,
         selectedAreaId: null,
         hoveredAreaId: null,
-        inspectedIds: new Set(['monopoly']),
-        directoryOpen: true,
+        inspectedIds: new Set(),
+        directoryOpen: false,
+        search: '',
         // Camera interpolation state
         isTransitioning: false,
         desiredCamPos: CATEGORY_VIEWS.all.pos.clone(),
@@ -934,23 +812,26 @@
        */
       const container = document.getElementById('canvas-container');
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color('#0c0e12');
-      scene.fog = new THREE.FogExp2('#0c0e12', 0.014);
+      scene.background = new THREE.Color('#152a29');
+      scene.fog = new THREE.FogExp2('#152a29', 0.009);
 
       const camera = new THREE.PerspectiveCamera(
-        44,
+        48,
         window.innerWidth / window.innerHeight,
         0.1,
         160
       );
       camera.position.copy(CATEGORY_VIEWS.all.pos);
+      function adaptCamera(){const aspect=window.innerWidth/window.innerHeight;camera.aspect=aspect;camera.fov=Math.min(93,THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(48/2))*Math.max(1,1.25/aspect))));camera.updateProjectionMatrix();}
+      adaptCamera();
 
       const renderer = new THREE.WebGLRenderer({
         antialias: true,
         powerPreference: 'high-performance'
       });
       renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6));
+
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -964,7 +845,7 @@
       controls.maxPolarAngle = Math.PI * 0.45;
       controls.minPolarAngle = 0.22;
       controls.minDistance = 5.5;
-      controls.maxDistance = 42;
+      controls.maxDistance = 70;
       controls.target.copy(CATEGORY_VIEWS.all.target);
 
       // Stop automated flight if user manually drags/zooms
@@ -985,7 +866,7 @@
       mainDirLight.shadow.mapSize.height = 2048;
       mainDirLight.shadow.camera.near = 2;
       mainDirLight.shadow.camera.far = 70;
-      const d = 22;
+      const d = 34;
       mainDirLight.shadow.camera.left = -d;
       mainDirLight.shadow.camera.right = d;
       mainDirLight.shadow.camera.top = d;
@@ -1017,12 +898,12 @@
         canvas.height = 512;
         const ctx = canvas.getContext('2d');
 
-        ctx.fillStyle = '#241911';
+        ctx.fillStyle = '#211b17';
         ctx.fillRect(0, 0, 512, 512);
 
         const plankW = 64;
         const plankH = 256;
-        const shades = ['#2a1d14', '#312217', '#261a11', '#362519', '#2c1e15'];
+        const shades = ['#48382c', '#544134', '#3e3026', '#594637', '#4a3a2e'];
 
         for (let x = 0; x < 512; x += plankW) {
           const offset = (x / plankW) % 2 === 0 ? 0 : 128;
@@ -1030,6 +911,10 @@
             ctx.fillStyle = shades[(x + y + 512) % shades.length];
             ctx.fillRect(x + 1, y + offset + 1, plankW - 2, plankH - 2);
 
+            for(let j=0;j<14;j++){let px=x+3+((j*19+x*.2)%57), yy=y+offset+3;
+              ctx.strokeStyle=j%3?'rgba(21,14,9,.11)':'rgba(198,157,109,.10)';ctx.lineWidth=1;
+              ctx.beginPath();ctx.moveTo(px,yy);ctx.bezierCurveTo(px+Math.sin(j)*5,yy+65,px-Math.sin(j)*3,yy+166,px+1,yy+250);ctx.stroke();
+            }
             // Subtle wood grain lines
             ctx.strokeStyle = 'rgba(0,0,0,0.18)';
             ctx.lineWidth = 1;
@@ -1043,12 +928,12 @@
         const tex = new THREE.CanvasTexture(canvas);
         tex.wrapS = THREE.RepeatWrapping;
         tex.wrapT = THREE.RepeatWrapping;
-        tex.repeat.set(10, 10);
+        tex.repeat.set(12, 12);tex.anisotropy=8;
         return tex;
       }
 
       // Main Parlor Floor
-      const floorGeo = new THREE.CylinderGeometry(28, 28, 0.6, 64);
+      const floorGeo = new THREE.CylinderGeometry(32, 32, 0.6, 96);
       const floorMat = new THREE.MeshStandardMaterial({
         map: createParquetTexture(),
         roughness: 0.62,
@@ -1061,7 +946,7 @@
 
       // Brass Decorative Outer Rim around the Game Room Floor
       const brassRim = new THREE.Mesh(
-        new THREE.TorusGeometry(28, 0.25, 16, 96),
+        new THREE.TorusGeometry(32, .19, 12, 128),
         new THREE.MeshStandardMaterial({ color: '#c8963e', roughness: 0.3, metalness: 0.8 })
       );
       brassRim.rotation.x = Math.PI / 2;
@@ -1113,9 +998,15 @@
         return group;
       }
 
-      createZoneCarpet(-10.2, 1.8, 7.2, 11.5, '#1e293b'); // Strategy Zone Carpet
-      createZoneCarpet(1.8, 0.8, 6.8, 12.2, '#291d1e');   // Board & Puzzle Carpet
-      createZoneCarpet(11.5, -2.0, 5.2, 7.4, '#132a22');  // Cue Sports Carpet
+      // Individual exhibition islands leave generous, legible walking lanes.
+      const islandColors={strategy:'#274657',board:'#314d43',cue:'#214937',cards:'#554130',action:'#263a40'};
+      GAMES.forEach(game=>createZoneCarpet(game.position.x,game.position.z,3.45,game.id==='snooker'?4.2:3.35,islandColors[game.category]));
+      createZoneCarpet(4.5,-18,3.45,3.35,'#39344a');
+      const outerWalkway=new THREE.Mesh(new THREE.RingGeometry(28.5,31.8,128),new THREE.MeshStandardMaterial({color:'#253a38',roughness:.82,side:THREE.DoubleSide}));
+      outerWalkway.rotation.x=-Math.PI/2;outerWalkway.position.y=.009;outerWalkway.receiveShadow=true;scene.add(outerWalkway);
+      const laneMat=new THREE.MeshStandardMaterial({color:'#b59661',metalness:.65,roughness:.42,emissive:'#d6a66c',emissiveIntensity:.10});
+      for(const x of [-9,0,9.2]){const lane=new THREE.Mesh(new THREE.BoxGeometry(.04,.01,35),laneMat);lane.position.set(x,.018,-2.6);scene.add(lane);}
+      for(const z of [-13,-2.55,7.4]){const lane=new THREE.Mesh(new THREE.BoxGeometry(37,.01,.036),laneMat);lane.position.set(.2,.018,z);scene.add(lane);}
 
       // A paneled circular gallery and carved columns give the open parlor a
       // proper room edge, with the ceiling left open to keep every table clear.
@@ -1124,9 +1015,9 @@
         canvas.width = 1536; canvas.height = 512;
         const ctx = canvas.getContext('2d');
         const gradient = ctx.createLinearGradient(0, 0, 0, 512);
-        gradient.addColorStop(0, '#9d8964'); gradient.addColorStop(0.12, '#b09a70');
-        gradient.addColorStop(0.14, '#48564b'); gradient.addColorStop(0.53, '#5b6759');
-        gradient.addColorStop(0.55, '#28362f'); gradient.addColorStop(1, '#3a463d');
+        gradient.addColorStop(0, '#b28f58'); gradient.addColorStop(0.12, '#92754a');
+        gradient.addColorStop(0.14, '#1b3939'); gradient.addColorStop(0.53, '#31504a');
+        gradient.addColorStop(0.55, '#18312f'); gradient.addColorStop(1, '#27423d');
         ctx.fillStyle = gradient; ctx.fillRect(0, 0, 1536, 512);
         const panelW = 96;
         for (let x = 0; x < canvas.width; x += panelW) {
@@ -1145,10 +1036,10 @@
 
       const parlorWallMaterial = new THREE.MeshStandardMaterial({ map: createParlorWallTexture(), color: '#647367', roughness: 0.88, side: THREE.BackSide });
       const parlorWalls = new THREE.Group();
-      const galleryWall = new THREE.Mesh(new THREE.CylinderGeometry(25.5, 25.5, 13, 96, 1, true), parlorWallMaterial);
-      galleryWall.position.y = 6.5; galleryWall.receiveShadow = true; parlorWalls.add(galleryWall);
+      const galleryWall = new THREE.Mesh(new THREE.CylinderGeometry(29.7, 29.7, 11.4, 128, 1, true), parlorWallMaterial);
+      galleryWall.position.y = 5.7; galleryWall.receiveShadow = true; parlorWalls.add(galleryWall);
       const galleryGold = new THREE.MeshStandardMaterial({ color: '#c9a45d', roughness: 0.31, metalness: 0.7 });
-      for (const [height, radius, thickness] of [[0.22, 25.2, 0.12], [3.22, 25.18, 0.09], [9.78, 25.18, 0.09], [12.76, 25.2, 0.14]]) {
+      for (const [height, radius, thickness] of [[0.22,29.45,.11],[3.22,29.45,.08],[8.8,29.45,.08],[11.2,29.45,.14]]) {
         const band = new THREE.Mesh(new THREE.TorusGeometry(radius, thickness, 10, 128), galleryGold);
         band.rotation.x = Math.PI / 2; band.position.y = height; parlorWalls.add(band);
       }
@@ -1157,7 +1048,7 @@
       const columnShadowMat = new THREE.MeshStandardMaterial({ color: '#756448', roughness: 0.38, metalness: 0.32 });
       for (let i = 0; i < 16; i++) {
         const angle = (i / 16) * Math.PI * 2;
-        const x = Math.sin(angle) * 24.65, z = Math.cos(angle) * 24.65;
+        const x = Math.sin(angle) * 28.95, z = Math.cos(angle) * 28.95;
         const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.5, 8.4, 16), columnMat);
         shaft.position.set(x, 4.2, z); shaft.castShadow = true; shaft.receiveShadow = true; parlorWalls.add(shaft);
         const base = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.82, 0.34, 20), columnShadowMat);
@@ -1186,7 +1077,7 @@
       for (let i = 0; i < 8; i++) {
         const angle = ((i + 0.25) / 8) * Math.PI * 2;
         const rotationY = Math.PI + angle;
-        const radius = 25.16;
+        const radius = 29.37;
         const plaque = new THREE.Group();
         plaque.position.set(Math.sin(angle) * radius, 7.15, Math.cos(angle) * radius); plaque.rotation.y = rotationY;
         const frame = new THREE.Mesh(new THREE.BoxGeometry(1.55, 2.0, 0.16), galleryGold); plaque.add(frame);
@@ -1200,7 +1091,7 @@
         const angle = (i / 8) * Math.PI * 2;
         const rotationY = Math.PI + angle;
         const sconce = new THREE.Group();
-        sconce.position.set(Math.sin(angle) * 24.82, 4.65, Math.cos(angle) * 24.82); sconce.rotation.y = rotationY;
+        sconce.position.set(Math.sin(angle) * 29.06, 4.65, Math.cos(angle) * 29.06); sconce.rotation.y = rotationY;
         const arm = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.42, 0.42), galleryGold); arm.position.z = 0.16; sconce.add(arm);
         const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.34, 0.2, 12), galleryGold); shade.position.set(0, 0.05, -0.02); sconce.add(shade);
         const globe = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), sconceGlow); globe.position.y = -0.12; sconce.add(globe);
@@ -1210,7 +1101,7 @@
       const galleryClocks = [];
       for (let i = 0; i < 4; i++) {
         const angle = (i / 4) * Math.PI * 2;
-        const clockGroup = new THREE.Group(); clockGroup.position.set(Math.sin(angle) * 25.12, 10.35, Math.cos(angle) * 25.12); clockGroup.rotation.y = Math.PI + angle;
+        const clockGroup = new THREE.Group(); clockGroup.position.set(Math.sin(angle) * 29.30, 10.35, Math.cos(angle) * 29.30); clockGroup.rotation.y = Math.PI + angle;
         const face = new THREE.Mesh(new THREE.CircleGeometry(0.72, 32), new THREE.MeshStandardMaterial({ color: '#f0dfb8', roughness: 0.65 })); clockGroup.add(face);
         const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.07, 10, 32), galleryGold); bezel.position.z = 0.015; clockGroup.add(bezel);
         const hour = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.34, 0.025), columnShadowMat); hour.position.set(0.07, 0.04, 0.035); hour.rotation.z = -0.5; clockGroup.add(hour);
@@ -1224,7 +1115,7 @@
       const planterMat = new THREE.MeshStandardMaterial({ color: '#68442d', roughness: 0.46, metalness: 0.16 });
       const leafMat = new THREE.MeshStandardMaterial({ color: '#2f7a4b', roughness: 0.76 });
       const planterFronds = [];
-      for (const [x, z] of [[-17.5, -12.5], [17.5, -12.5], [-17.5, 12.5], [17.5, 12.5]]) {
+      for (const [x, z] of [[-21.5,-14.5],[22,-12.5],[-21,14.5],[22,14]]) {
         const planter = new THREE.Group(); planter.position.set(x, 0, z);
         const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.42, 0.74, 16), planterMat); pot.position.y = 0.37; pot.castShadow = true; planter.add(pot);
         const lip = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.055, 8, 24), galleryGold); lip.rotation.x = Math.PI / 2; lip.position.y = 0.7; planter.add(lip);
@@ -1237,6 +1128,31 @@
         }
         scene.add(planter);
       }
+      // Architectural accent lights and perimeter seating give the gallery
+      // a sense of scale while leaving all game islands and aisles untouched.
+      const velvet=new THREE.MeshStandardMaterial({color:'#244f49',roughness:.94});
+      const trimSeat=new THREE.MeshStandardMaterial({color:'#3d2f22',roughness:.58});
+      const galleryLampMat=new THREE.MeshStandardMaterial({color:'#ebc98a',emissive:'#e7b460',emissiveIntensity:.55,roughness:.46});
+      function bench(x,z,yaw){
+        const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=yaw;
+        function box(w,h,d,x,y,z,m){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;g.add(mesh);}
+        box(3.5,.33,1.12,0,.52,0,velvet);box(3.5,.73,.22,0,.86,-.45,velvet);
+        for(const xx of [-1.6,1.6]){box(.17,.53,1.10,xx,.77,0,trimSeat);for(const zz of [-.38,.38])box(.11,.35,.11,xx,.175,zz,trimSeat);}
+        for(let i=0;i<3;i++)box(1.05,.06,1.03,(i-1)*1.13,.72,.02,velvet);
+        scene.add(g);
+      }
+      bench(-23,2.8,Math.PI/2);bench(23,2.8,-Math.PI/2);
+      function lamp(x,z){
+        const g=new THREE.Group();g.position.set(x,0,z);
+        const foot=new THREE.Mesh(new THREE.CylinderGeometry(.48,.55,.17,24),galleryGold);foot.position.y=.085;g.add(foot);
+        const pole=new THREE.Mesh(new THREE.CylinderGeometry(.066,.1,2.7,18),galleryGold);pole.position.y=1.44;g.add(pole);
+        const globe=new THREE.Mesh(new THREE.SphereGeometry(.29,24,16),galleryLampMat);globe.position.y=2.95;g.add(globe);
+        const shade=new THREE.Mesh(new THREE.CylinderGeometry(.48,.68,.42,24,1,true),new THREE.MeshStandardMaterial({color:'#e7bc76',roughness:.68,side:THREE.DoubleSide,emissive:'#b27931',emissiveIntensity:.18}));shade.position.y=3.08;g.add(shade);
+        scene.add(g);const l=new THREE.PointLight('#ffcd82',.58,9);l.position.set(x,3,z);scene.add(l);return l;
+      }
+      const accentLights=[lamp(-23,-2.0),lamp(23,-2.0),lamp(-20,18.6),lamp(20,18.6)];
+      // Low, warm wash of light across the rear gallery panels.
+      for(const x of [-18,0,18]){const l=new THREE.PointLight('#ffc983',.40,15);l.position.set(x,4.5,-22);scene.add(l);accentLights.push(l);}
       scene.add(parlorWalls);
 
       // Ambient Floating Dust Motes / Lounge Sparkles
@@ -1267,7 +1183,7 @@
       const raycastTargets = [];
 
       // Shared materials
-      const darkWoodMat = new THREE.MeshStandardMaterial({ color: '#3b2416', roughness: 0.45, metalness: 0.1 });
+      const darkWoodMat = new THREE.MeshStandardMaterial({ color: '#4d3829', roughness: 0.57, metalness: 0.08 });
       const brassMat = new THREE.MeshStandardMaterial({ color: '#d4a24c', roughness: 0.28, metalness: 0.82 });
 
       // Helper: Builds a handsome pedestal table base + interactive selection glow ring
@@ -2068,6 +1984,22 @@
         'nightwatch': buildNightwatchTable
       };
 
+      function addFloorPlaque(x,z,title,subtitle,color){
+        const c=document.createElement('canvas');c.width=768;c.height=192;const d=c.getContext('2d');
+        d.fillStyle='#162b29';d.fillRect(0,0,768,192);d.strokeStyle=color;d.lineWidth=5;d.strokeRect(8,8,752,176);
+        d.fillStyle=color;d.fillRect(29,33,5,116);d.fillStyle='#f8efd9';d.font='bold 44px Arial';d.textAlign='left';d.fillText(title,57,88,677);
+        d.fillStyle='#afc6b5';d.font='23px Arial';d.fillText(subtitle.toUpperCase(),57,133,677);
+        const tex=new THREE.CanvasTexture(c);tex.anisotropy=8;
+        const m=new THREE.Mesh(new THREE.PlaneGeometry(5.35,1.34),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.set(x,.078,z);scene.add(m);
+      }
+      GAMES.forEach((game,i)=>addFloorPlaque(game.position.x,game.position.z+(game.id==='snooker'?4.7:3.95),game.title,String(i+1).padStart(2,'0')+' / '+game.categoryLabel,game.accentHex));
+      addFloorPlaque(4.5,-14.05,'Other projects','CREATIONS / WEBSITES','#a78bfa');
+      addFloorPlaque(14,-12.45,'Community lounge','ONLINE / LOBBIES','#76cdb1');
+      // An elegant central welcome medallion occupies a spare island.
+      const welcome=document.createElement('canvas');welcome.width=512;welcome.height=512;const wc=welcome.getContext('2d');
+      wc.fillStyle='#243d36';wc.fillRect(0,0,512,512);wc.strokeStyle='#c8a66c';wc.lineWidth=7;wc.beginPath();wc.arc(256,256,229,0,Math.PI*2);wc.stroke();wc.lineWidth=2;wc.beginPath();wc.arc(256,256,216,0,Math.PI*2);wc.stroke();wc.fillStyle='#f5d299';wc.textAlign='center';wc.font='bold 150px Georgia';wc.fillText('K',256,275);wc.font='bold 28px Arial';wc.fillText('KOOPS GAMES',256,325);wc.font='19px Arial';wc.fillText('THE GALLERY',256,359);
+      const welcomeTex=new THREE.CanvasTexture(welcome);
+      const welcomeSeal=new THREE.Mesh(new THREE.CircleGeometry(3.3,64),new THREE.MeshBasicMaterial({map:welcomeTex}));welcomeSeal.rotation.x=-Math.PI/2;welcomeSeal.position.set(4.5,.025,12.4);scene.add(welcomeSeal);
       GAMES.forEach((game) => {
         const built = builders[game.id](game);
         built.root.position.set(game.position.x, 0, game.position.z);
@@ -2104,7 +2036,7 @@
 
       // A dedicated display table for user-configured external projects.
       const otherProjectsRoot = new THREE.Group();
-      const otherProjectsPosition = { x: -5.8, z: -14.2 };
+      const otherProjectsPosition = { x: 4.5, z: -18 };
       const otherProjectsPedestal = createTablePedestal(4.8, 3.8, 1.65, '#a78bfa');
       otherProjectsRoot.add(otherProjectsPedestal.group);
       const projectDisplay = new THREE.Group();
@@ -2366,15 +2298,19 @@
 
         state.selectedAreaId = null;
         state.selectedGameId = game.id;
+        document.getElementById('gallery-ui').classList.add('is-inspecting');
+        setDirectoryOpen(false);
         state.inspectedIds.add(game.id);
         document.getElementById('stat-visited').textContent = `${state.inspectedIds.size} / ${GAMES.length}`;
 
         // Smooth camera flight to selected game table
-        state.desiredTarget.set(game.position.x, 1.5, game.position.z);
+        state.desiredTarget.set(game.position.x+(innerWidth>=900?1.8:0),innerWidth<700?.10:1.5,game.position.z);
         state.desiredCamPos.set(game.camOffset.x, game.camOffset.y, game.camOffset.z);
         state.isTransitioning = true;
 
         // Populate detail card
+        detailCard.style.setProperty('--detail-accent',game.accentHex);
+        document.getElementById('kg-detail-icon').innerHTML=gameIcon(game.id);
         detailBadge.textContent = game.tag;
         detailZone.textContent = game.categoryLabel;
         detailTitle.textContent = game.title;
@@ -2420,6 +2356,7 @@
 
       function closeDetailCard() {
         state.selectedGameId = null;
+        document.getElementById("gallery-ui").classList.remove("is-inspecting");
         detailCard.classList.add('translate-y-6', 'opacity-0', 'pointer-events-none');
         setTimeout(() => {
           if (!state.selectedGameId) {
@@ -2438,104 +2375,52 @@
         state.desiredTarget.copy(preset.target);
         state.isTransitioning = true;
 
-        // Update Category Pill UI
-        document.querySelectorAll('.cat-pill').forEach((pill) => {
-          const isMatch = pill.dataset.category === categoryKey;
-          if (isMatch) {
-            pill.classList.add('bg-amber-500', 'text-stone-950', 'border-amber-400', 'shadow-lg', 'shadow-amber-500/20');
-            pill.classList.remove('bg-white/75', 'dark:bg-stone-900/70', 'text-stone-700', 'dark:text-stone-200', 'border-stone-300/70', 'dark:border-white/10');
-          } else {
-            pill.classList.remove('bg-amber-500', 'text-stone-950', 'border-amber-400', 'shadow-lg', 'shadow-amber-500/20');
-            pill.classList.add('bg-white/75', 'dark:bg-stone-900/70', 'text-stone-700', 'dark:text-stone-200', 'border-stone-300/70', 'dark:border-white/10');
-          }
-        });
-
+        document.querySelectorAll('.cat-pill').forEach(pill=>pill.setAttribute('aria-pressed',String(pill.dataset.category===categoryKey)));
+        document.getElementById('btn-room-mode').setAttribute('aria-pressed',String(categoryKey==='all'&&!state.directoryOpen));
         renderDirectoryCards();
       }
 
-      // Build Bottom Directory Cards
-      const directoryContainer = document.getElementById('directory-cards');
-
+      // Searchable library and custom game pictograms.
+      const galleryUI=document.getElementById('gallery-ui');
+      const directoryContainer=document.getElementById('directory-cards');
+      const gameIcons={"monopoly":"<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 8h18M8 3v18M16 3v18M3 16h18\"/><path d=\"M10 10h4v4h-4z\"/>","tower-defence":"<path d=\"M4 4v5h3V6h3v3h4V6h3v3h3V4M6 9l1 12h10l1-12M10 21v-5h4v5\"/>","battleships":"<path d=\"M3 15h18l-4 5H7zM7 15V9h9v6M11 9V4h2M3 22h18M10 12h3\"/>","chess":"<path d=\"M8 21h8M6 18h12l-2-5-1-3 1-2-4-5-4 5 1 2-1 3zM8 7h5M9 15h6\"/>","connect4":"<rect x=\"4\" y=\"3\" width=\"16\" height=\"16\" rx=\"2\"/><path d=\"M7 19v3m10-3v3\"/><circle cx=\"8\" cy=\"7\" r=\"1.4\"/><circle cx=\"12\" cy=\"7\" r=\"1.4\"/><circle cx=\"16\" cy=\"7\" r=\"1.4\"/><circle cx=\"8\" cy=\"12\" r=\"1.4\"/><circle cx=\"12\" cy=\"12\" r=\"1.4\"/><circle cx=\"16\" cy=\"12\" r=\"1.4\"/>","noughts-crosses":"<path d=\"M9 3v18m6-18v18M3 9h18M3 15h18M4 4l4 4M8 4L4 8\"/><circle cx=\"18\" cy=\"12\" r=\"2\"/><path d=\"M10 16l4 4m0-4-4 4\"/>","ludo":"<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"3\"/><circle cx=\"8\" cy=\"8\" r=\"2\"/><circle cx=\"16\" cy=\"8\" r=\"2\"/><circle cx=\"8\" cy=\"16\" r=\"2\"/><circle cx=\"16\" cy=\"16\" r=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/>","minesweeper":"<circle cx=\"12\" cy=\"12\" r=\"6\"/><path d=\"M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3\"/><circle cx=\"10\" cy=\"10\" r=\"1\"/>","snooker":"<circle cx=\"10\" cy=\"13\" r=\"7\"/><circle cx=\"10\" cy=\"13\" r=\"3\"/><path d=\"M15 20L22 3M13 20h4\"/>","poker":"<rect x=\"6\" y=\"3\" width=\"13\" height=\"18\" rx=\"2\" transform=\"rotate(12 12 12)\"/><path d=\"M11 17l-4-5 4-5 4 5zM4 5l-1 13\"/>","shadow-protocol":"<path d=\"M4 4h16v16H4zM8 4v10h8v6M4 9h4M16 4v5h4M9 17l2 2 4-4\"/>","nightwatch":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"13\" rx=\"2\"/><path d=\"M8 21h8m-4-4v4M6 9V7h3m6 0h3v2M6 12v2h3m6 0h3v-2\"/><circle cx=\"12\" cy=\"10.5\" r=\"2.2\"/>","community":"<circle cx=\"9\" cy=\"8\" r=\"3\"/><path d=\"M3 20v-2a6 6 0 0112 0v2M17 5a3 3 0 010 6m1 2c2 1 4 3 4 6\"/>"};
+      function gameIcon(id){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(gameIcons[id]||gameIcons.community)+'</svg>';}
       function renderDirectoryCards() {
-        const filtered =
-          state.activeCategory === 'all'
-            ? GAMES
-            : state.activeCategory === 'community'
-              ? []
-              : GAMES.filter((g) => g.category === state.activeCategory);
-
-        const gameCardsHtml = filtered
-          .map((game) => {
-            const isSelected = state.selectedGameId === game.id;
-            return `
-              <button data-game-id="${game.id}"
-                class="dir-card glass-panel shrink-0 w-48 sm:w-52 p-3 rounded-2xl text-left border transition-all ${
-                  isSelected
-                    ? 'bg-amber-500/20 border-amber-400 shadow-lg shadow-amber-500/15'
-                    : 'bg-white/80 dark:bg-stone-900/75 border-stone-300/70 dark:border-white/10 hover:border-amber-500/50'
-                }">
-                <div class="flex items-center justify-between gap-1.5">
-                  <span class="w-2 h-2 rounded-full ${game.dotClass}"></span>
-                  <span class="font-mono text-[9px] uppercase tracking-wider text-stone-500 dark:text-stone-400 truncate">${game.tag.split('·')[1] || game.tag}</span>
-                </div>
-                <div class="font-display font-bold text-sm text-stone-900 dark:text-white mt-1.5 truncate">${game.title}</div>
-                <div class="text-[11px] text-amber-600 dark:text-amber-400 font-semibold mt-1 flex items-center justify-between">
-                  <span>Inspect Table</span>
-                  <span>→</span>
-                </div>
-              </button>
-            `;
-          })
-          .join('');
-
-        const showCommunityCard = state.activeCategory === 'all' || state.activeCategory === 'community';
-        const isCommunitySelected = state.selectedAreaId === 'community';
-        const communityCardHtml = showCommunityCard
-          ? `
-            <button data-hub-area="community"
-              class="dir-community-card glass-panel shrink-0 w-52 sm:w-56 p-3 rounded-2xl text-left border transition-all ${
-                isCommunitySelected
-                  ? 'bg-teal-500/20 border-teal-400 shadow-lg shadow-teal-500/20'
-                  : 'bg-teal-500/10 dark:bg-teal-950/50 border-teal-500/35 hover:border-teal-400'
-              }">
-              <div class="flex items-center justify-between gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-teal-400 animate-pulse-soft"></span>
-                <span class="font-mono text-[9px] uppercase tracking-wider text-teal-700 dark:text-teal-300 truncate">TEMP · ONLINE HUB</span>
-              </div>
-              <div class="font-display font-bold text-sm text-stone-900 dark:text-white mt-1.5 truncate">Community Lobby Hall</div>
-              <div class="text-[11px] text-teal-700 dark:text-teal-300 font-semibold mt-1 flex items-center justify-between">
-                <span>Browse / Create Lobby</span>
-                <span>→</span>
-              </div>
-            </button>
-          `
-          : '';
-
-        directoryContainer.innerHTML = communityCardHtml + gameCardsHtml;
-
-        document.querySelectorAll('.dir-card').forEach((card) => {
-          card.addEventListener('pointerenter', () => {
-            if (state.hoveredGameId !== card.dataset.gameId) triggerTableAction(card.dataset.gameId);
-            state.hoveredGameId = card.dataset.gameId;
-          });
-          card.addEventListener('pointerleave', () => {
-            if (state.hoveredGameId === card.dataset.gameId) state.hoveredGameId = null;
-          });
-          card.addEventListener('click', () => {
-            selectGameTable(card.dataset.gameId);
-          });
-        });
-
-        document.querySelectorAll('.dir-community-card').forEach((card) => {
-          card.addEventListener('click', openCommunityBuilding);
+        const search=state.search.trim().toLowerCase();
+        const filtered=GAMES.filter(g=>(state.activeCategory==='all'||g.category===state.activeCategory)&&(!search||[g.title,g.categoryLabel,g.tag,...g.highlights].join(' ').toLowerCase().includes(search)));
+        document.getElementById('kg-game-count').textContent=filtered.length+' '+(filtered.length===1?'game':'games')+(search?' found':' available');
+        directoryContainer.innerHTML=filtered.map(g=>`<button class="dir-card" data-game-id="${g.id}" aria-pressed="${state.selectedGameId===g.id}" style="--tile-accent:${g.accentHex}"><span class="kg-game-icon">${gameIcon(g.id)}</span>${g.id==='nightwatch'?'<span class="kg-new-pill">NEW</span>':''}<div><span class="kg-game-title">${g.title}</span><span class="kg-game-meta">${g.categoryLabel}</span></div></button>`).join('')||'<p class="kg-empty">No matching games. Try a different search.</p>';
+        directoryContainer.querySelectorAll('.dir-card').forEach(card=>{
+          card.addEventListener('pointerenter',()=>{if(state.hoveredGameId!==card.dataset.gameId)triggerTableAction(card.dataset.gameId);state.hoveredGameId=card.dataset.gameId;});
+          card.addEventListener('pointerleave',()=>{if(state.hoveredGameId===card.dataset.gameId)state.hoveredGameId=null;});
+          card.addEventListener('click',()=>selectGameTable(card.dataset.gameId));
         });
       }
-
-      function updateDirectoryActiveState() {
-        renderDirectoryCards();
-      }
-
+      function updateDirectoryActiveState(){renderDirectoryCards();}
       renderDirectoryCards();
+      const searchInput=document.getElementById('kg-game-search');
+      searchInput.addEventListener('input',()=>{state.search=searchInput.value;renderDirectoryCards();});
+      function setDirectoryOpen(open,focus=false){
+        state.directoryOpen=!!open;galleryUI.classList.toggle('library-open',state.directoryOpen);
+        const panel=document.getElementById('directory-strip'),toggle=document.getElementById('btn-toggle-directory');
+        panel.classList.toggle('is-open',state.directoryOpen);panel.inert=!state.directoryOpen;
+        panel.setAttribute('aria-hidden',String(!state.directoryOpen));toggle.setAttribute('aria-expanded',String(state.directoryOpen));document.getElementById('btn-room-mode').setAttribute('aria-pressed',String(!state.directoryOpen&&state.activeCategory==='all'));
+        if(state.directoryOpen&&focus&&innerWidth>700)searchInput.focus({preventScroll:true});
+        else if(!state.directoryOpen&&focus)toggle.focus({preventScroll:true});
+      }
+      function setMore(open){const menu=document.getElementById('kg-more-menu');menu.hidden=!open;document.getElementById('kg-more').setAttribute('aria-expanded',String(open));}
+      document.getElementById('kg-more').addEventListener('click',()=>setMore(document.getElementById('kg-more-menu').hidden));
+      document.getElementById('kg-more-menu').addEventListener('click',()=>setMore(false));
+      document.getElementById('kg-terms-link').addEventListener('click',()=>{window.open(BASE_HUB_URL+'terms.html','_blank','noopener');});
+      document.addEventListener('pointerdown',e=>{if(!e.target.closest('#kg-more,#kg-more-menu'))setMore(false);});
+      document.getElementById('kg-close-library').onclick=()=>setDirectoryOpen(false,true);
+      document.getElementById('kg-browse').onclick=()=>setDirectoryOpen(true,true);
+      document.getElementById('btn-toggle-directory').onclick=()=>setDirectoryOpen(!state.directoryOpen,true);
+      document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.directoryOpen)setDirectoryOpen(false,true);else if(e.key==='Escape'&&!document.getElementById('kg-more-menu').hidden)setMore(false);});
+      document.getElementById('btn-room-mode').onclick=()=>{setDirectoryOpen(false);state.search='';searchInput.value='';closeDetailCard();flyToCategory('all');};
+      document.getElementById('kg-overview').onclick=()=>{setDirectoryOpen(false);state.search='';searchInput.value='';closeDetailCard();flyToCategory('all');};
+      document.getElementById('btn-community-nav').onclick=()=>{setDirectoryOpen(false);openCommunityBuilding();};
+      document.getElementById('btn-other-projects').addEventListener('click',()=>setDirectoryOpen(false));
 
       // Category Pill Event Listeners
       document.querySelectorAll('.cat-pill').forEach((pill) => {
@@ -2552,6 +2437,7 @@
 
       // Reset Room & Detail Card Controls
       document.getElementById('btn-reset-room').addEventListener('click', () => {
+        setDirectoryOpen(false);
         closeDetailCard();
         flyToCategory('all');
       });
@@ -2574,22 +2460,6 @@
         selectGameTable(GAMES[nextIdx].id);
       });
 
-      // Directory Collapse Toggle
-      const directoryStrip = document.getElementById('directory-strip');
-      const directoryChevron = document.getElementById('directory-chevron');
-      document.getElementById('btn-toggle-directory').addEventListener('click', () => {
-        state.directoryOpen = !state.directoryOpen;
-        if (state.directoryOpen) {
-          directoryStrip.classList.remove('max-h-0', 'opacity-0');
-          directoryStrip.classList.add('max-h-40', 'opacity-100');
-          directoryChevron.style.transform = 'rotate(0deg)';
-        } else {
-          directoryStrip.classList.add('max-h-0', 'opacity-0');
-          directoryStrip.classList.remove('max-h-40', 'opacity-100');
-          directoryChevron.style.transform = 'rotate(180deg)';
-        }
-      });
-
       /**
        * ============================================================================
        * 8. DARK / LIGHT THEME TOGGLE (Updates HUD + 3D Parlor Lighting & Skybox)
@@ -2601,14 +2471,15 @@
         const labelDesktop = document.getElementById('theme-label-desktop');
 
         if (state.isDark) {
+          accentLights.forEach(l=>l.intensity=.5);
           htmlEl.classList.add('dark');
           document.body.classList.remove('bg-lounge-light', 'text-stone-900');
           document.body.classList.add('bg-lounge-dark', 'text-stone-100');
           if (labelDesktop) labelDesktop.textContent = 'Sunlit Parlor';
 
           // Evening Lounge 3D Atmosphere
-          scene.background.set('#0c0e12');
-          scene.fog.color.set('#0c0e12');
+          scene.background.set('#152a29');
+          scene.fog.color.set('#152a29');
           hemiLight.intensity = 0.65;
           mainDirLight.intensity = 1.15;
           mainDirLight.color.set('#ffdfa8');
@@ -2620,6 +2491,7 @@
           renderer.toneMappingExposure = 1.15;
           communityArea.setTheme(true);
         } else {
+          accentLights.forEach(l=>l.intensity=.18);
           htmlEl.classList.remove('dark');
           document.body.classList.remove('bg-lounge-dark', 'text-stone-100');
           document.body.classList.add('bg-lounge-light', 'text-stone-900');
@@ -2880,8 +2752,7 @@
        * ============================================================================
        */
       window.addEventListener('resize', () => {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
+        adaptCamera();
         renderer.setSize(window.innerWidth, window.innerHeight);
       });
 
@@ -3062,9 +2933,11 @@
         }
       }
 
+      let cameraLastTime=0;
       function animate() {
         requestAnimationFrame(animate);
         const elapsed = clock.getElapsedTime();
+        const cameraDelta=Math.min(.4,Math.max(.001,elapsed-cameraLastTime));cameraLastTime=elapsed;
 
         if (showHubIntro) {
           if (hubIntroStartedAt === null) hubIntroStartedAt = elapsed;
@@ -3100,8 +2973,8 @@
 
         // Smooth camera flight interpolation
         if (state.isTransitioning) {
-          camera.position.lerp(state.desiredCamPos, 0.065);
-          controls.target.lerp(state.desiredTarget, 0.075);
+          camera.position.lerp(state.desiredCamPos, 1-Math.exp(-5*cameraDelta));
+          controls.target.lerp(state.desiredTarget, 1-Math.exp(-5.5*cameraDelta));
 
           if (
             camera.position.distanceTo(state.desiredCamPos) < 0.06 &&
@@ -3169,7 +3042,7 @@
         });
 
         controls.update();
-        renderer.render(scene, camera);
+        if(gamePlayer.classList.contains("hidden"))renderer.render(scene, camera);
       }
 
       window.onload = function () {

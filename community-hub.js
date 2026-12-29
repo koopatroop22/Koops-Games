@@ -218,8 +218,8 @@
   }
 
   function createCommunityArea3D({ scene, THREE, raycastTargets, showHubIntro }) {
-    const position = { x: 11.5, z: -13.5 };
-    const camOffset = { x: 11.5, y: 10.2, z: -2.2 };
+    const position = { x: 14, z: -18 };
+    const camOffset = { x: 14, y: 11.8, z: -6.6 };
 
     const root = new THREE.Group();
     root.position.set(position.x, 0, position.z);

@@ -1,0 +1,85 @@
+/* Koops Games: Gallery / 2026. Dedicated HUD, preserving the existing game and modal controllers. */
+:root{--kg-ink:#13242a;--kg-muted:#60716c;--kg-panel:#f3f0e8f5;--kg-line:#344a432b;--kg-accent:#a96a32;--kg-accent-b:#c17d3b;--kg-hero:#fff8e7;--kg-shadow:0 22px 66px #07100f4d;--kg-dock:#f4f0e8ed}
+.dark{--kg-ink:#e2e9e2;--kg-muted:#9baaa2;--kg-panel:#10201ff5;--kg-line:#96b4a127;--kg-accent:#e8b66c;--kg-accent-b:#ffd99d;--kg-hero:#f8efe0;--kg-shadow:0 24px 74px #0008;--kg-dock:#11201eef}
+#gallery-ui{position:fixed;inset:0;z-index:10;pointer-events:none;color:var(--kg-ink);font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+#gallery-ui button:not(:disabled){cursor:pointer}
+#gallery-ui button:focus-visible,#gallery-ui input:focus-visible{outline:2px solid var(--kg-accent);outline-offset:3px}
+.kg-header{position:absolute;z-index:32;left:22px;right:22px;top:18px;height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:9px 14px;background:var(--kg-panel);border:1px solid var(--kg-line);border-radius:18px;box-shadow:0 8px 28px #0003;backdrop-filter:blur(14px);pointer-events:auto}
+.kg-brand{display:flex;align-items:center;gap:11px;min-width:0;text-align:left}
+.kg-emblem{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#151b19;background:linear-gradient(135deg,#ffda94,#ca9754);box-shadow:inset 0 0 0 1px #ffebbd70,0 3px 14px #fbd27828;flex-shrink:0;font:750 25px Georgia,serif}
+.kg-brand b{display:block;font:700 16px 'Plus Jakarta Sans',sans-serif;letter-spacing:-.04em;white-space:nowrap}
+.kg-brand small{display:block;font:600 9px 'JetBrains Mono',monospace;letter-spacing:.13em;color:var(--kg-muted);margin-top:3px}
+.kg-nav{display:flex;gap:5px;align-items:center;border:1px solid var(--kg-line);padding:4px;border-radius:13px}
+.kg-nav button,.kg-icon,.kg-menu-button,.kg-dock button{display:flex;align-items:center;justify-content:center;gap:7px;font-size:12px;font-weight:650;line-height:1.1;color:var(--kg-muted);border-radius:9px;padding:10px 12px;border:1px solid transparent;white-space:nowrap}
+.kg-nav svg,.kg-icon svg,.kg-menu-button svg,.kg-dock svg{width:17px;height:17px;flex-shrink:0}
+.kg-nav button:hover,.kg-icon:hover,.kg-menu-button:hover,.kg-dock button:hover{background:color-mix(in srgb,var(--kg-accent) 10%,transparent);color:var(--kg-ink)}
+.kg-nav button[aria-pressed=true],#btn-toggle-directory[aria-expanded=true]{color:var(--kg-ink);border-color:var(--kg-line);background:color-mix(in srgb,var(--kg-accent) 15%,transparent)}
+.kg-nav #btn-community-nav{color:#3d9d85}.dark .kg-nav #btn-community-nav{color:#85cfb4}
+#comm-nav-badge{font:600 9px 'JetBrains Mono',monospace;opacity:.8}
+.kg-utilities{display:flex;align-items:center;gap:5px}
+.kg-icon{height:39px;width:39px;padding:0;border:1px solid var(--kg-line)}
+.kg-icon span:not(.sr-only){display:none}
+.kg-menu-button{padding:10px 12px;border:1px solid var(--kg-line)}
+.kg-more-menu{position:absolute;right:13px;top:70px;background:var(--kg-panel);border:1px solid var(--kg-line);width:232px;padding:8px;border-radius:13px;box-shadow:var(--kg-shadow);pointer-events:auto;display:grid;gap:3px}
+.kg-more-menu[hidden]{display:none}
+.kg-more-menu button{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;border-radius:8px;text-align:left;font-size:12px;color:var(--kg-ink)}
+.kg-more-menu button:hover{background:color-mix(in srgb,var(--kg-accent) 10%,transparent)}
+.kg-more-menu small{color:var(--kg-muted);font-size:10px}
+#hero-banner{position:absolute;top:112px;left:38px;max-width:310px;color:var(--kg-hero);padding:0;pointer-events:none;text-shadow:0 2px 18px #000b;transition:opacity .24s,transform .24s}
+#hero-banner .kg-kicker{display:flex;align-items:center;gap:7px;font:600 10px 'JetBrains Mono',monospace;color:#f0c58b;letter-spacing:.15em;text-transform:uppercase}
+#hero-banner .kg-kicker i{width:6px;height:6px;border-radius:50%;background:#8ed9b0;box-shadow:0 0 8px #8ed9b0}
+#hero-banner h1{font:700 clamp(26px,3vw,43px)/1.05 'Fraunces',Georgia,serif;letter-spacing:-.045em;margin:8px 0 7px}
+#hero-banner p{font-size:12px;line-height:1.55;color:#e3ebdd;max-width:245px}
+#gallery-ui.is-inspecting #hero-banner,#gallery-ui.library-open #hero-banner{opacity:0;transform:translateY(-8px);visibility:hidden}
+#canvas-container{background:radial-gradient(ellipse at 50% 44%,#364a40,#111d1e 80%)}
+.kg-scene-vignette{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#101e1f7a,transparent 29%,transparent 82%,#0d1b1d29),linear-gradient(0deg,#1120206c,transparent 15%,transparent 78%,#0e1b1d49);pointer-events:none}
+.kg-dock{position:absolute;z-index:20;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:4px;align-items:center;padding:5px;background:var(--kg-dock);border:1px solid var(--kg-line);border-radius:14px;box-shadow:0 8px 30px #0005;backdrop-filter:blur(12px);pointer-events:auto}
+.kg-dock .kg-key{font:500 10px 'JetBrains Mono',monospace;padding:8px 10px;color:var(--kg-muted);white-space:nowrap}
+.kg-dock strong{font-size:12px;color:var(--kg-ink)}
+.kg-dock .kg-divider{height:22px;width:1px;background:var(--kg-line)}
+#directory-strip{position:absolute;left:22px;top:96px;bottom:80px;width:370px;z-index:25;pointer-events:auto;display:flex;flex-direction:column;background:var(--kg-panel);border:1px solid var(--kg-line);border-radius:17px;box-shadow:var(--kg-shadow);backdrop-filter:blur(15px);overflow:hidden;opacity:0;transform:translateX(-12px);visibility:hidden;transition:opacity .22s,transform .22s,visibility .22s}
+#directory-strip.is-open{visibility:visible;opacity:1;transform:none}
+.kg-library-head{padding:17px 17px 9px}
+.kg-library-headline{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.kg-library-headline small{display:block;font:600 9px 'JetBrains Mono',monospace;letter-spacing:.15em;color:var(--kg-accent)}
+.kg-library-headline h2{font:700 25px 'Fraunces',Georgia,serif;letter-spacing:-.04em;margin:5px 0 12px}
+.kg-close{height:33px;width:33px;border:1px solid var(--kg-line);border-radius:9px;font-size:18px;color:var(--kg-muted)}
+.kg-close:hover{background:#e05e5319;color:var(--kg-ink)}
+.kg-search{display:flex;align-items:center;gap:8px;border:1px solid var(--kg-line);border-radius:10px;padding:9px 10px;background:color-mix(in srgb,var(--kg-ink) 4%,transparent);color:var(--kg-muted)}
+.kg-search svg{width:17px;height:17px;flex-shrink:0}
+.kg-search input{border:0;outline:0!important;background:transparent;width:100%;font-size:12px;color:var(--kg-ink);user-select:text}
+.kg-search input::placeholder{color:var(--kg-muted)}
+.kg-categories{display:flex;flex-wrap:wrap;gap:5px;padding:12px 0 3px}
+.kg-categories .cat-pill{font-size:10px!important;font-weight:600!important;line-height:1.2!important;padding:7px 9px!important;background:transparent!important;color:var(--kg-muted)!important;border:1px solid var(--kg-line)!important;border-radius:8px!important;box-shadow:none!important}
+.kg-categories .cat-pill[aria-pressed=true]{background:color-mix(in srgb,var(--kg-accent) 15%,transparent)!important;color:var(--kg-ink)!important;border-color:color-mix(in srgb,var(--kg-accent) 50%,transparent)!important}
+.kg-count{padding:0 17px 6px;font:500 10px 'JetBrains Mono',monospace;color:var(--kg-muted)}
+#directory-cards{display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:8px;overflow:auto;min-height:0;padding:3px 13px 15px;scrollbar-width:thin;scrollbar-color:var(--kg-line) transparent}
+#directory-cards .dir-card,#directory-cards .dir-community-card{position:relative;min-width:0;min-height:112px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;padding:10px;border-radius:11px;border:1px solid var(--kg-line);background:color-mix(in srgb,var(--tile-accent,#78a896) 7%,transparent);color:var(--kg-ink);transition:transform .18s,border-color .18s,background .18s}
+#directory-cards .dir-card:hover,#directory-cards .dir-community-card:hover{transform:translateY(-2px);border-color:var(--tile-accent);background:color-mix(in srgb,var(--tile-accent,#78a896) 14%,transparent)}
+#directory-cards .dir-card[aria-pressed=true]{border-color:var(--tile-accent);background:color-mix(in srgb,var(--tile-accent) 15%,transparent)}
+.kg-game-icon{width:37px;height:37px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--tile-accent) 15%,transparent);color:var(--tile-accent);border:1px solid color-mix(in srgb,var(--tile-accent) 30%,transparent)}
+.kg-game-icon svg{width:25px;height:25px}
+.kg-game-title{display:block;font-size:12px;font-weight:700;line-height:1.2;margin-top:8px;letter-spacing:-.015em}
+.kg-game-meta{display:block;font:500 9px 'JetBrains Mono',monospace;color:var(--kg-muted);line-height:1.4;margin-top:4px}
+.kg-new-pill{position:absolute;top:9px;right:9px;font:700 8px 'JetBrains Mono',monospace;color:#70b49d;background:#7bbc9d17;padding:3px 5px;border-radius:5px}
+.kg-empty{grid-column:1/-1;padding:24px 7px;font-size:13px;color:var(--kg-muted);text-align:center}
+#game-detail-card{position:absolute;right:22px;top:50%;transform:translateY(calc(-50% + 10px));width:340px;max-height:calc(100dvh - 180px);overflow:auto;z-index:24;pointer-events:auto;border:1px solid var(--kg-line);border-radius:19px;background:var(--kg-panel);color:var(--kg-ink);box-shadow:var(--kg-shadow);padding:21px;backdrop-filter:blur(15px);transition:opacity .22s,transform .22s}
+#game-detail-card.translate-y-0{transform:translateY(-50%)}
+#game-detail-card.pointer-events-none{pointer-events:none}
+#game-detail-card #detail-title{font-family:'Fraunces',Georgia,serif;font-size:28px;line-height:1.06;letter-spacing:-.04em}
+#game-detail-card #detail-desc{font-size:12px;line-height:1.6}
+#game-detail-card #btn-launch-game{border-radius:10px;background:linear-gradient(120deg,#f7d49b,#d7a15e);color:#15211c;box-shadow:none}
+#game-detail-card #btn-launch-game:hover{filter:brightness(1.1)}
+#game-detail-card .kg-detail-icon{width:54px;height:54px;border:1px solid color-mix(in srgb,var(--detail-accent,#dca75d) 34%,transparent);color:var(--detail-accent,#dca75d);background:color-mix(in srgb,var(--detail-accent,#dca75d) 10%,transparent);border-radius:13px;display:grid;place-items:center;margin-bottom:12px}
+#game-detail-card .kg-detail-icon svg{width:34px;height:34px}
+#gallery-ui.library-open #game-detail-card{display:none}
+.kg-mobile-legacy{display:none!important}
+.kg-scene-label{position:absolute;right:28px;bottom:24px;display:flex;gap:6px;align-items:center;font:600 9px 'JetBrains Mono',monospace;color:#d9e3d7;text-shadow:0 2px 9px #000}
+.kg-scene-label i{width:6px;height:6px;background:#8fd6a9;border-radius:50%}
+@media(max-width:1050px){.kg-header{left:12px;right:12px;top:12px;gap:7px;padding:7px 10px}.kg-brand small{display:none}.kg-nav{gap:1px}.kg-nav button{padding:10px 9px}.kg-header #comm-nav-badge{display:none}.kg-utilities{gap:4px}.kg-header .kg-menu-button span{display:none}.kg-menu-button{width:38px;padding:10px 0}.kg-scene-label{display:none}#hero-banner{top:100px;left:24px;max-width:245px}#directory-strip{left:12px;top:87px;width:340px}#game-detail-card{right:12px;width:310px}}
+@media(max-width:700px){.kg-header{top:9px;left:9px;right:9px;height:55px;border-radius:13px;padding:6px 8px}.kg-emblem{width:33px;height:33px;font-size:21px;border-radius:9px}.kg-brand{gap:6px}.kg-brand b{font-size:12px}.kg-nav{padding:2px;border:0}.kg-nav button{padding:8px 6px;font-size:10px;gap:4px}.kg-nav button svg{width:15px;height:15px}.kg-nav #btn-room-mode{display:none}.kg-nav #btn-community-nav span:first-of-type{display:none}.kg-utilities .kg-icon{display:none}.kg-menu-button{width:33px;height:33px;padding:0}.kg-more-menu{top:60px;right:0}.kg-dock{bottom:12px;max-width:calc(100vw - 22px)}.kg-dock button{padding:9px}.kg-dock .kg-key{display:none}.kg-dock .kg-divider{display:none}#hero-banner{top:82px;left:21px;max-width:210px}#hero-banner h1{font-size:29px}#hero-banner p{font-size:11px;max-width:170px}#hero-banner .kg-kicker{font-size:9px}#directory-strip{left:9px;right:9px;top:74px;bottom:65px;width:auto;border-radius:13px}#directory-cards{grid-template-columns:1fr 1fr}#game-detail-card{top:auto;bottom:68px;right:9px;left:9px;width:auto;max-height:42dvh;padding:14px;transform:translateY(9px);border-radius:14px}#game-detail-card.translate-y-0{transform:none}#game-detail-card #detail-title{font-size:21px}#game-detail-card #detail-desc{margin-top:6px;font-size:11px;line-height:1.45}#game-detail-card .kg-detail-icon{display:none}#game-detail-card #detail-highlights{margin-top:8px}#game-detail-card .mt-5{margin-top:9px;padding-top:9px}#game-detail-card .mt-3{margin-top:8px}#game-detail-card #btn-launch-game{padding:10px}#gallery-ui.is-inspecting .kg-dock .kg-first{display:none}}
+@media(max-width:365px){.kg-brand b{font-size:11px}.kg-nav #btn-toggle-directory span{display:none}.kg-nav button{padding:8px 7px}}
+@media(prefers-reduced-motion:reduce){#gallery-ui *{transition-duration:1ms!important;animation-duration:1ms!important}}
+/* Opening the library must paint immediately even when scene rendering is slow. */
+#directory-strip{display:none;opacity:1;visibility:visible;transform:none;transition:none}
+#directory-strip.is-open{display:flex;opacity:1;visibility:visible;transform:none}
